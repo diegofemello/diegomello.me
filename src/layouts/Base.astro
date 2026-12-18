@@ -1,0 +1,130 @@
+---
+import type { Idioma } from '../conteudo/ids';
+import { TEXTOS } from '../conteudo/provisorio';
+import { rotaEquivalente } from '../i18n/rotas';
+
+interface Props {
+  idioma: Idioma;
+  titulo: string;
+  descricao?: string;
+  semAlternativas?: boolean;
+}
+
+const { idioma, titulo, descricao, semAlternativas = false } = Astro.props;
+const textos = TEXTOS[idioma];
+const caminho = Astro.url.pathname;
+const site = Astro.site ?? new URL('https://diegomello.me');
+const canonical = new URL(caminho, site).href;
+const urlPt = new URL(rotaEquivalente(caminho, 'pt'), site).href;
+const urlEn = new URL(rotaEquivalente(caminho, 'en'), site).href;
+const outro: Idioma = idioma === 'pt' ? 'en' : 'pt';
+const linkTroca = rotaEquivalente(caminho, outro);
+const imagem = new URL('/og.png', site).href;
+const resumo = descricao ?? textos.descricao;
+const tituloCompleto = `${titulo} · ${textos.nome}`;
+const pessoa = {
+  '@context': 'https://schema.org',
+  '@type': 'Person',
+  name: 'Diego Mello',
+  jobTitle: 'Tech Lead',
+  url: 'https://diegomello.me/',
+  sameAs: ['https://www.linkedin.com/in/diegofemello/', 'https://github.com/diegofemello'],
+};
+const inicio = idioma === 'pt' ? '/' : '/en/';
+---
+<!doctype html>
+<html lang={idioma === 'pt' ? 'pt-BR' : 'en'}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{tituloCompleto}</title>
+    <meta name="description" content={resumo} />
+    <link rel="canonical" href={canonical} />
+    {!semAlternativas && <link rel="alternate" hreflang="pt-BR" href={urlPt} />}
+    {!semAlternativas && <link rel="alternate" hreflang="en" href={urlEn} />}
+    {!semAlternativas && <link rel="alternate" hreflang="x-default" href={urlPt} />}
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={tituloCompleto} />
+    <meta property="og:description" content={resumo} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={imagem} />
+    <meta property="og:locale" content={idioma === 'pt' ? 'pt_BR' : 'en_US'} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#020308" />
+    <link rel="preload" href="/fontes/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <script type="application/ld+json" set:html={JSON.stringify(pessoa)} />
+  </head>
+  <body>
+    <header>
+      <a class="marca" href={inicio}>{textos.nome}</a>
+      <a class="troca" href={linkTroca} hreflang={outro === 'pt' ? 'pt-BR' : 'en'} lang={outro === 'pt' ? 'pt-BR' : 'en'}>{textos.idiomaAlvo}</a>
+    </header>
+    <main>
+      <slot />
+    </main>
+  </body>
+</html>
+
+<style is:global>
+  @font-face {
+    font-family: 'Archivo';
+    src: url('/fontes/archivo-latin-wdth-normal.woff2') format('woff2');
+    font-weight: 100 900;
+    font-stretch: 62% 125%;
+    font-display: swap;
+  }
+  @font-face {
+    font-family: 'JetBrains Mono';
+    src: url('/fontes/jetbrains-mono-latin-400-normal.woff2') format('woff2');
+    font-weight: 400;
+    font-display: swap;
+  }
+  @font-face {
+    font-family: 'JetBrains Mono';
+    src: url('/fontes/jetbrains-mono-latin-500-normal.woff2') format('woff2');
+    font-weight: 500;
+    font-display: swap;
+  }
+  :root {
+    --bg: #020308;
+    --ink: #eef0f6;
+    --ink-2: #8d93a6;
+    --ink-3: #454a5c;
+  }
+  * {
+    box-sizing: border-box;
+  }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'Archivo', system-ui, sans-serif;
+  }
+  header {
+    display: flex;
+    justify-content: space-between;
+    padding: 16px 20px;
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 13px;
+  }
+  header a {
+    color: var(--ink-2);
+    text-decoration: none;
+  }
+  main {
+    padding: 0 20px 64px;
+  }
+  section {
+    min-height: 60vh;
+    padding-top: 48px;
+    border-top: 1px solid var(--ink-3);
+  }
+  h1,
+  h2 {
+    font-stretch: 75%;
+    font-weight: 800;
+  }
+  p {
+    color: var(--ink-2);
+  }
+</style>

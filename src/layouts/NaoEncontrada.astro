@@ -1,0 +1,16 @@
+---
+import type { Idioma } from '../conteudo/ids';
+import { TEXTOS } from '../conteudo/provisorio';
+import Base from './Base.astro';
+
+interface Props {
+  idioma: Idioma;
+}
+
+const { idioma } = Astro.props;
+const textos = TEXTOS[idioma];
+---
+<Base idioma={idioma} titulo={textos.naoEncontrada} semAlternativas>
+  <h1>{textos.naoEncontrada}</h1>
+  <p><a href={idioma === 'pt' ? '/' : '/en/'}>{textos.voltar}</a></p>
+</Base>
