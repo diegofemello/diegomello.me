@@ -14,6 +14,11 @@ describe('rotaEquivalente', () => {
   it('raiz EN sem barra final para PT', () => {
     expect(rotaEquivalente('/en', 'pt')).toBe('/');
   });
+  it('preserva query e fragmento', () => {
+    expect(rotaEquivalente('/en?x=1', 'pt')).toBe('/?x=1');
+    expect(rotaEquivalente('/bit#sala', 'en')).toBe('/en/bit#sala');
+    expect(rotaEquivalente('/en/bit/?a=b#c', 'pt')).toBe('/bit/?a=b#c');
+  });
   it('raiz EN para o mesmo idioma não muda', () => {
     expect(rotaEquivalente('/en/', 'en')).toBe('/en/');
   });

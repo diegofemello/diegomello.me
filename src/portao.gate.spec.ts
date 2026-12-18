@@ -2,17 +2,17 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { CAPITULOS_3D, CASOS, FICHAS } from './conteudo/ids';
+import { contarPalavras, donoRevisouEn, fichaRevisada } from './portao';
 
 const raiz = process.cwd();
 const caminho = (...partes: string[]) => join(raiz, ...partes);
 const ler = (...partes: string[]) => readFileSync(caminho(...partes), 'utf8');
-const palavras = (texto: string) => texto.split(/\s+/).filter((p) => p.length > 0).length;
 
-function fichaPronta(arquivo: string, id: string): boolean {
-  if (!existsSync(caminho('src', 'conteudo', arquivo))) return false;
-  const fonte = ler('src', 'conteudo', arquivo);
-  const bloco = new RegExp(`\\b${id}\\s*:\\s*\\{[\\s\\S]*?revisadaPeloDono\\s*:\\s*true`);
-  return bloco.test(fonte);
+const modulos = import.meta.glob<Record<string, unknown>>('./conteudo/{pt,en}.ts');
+
+async function carregar(nome: 'pt' | 'en'): Promise<Record<string, unknown> | undefined> {
+  const importar = modulos[`./conteudo/${nome}.ts`];
+  return importar ? await importar() : undefined;
 }
 
 describe('portão de itens do site', () => {
@@ -28,14 +28,14 @@ describe('portão de itens do site', () => {
     it.each(['pt', 'en'])('tem texto em %s com 400 palavras ou mais', (idioma) => {
       const arquivo = caminho('src', 'content', 'casos', idioma, `${id}.md`);
       expect(existsSync(arquivo)).toBe(true);
-      expect(palavras(readFileSync(arquivo, 'utf8'))).toBeGreaterThanOrEqual(400);
+      expect(contarPalavras(readFileSync(arquivo, 'utf8'))).toBeGreaterThanOrEqual(400);
     });
   });
 
   describe.each(FICHAS)('ficha %s', (id) => {
-    it('existe revisada pelo dono em pt.ts e en.ts', () => {
-      expect(fichaPronta('pt.ts', id)).toBe(true);
-      expect(fichaPronta('en.ts', id)).toBe(true);
+    it('existe revisada pelo dono em pt.ts e en.ts', async () => {
+      expect(fichaRevisada(await carregar('pt'), id)).toBe(true);
+      expect(fichaRevisada(await carregar('en'), id)).toBe(true);
     });
     it('tem foto em public/fotos', () => {
       const pasta = caminho('public', 'fotos');
@@ -44,10 +44,8 @@ describe('portão de itens do site', () => {
     });
   });
 
-  it('en.ts foi revisado pelo dono', () => {
-    const arquivo = caminho('src', 'conteudo', 'en.ts');
-    expect(existsSync(arquivo)).toBe(true);
-    expect(readFileSync(arquivo, 'utf8')).toMatch(/revisao\s*:\s*\{[\s\S]*?dono\s*:\s*true/);
+  it('en.ts foi revisado pelo dono', async () => {
+    expect(donoRevisouEn(await carregar('en'))).toBe(true);
   });
 
   it('existe src/dados/numeros.ts exportando buscarNumeros', () => {

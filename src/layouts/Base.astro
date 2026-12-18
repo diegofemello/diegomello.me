@@ -39,7 +39,7 @@ const inicio = idioma === 'pt' ? '/' : '/en/';
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{tituloCompleto}</title>
     <meta name="description" content={resumo} />
-    <link rel="canonical" href={canonical} />
+    {semAlternativas ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
     {!semAlternativas && <link rel="alternate" hreflang="pt-BR" href={urlPt} />}
     {!semAlternativas && <link rel="alternate" hreflang="en" href={urlEn} />}
     {!semAlternativas && <link rel="alternate" hreflang="x-default" href={urlPt} />}

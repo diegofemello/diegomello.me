@@ -1,41 +1,106 @@
+import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { extname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { inflateSync } from 'node:zlib';
 
-const EXTENSOES_TEXTO = new Set(['.html', '.js', '.mjs', '.json', '.txt', '.xml', '.svg']);
-const EXTENSOES_IMAGEM = { '.jpg': 'jpeg', '.jpeg': 'jpeg', '.webp': 'webp', '.png': 'png', '.avif': 'avif' };
+const BINARIOS = new Set([
+  '.woff', '.woff2', '.ttf', '.otf', '.eot', '.glb', '.ktx2', '.wasm', '.mp3', '.mp4', '.webm',
+  '.ogg', '.zip', '.gz', '.br', '.bin', '.hdr', '.exr', '.basis',
+]);
+const IMAGENS = { '.jpg': 'jpeg', '.jpeg': 'jpeg', '.webp': 'webp', '.png': 'png', '.avif': 'avif' };
+const IMAGENS_SEM_VERIFICACAO = new Set(['.gif', '.ico', '.bmp', '.tif', '.tiff', '.heic', '.heif', '.jxl']);
+const EXCLUIDOS = new Set([
+  'scripts/check-marca.test.mjs',
+  'scripts/check-marca.varredura.test.mjs',
+  '.marca-termos.local',
+]);
+const PASTAS_IGNORADAS = new Set(['node_modules', '.git', '.astro']);
 
-const TELEFONE =
-  /(?<![\w.,/-])(?:\+?55[\s-]?)?(?:\(\d{2}\)|\d{2})[\s-]?9?\d{4}[\s-]?\d{4}(?![\w.,/-])/;
+const SEP = '[\\s.\\-\u2013\u2014]';
+const TELEFONE = new RegExp(
+  `(?<!\\w)(?:\\+?\\s?55${SEP}?)?0?\\(?\\d{2}\\)?${SEP}?(?:9${SEP}?)?\\d{4}${SEP}?\\d{4}(?!\\w)`,
+);
+const INVISIVEIS = /[\u00AD\u200B-\u200D\u2060\uFEFF]/g;
+const CORROMPIDO =
+  /\uFFFD|[\u00C3\u00C2][\u0080-\u00BF\u0152\u0153\u0160\u0161\u0178\u017D\u017E\u0192\u02C6\u02DC\u2013\u2014\u2018-\u201E\u2020-\u2022\u2026\u2030\u2039\u203A\u20AC\u2122]/;
+
+const MARCAS_ENTIDADE = {
+  acute: '\u0301', grave: '\u0300', circ: '\u0302', tilde: '\u0303', uml: '\u0308', cedil: '\u0327', ring: '\u030A',
+};
+const ENTIDADES = {
+  nbsp: '\u00A0', shy: '\u00AD', amp: '&', lt: '<', gt: '>', quot: '"', apos: "'",
+  zwnj: '\u200C', zwj: '\u200D', ensp: ' ', emsp: ' ', thinsp: ' ',
+};
+
+function codigo(n) {
+  try {
+    return String.fromCodePoint(n);
+  } catch {
+    return '';
+  }
+}
+
+function entidade(inteira, nome) {
+  if (nome in ENTIDADES) return ENTIDADES[nome];
+  const acento = /^([a-z])(acute|grave|circ|tilde|uml|cedil|ring)$/i.exec(nome);
+  if (acento) return acento[1] + MARCAS_ENTIDADE[acento[2].toLowerCase()];
+  return inteira;
+}
 
 /**
- * Normaliza para comparação: minúsculas, sem acento (NFD).
+ * Segunda visão do texto: sem tags, com entidades HTML e escapes de JS decodificados.
+ * @param {string} texto
+ */
+function decodificar(texto) {
+  return texto
+    .replace(/<[^>]*>/g, '')
+    .replace(/&#x([0-9a-f]+);/gi, (_, h) => codigo(parseInt(h, 16)))
+    .replace(/&#(\d+);/g, (_, d) => codigo(parseInt(d, 10)))
+    .replace(/&([a-z]+);/gi, entidade)
+    .replace(/\\u\{([0-9a-f]+)\}/gi, (_, h) => codigo(parseInt(h, 16)))
+    .replace(/\\u([0-9a-f]{4})/gi, (_, h) => codigo(parseInt(h, 16)))
+    .replace(/\\x([0-9a-f]{2})/gi, (_, h) => codigo(parseInt(h, 16)));
+}
+
+/**
+ * Minúsculas, sem acento (NFD) e sem caracteres invisíveis.
  * @param {string} texto
  */
 function normalizar(texto) {
   return texto
+    .replace(INVISIVEIS, '')
     .normalize('NFD')
     .replace(/\p{Diacritic}/gu, '')
     .toLowerCase();
 }
 
+const colapsar = (texto) => texto.replace(/\s+/g, ' ');
+const semEspaco = (texto) => texto.replace(/\s+/g, '');
+
 /**
- * Procura termos proibidos e telefones brasileiros.
+ * Procura termos proibidos (também partidos por tags, espaços, entidades ou escapes) e telefones brasileiros.
  * @param {string[]} termos
  * @param {{caminho: string, conteudo: string}[]} arquivos
  * @returns {{caminho: string, tipo: 'termo' | 'telefone', termo: string, indice: number}[]}
  */
 export function verificarMarca(termos, arquivos) {
-  const normalizados = termos.map(normalizar).filter((t) => t.length > 0);
+  const lista = termos.map((termo, indice) => {
+    const base = colapsar(normalizar(termo)).trim();
+    return { indice, base, junto: semEspaco(base) };
+  });
   const achados = [];
   for (const arquivo of arquivos) {
-    const texto = normalizar(arquivo.conteudo);
-    normalizados.forEach((termo, indice) => {
-      if (texto.includes(termo)) {
-        achados.push({ caminho: arquivo.caminho, tipo: 'termo', termo, indice });
-      }
-    });
-    const telefone = TELEFONE.exec(texto);
+    const cru = normalizar(arquivo.conteudo);
+    const dec = normalizar(decodificar(arquivo.conteudo));
+    const vistas = [colapsar(cru), colapsar(dec)];
+    const juntas = [semEspaco(cru), semEspaco(dec)];
+    for (const { indice, base, junto } of lista) {
+      if (junto.length === 0) continue;
+      const achou = vistas.some((v) => v.includes(base)) || juntas.some((v) => v.includes(junto));
+      if (achou) achados.push({ caminho: arquivo.caminho, tipo: 'termo', termo: base, indice });
+    }
+    const telefone = TELEFONE.exec(cru) ?? TELEFONE.exec(vistas[1]);
     if (telefone) {
       achados.push({ caminho: arquivo.caminho, tipo: 'telefone', termo: telefone[0], indice: -1 });
     }
@@ -53,7 +118,7 @@ function temMetadadosJpeg(buffer) {
     const corpo = buffer.subarray(pos + 4, pos + 2 + tamanho).toString('latin1');
     if (marcador === 0xe1 && (corpo.startsWith('Exif') || corpo.startsWith('http://ns.adobe.com/xap'))) return true;
     if (marcador === 0xe2 && corpo.startsWith('ICC_PROFILE')) return true;
-    if (marcador === 0xed) return true;
+    if (marcador === 0xed || marcador === 0xfe) return true;
     pos += 2 + tamanho;
   }
   return false;
@@ -90,7 +155,7 @@ function temMetadadosAvif(buffer) {
 }
 
 /**
- * Detecta EXIF, XMP, IPTC, comentário textual ou perfil ICC embutidos.
+ * Detecta EXIF, XMP, IPTC, comentário ou perfil ICC embutidos.
  * @param {Buffer} buffer
  * @param {'jpeg' | 'webp' | 'png' | 'avif'} tipo
  */
@@ -101,25 +166,65 @@ export function temMetadados(buffer, tipo) {
   return temMetadadosAvif(buffer);
 }
 
+/**
+ * Texto de um PDF: bytes crus mais os streams Flate descomprimidos.
+ * @param {Buffer} buffer
+ */
+function textoDoPdf(buffer) {
+  const cru = buffer.toString('latin1');
+  const partes = [cru];
+  let falhas = 0;
+  for (const m of cru.matchAll(/stream\r?\n([\s\S]*?)\r?\nendstream/g)) {
+    const dicionario = cru.slice(Math.max(0, m.index - 300), m.index);
+    if (!/FlateDecode/.test(dicionario)) continue;
+    try {
+      partes.push(inflateSync(Buffer.from(m[1], 'latin1')).toString('latin1'));
+    } catch {
+      falhas += 1;
+    }
+  }
+  const criptografado = /\/Encrypt\b/.test(cru);
+  return { texto: partes.join('\n'), opaco: falhas > 0 || criptografado };
+}
+
 function carregarTermos(env) {
   const origem = env.MARCA_TERMOS ?? '';
   const local = env.MARCA_TERMOS_LOCAL ?? '.marca-termos.local';
   const texto = origem.trim() ? origem : existsSync(local) ? readFileSync(local, 'utf8') : '';
   return texto
+    .replace(/\uFEFF/g, '')
     .split(/\r?\n/)
     .map((linha) => linha.trim())
     .filter((linha) => linha.length > 0);
 }
 
-function listar(pasta) {
+function percorrer(pasta, ignoradas) {
   if (!existsSync(pasta)) return [];
   const arquivos = [];
   for (const nome of readdirSync(pasta)) {
+    if (ignoradas.has(nome)) continue;
     const caminho = join(pasta, nome);
-    if (statSync(caminho).isDirectory()) arquivos.push(...listar(caminho));
+    if (statSync(caminho).isDirectory()) arquivos.push(...percorrer(caminho, ignoradas));
     else arquivos.push(caminho);
   }
   return arquivos;
+}
+
+function arquivosPublicaveis(raiz) {
+  const git = spawnSync('git', ['ls-files', '--cached', '--others', '--exclude-standard', '-z'], {
+    cwd: raiz,
+    encoding: 'utf8',
+    maxBuffer: 64 * 1024 * 1024,
+  });
+  const base =
+    git.status === 0
+      ? git.stdout.split('\0').filter(Boolean).map((rel) => join(raiz, rel))
+      : percorrer(raiz, PASTAS_IGNORADAS);
+  const todos = new Set([...base, ...percorrer(join(raiz, 'dist'), new Set())]);
+  return [...todos].filter((caminho) => {
+    const rel = relative(raiz, caminho).split('\\').join('/');
+    return !EXCLUIDOS.has(rel) && existsSync(caminho) && statSync(caminho).isFile();
+  });
 }
 
 function principal() {
@@ -128,19 +233,35 @@ function principal() {
     console.error('check-marca: lista de termos vazia (defina MARCA_TERMOS ou crie .marca-termos.local)');
     process.exit(1);
   }
+  if (termos.some((termo) => CORROMPIDO.test(termo))) {
+    console.error('check-marca: lista corrompida (encoding errado; regrave o segredo lendo o arquivo como UTF-8)');
+    process.exit(1);
+  }
   const raiz = process.cwd();
-  const arquivos = [...listar(join(raiz, 'dist')), ...listar(join(raiz, 'public'))];
   const textos = [];
   const problemas = [];
-  for (const arquivo of arquivos) {
+  let lidos = 0;
+  for (const arquivo of arquivosPublicaveis(raiz)) {
     const ext = extname(arquivo).toLowerCase();
     const rel = relative(raiz, arquivo);
-    if (EXTENSOES_TEXTO.has(ext)) {
-      textos.push({ caminho: rel, conteudo: readFileSync(arquivo, 'utf8') });
-    } else if (ext in EXTENSOES_IMAGEM) {
-      if (temMetadados(readFileSync(arquivo), EXTENSOES_IMAGEM[ext])) {
-        problemas.push(`${rel}: imagem com metadados (EXIF/XMP/ICC)`);
+    if (BINARIOS.has(ext)) continue;
+    if (ext in IMAGENS) {
+      lidos += 1;
+      if (temMetadados(readFileSync(arquivo), IMAGENS[ext])) {
+        problemas.push(`${rel}: imagem com metadados (EXIF/XMP/ICC/comentário)`);
       }
+    } else if (IMAGENS_SEM_VERIFICACAO.has(ext)) {
+      problemas.push(`${rel}: formato de imagem sem verificação de metadados (converta para JPEG, PNG, WebP ou AVIF)`);
+    } else if (ext === '.pdf') {
+      lidos += 1;
+      const { texto, opaco } = textoDoPdf(readFileSync(arquivo));
+      textos.push({ caminho: rel, conteudo: texto });
+      if (opaco) {
+        problemas.push(`${rel}: não foi possível extrair o texto do pdf (stream ilegível ou criptografado); revise à mão`);
+      }
+    } else {
+      lidos += 1;
+      textos.push({ caminho: rel, conteudo: readFileSync(arquivo, 'utf8') });
     }
   }
   const ocultar = Boolean(process.env.CI);
@@ -157,9 +278,8 @@ function principal() {
     for (const p of problemas) console.error(`  - ${p}`);
     process.exit(1);
   }
-  console.log(`check-marca: ${arquivos.length} arquivos varridos, nenhuma violação`);
+  console.log(`check-marca: ${lidos} arquivos varridos, nenhuma violação`);
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
-  principal();
-}
+const modulo = import.meta.main ?? (process.argv[1] ? fileURLToPath(import.meta.url) === process.argv[1] : false);
+if (modulo) principal();
