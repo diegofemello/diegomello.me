@@ -2,7 +2,6 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { extname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { inflateSync } from 'node:zlib';
 
 const BINARIOS = new Set([
   '.woff', '.woff2', '.ttf', '.otf', '.eot', '.glb', '.ktx2', '.wasm', '.mp3', '.mp4', '.webm',
@@ -167,24 +166,41 @@ export function temMetadados(buffer, tipo) {
 }
 
 /**
- * Texto de um PDF: bytes crus mais os streams Flate descomprimidos.
+ * Texto real de um PDF (todas as páginas) mais os metadados do documento (Info e XMP).
+ * A regra de marca roda só sobre isto, nunca sobre os bytes crus.
  * @param {Buffer} buffer
+ * @returns {Promise<{texto: string, opaco: boolean}>}
  */
-function textoDoPdf(buffer) {
-  const cru = buffer.toString('latin1');
-  const partes = [cru];
-  let falhas = 0;
-  for (const m of cru.matchAll(/stream\r?\n([\s\S]*?)\r?\nendstream/g)) {
-    const dicionario = cru.slice(Math.max(0, m.index - 300), m.index);
-    if (!/FlateDecode/.test(dicionario)) continue;
-    try {
-      partes.push(inflateSync(Buffer.from(m[1], 'latin1')).toString('latin1'));
-    } catch {
-      falhas += 1;
+async function textoDoPdf(buffer) {
+  if (/\/Encrypt\b/.test(buffer.toString('latin1'))) return { texto: '', opaco: true };
+  let tarefa;
+  try {
+    const { getDocument } = await import('pdfjs-dist/legacy/build/pdf.mjs');
+    tarefa = getDocument({
+      data: new Uint8Array(buffer),
+      verbosity: 0,
+      isEvalSupported: false,
+      useSystemFonts: false,
+    });
+    const documento = await tarefa.promise;
+    const partes = [];
+    for (let n = 1; n <= documento.numPages; n += 1) {
+      const pagina = await documento.getPage(n);
+      const conteudo = await pagina.getTextContent();
+      partes.push(conteudo.items.map((item) => ('str' in item ? item.str + (item.hasEOL ? '\n' : '') : '')).join(''));
     }
+    const { info, metadata } = await documento.getMetadata();
+    for (const valor of Object.values(info ?? {})) {
+      if (typeof valor === 'string') partes.push(valor);
+    }
+    const xmp = metadata?.getRaw?.();
+    if (typeof xmp === 'string') partes.push(xmp);
+    return { texto: partes.join('\n'), opaco: false };
+  } catch {
+    return { texto: '', opaco: true };
+  } finally {
+    await tarefa?.destroy();
   }
-  const criptografado = /\/Encrypt\b/.test(cru);
-  return { texto: partes.join('\n'), opaco: falhas > 0 || criptografado };
 }
 
 function carregarTermos(env) {
@@ -223,11 +239,11 @@ function arquivosPublicaveis(raiz) {
   const todos = new Set([...base, ...percorrer(join(raiz, 'dist'), new Set())]);
   return [...todos].filter((caminho) => {
     const rel = relative(raiz, caminho).split('\\').join('/');
-    return !EXCLUIDOS.has(rel) && existsSync(caminho) && statSync(caminho).isFile();
+    return !EXCLUIDOS.has(rel) && !rel.startsWith('scripts/fixtures/') && existsSync(caminho) && statSync(caminho).isFile();
   });
 }
 
-function principal() {
+async function principal() {
   const termos = carregarTermos(process.env);
   if (termos.length === 0) {
     console.error('check-marca: lista de termos vazia (defina MARCA_TERMOS ou crie .marca-termos.local)');
@@ -254,7 +270,7 @@ function principal() {
       problemas.push(`${rel}: formato de imagem sem verificação de metadados (converta para JPEG, PNG, WebP ou AVIF)`);
     } else if (ext === '.pdf') {
       lidos += 1;
-      const { texto, opaco } = textoDoPdf(readFileSync(arquivo));
+      const { texto, opaco } = await textoDoPdf(readFileSync(arquivo));
       textos.push({ caminho: rel, conteudo: texto });
       if (opaco) {
         problemas.push(`${rel}: não foi possível extrair o texto do pdf (stream ilegível ou criptografado); revise à mão`);
@@ -282,4 +298,4 @@ function principal() {
 }
 
 const modulo = import.meta.main ?? (process.argv[1] ? fileURLToPath(import.meta.url) === process.argv[1] : false);
-if (modulo) principal();
+if (modulo) await principal();

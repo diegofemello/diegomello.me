@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -8,7 +8,8 @@ import sharp from 'sharp';
 import { temMetadados, verificarMarca } from './check-marca.mjs';
 
 const script = fileURLToPath(new URL('./check-marca.mjs', import.meta.url));
-const TERMOS = ['Termo Proibido', 'Café Proibido'];
+const fixtures = fileURLToPath(new URL('./fixtures/', import.meta.url));
+const TERMOS =['Termo Proibido', 'Café Proibido'];
 
 function achar(conteudo) {
   return verificarMarca(TERMOS, [{ caminho: 'x.html', conteudo }]);
@@ -119,10 +120,11 @@ describe('CLI varre tudo que o git publicaria', () => {
     expect(rodar(criarProjeto({ 'src/foto.jpg': sem })).status).toBe(0);
   });
 
-  it('varre os bytes crus do pdf e falha quando não consegue extrair', () => {
+  it('falha com mensagem clara quando o pdf não abre ou é criptografado', () => {
     const cru = rodar(criarProjeto({ 'public/a.pdf': '%PDF-1.4\n(Termo Proibido) Tj\n%%EOF' }));
     expect(cru.status).toBe(1);
     expect(cru.saida).toContain('a.pdf');
+    expect(cru.saida).toContain('não foi possível extrair');
     const opaco = rodar(
       criarProjeto({
         'public/b.pdf':
@@ -131,6 +133,45 @@ describe('CLI varre tudo que o git publicaria', () => {
     );
     expect(opaco.status).toBe(1);
     expect(opaco.saida).toContain('não foi possível extrair');
+    const cripto = rodar(
+      criarProjeto({ 'public/c.pdf': readFileSync(join(fixtures, 'limpo.pdf'), 'latin1').replace('/Root 1 0 R', '/Root 1 0 R /Encrypt 9 0 R') }),
+    );
+    expect(cripto.status).toBe(1);
+    expect(cripto.saida).toContain('não foi possível extrair');
+  });
+});
+
+describe('pdf: a regra roda só sobre o texto extraído', () => {
+  const pdf = (nome) => criarProjeto({ [`public/${nome}`]: readFileSync(join(fixtures, nome)) });
+
+  it('não dá falso positivo com números nos bytes do pdf (xref, coordenadas)', () => {
+    const r = rodar(pdf('limpo.pdf'));
+    expect(r.saida).toContain('1 arquivos varridos, nenhuma violação');
+    expect(r.status).toBe(0);
+  });
+
+  it('acha termo em texto codificado e comprimido', () => {
+    const r = rodar(pdf('termo-escondido.pdf'));
+    expect(r.status).toBe(1);
+    expect(r.saida).toContain('termo-escondido.pdf');
+    expect(r.saida).toContain('termo "termo proibido"');
+  });
+
+  it('acha telefone em texto codificado e comprimido', () => {
+    const r = rodar(pdf('telefone-escondido.pdf'));
+    expect(r.status).toBe(1);
+    expect(r.saida).toContain('possível telefone');
+  });
+
+  it('acha termo nos metadados do documento', () => {
+    const r = rodar(pdf('metadado-pessoal.pdf'));
+    expect(r.status).toBe(1);
+    expect(r.saida).toContain('metadado-pessoal.pdf');
+  });
+
+  it('o texto das fixtures não é varrido pela catraca do próprio projeto', () => {
+    const raiz = criarProjeto({ 'scripts/fixtures/telefone-escondido.pdf': readFileSync(join(fixtures, 'telefone-escondido.pdf')) });
+    expect(rodar(raiz).status).toBe(0);
   });
 });
 
