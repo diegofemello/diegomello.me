@@ -23,7 +23,7 @@ export const conteudo: Conteudo = {
       },
       {
         destaque: 'Em tecnologia desde 2015',
-        texto: 'do suporte de infraestrutura a Tech Lead, com MBA em Data Science pela USP/Esalq',
+        texto: 'MBA em Data Science pela USP/Esalq e pós em Cloud Computing',
       },
     ],
     curriculo: 'Baixar currículo (PDF)',
@@ -39,7 +39,7 @@ export const conteudo: Conteudo = {
       rotulo: 'Bit',
       titulo: 'Um produto real, no ar, feito sozinho.',
       texto:
-        'O Bit nasceu em 2022 como bot em grupos de WhatsApp, ganhou um site em 2024 e hoje também atende no Discord. Os membros colecionam cards e itens, cumprem missões, entram em raids, disputam leilões e jogam dezenas de minigames, com a mesma moeda e o mesmo inventário no grupo e no site. Cada mensagem atravessa quatro serviços: o gateway recebe, o RabbitMQ entrega, a API em NestJS decide e o media desenha a resposta.',
+        'O Bit nasceu em 2022 como bot em grupos de WhatsApp, ganhou um site em 2024 e hoje também atende no Discord. Os membros colecionam cards e itens, cumprem missões, entram em raids, disputam leilões e jogam dezenas de minigames, com a mesma moeda e o mesmo inventário no grupo e no site. Cada mensagem passa pelo gateway, pela fila do RabbitMQ e pela API em NestJS; quando a resposta é uma imagem, o serviço de media a desenha.',
       verTudo: 'Estudo de caso completo',
     },
     harness: {
@@ -60,13 +60,13 @@ export const conteudo: Conteudo = {
       rotulo: 'Números',
       titulo: 'Um ano, dia a dia.',
       texto:
-        'O que entrou no GitHub nos últimos doze meses, um dia de cada vez, com os repositórios privados na conta.',
+        'Tudo o que entrou no GitHub desde 2014, com os repositórios privados na conta, e o último ano contado dia a dia.',
     },
     trajetoria: {
       rotulo: 'Trajetória',
       titulo: 'De suporte de infraestrutura a Tech Lead.',
       texto:
-        'Comecei em 2015 no suporte de infraestrutura, com sistemas aeroportuários. Me formei em Análise e Desenvolvimento de Sistemas, passei a desenvolver e, em 2021, cheguei à Firjan como Tech Lead.',
+        'Comecei em 2015 no suporte de infraestrutura, com sistemas aeroportuários. Me formei em Análise e Desenvolvimento de Sistemas, passei a desenvolver e estou na Firjan desde julho de 2021, como Tech Lead e desenvolvedor full stack.',
       verTudo: 'A trajetória completa',
     },
     mergulho: {
@@ -123,14 +123,14 @@ export const conteudo: Conteudo = {
     ],
   },
   sala: {
-    abrir: 'Conhecer',
+    abrir: 'ver foto ampliada',
     fechar: 'Fechar',
     fichas: {
       diego: {
         nome: 'Diego',
         papel: 'eu',
         frase:
-          'Em tecnologia desde 2015. Tech Lead na Firjan de dia, o Bit à noite. Divido a mesa com o Olaf e quase sempre perco a vaga do teclado.',
+          'Tech Lead na Firjan de dia, o Bit à noite, quase sempre com o Olaf dormindo na mesa.',
         foto: '/fotos/diego.webp',
         alt: 'Diego sorrindo, encostado numa parede branca com o dinossauro pixelado do jogo sem internet do navegador.',
         revisadaPeloDono: false,
@@ -147,7 +147,7 @@ export const conteudo: Conteudo = {
         nome: 'Olaf',
         papel: 'o siamês claro · 9 anos',
         frase:
-          'Meu companheiro e o mais velho da casa. Muito carinhoso, dorme na mesa e vive disputando a minha atenção com o teclado.',
+          'Meu companheiro e o mais velho da casa. Muito carinhoso, vive disputando a minha atenção com o teclado.',
         foto: '/fotos/olaf.webp',
         alt: 'Olaf, gato siamês de pelo claro e rosto escuro, deitado numa manta listrada.',
         revisadaPeloDono: false,
@@ -155,7 +155,7 @@ export const conteudo: Conteudo = {
       sol: {
         nome: 'Sol',
         papel: 'a siamesa escura · 2 anos',
-        frase: 'Minha princesinha, mas está mais para princesa Xena: personalidade forte, e ninguém para ela.',
+        frase: 'Minha princesinha, mas está mais para princesa Xena: personalidade forte, e ninguém a segura.',
         foto: '/fotos/sol.webp',
         alt: 'Sol, gata siamesa de pelo escuro e olhos azuis, deitada numa manta e olhando para a câmera.',
         revisadaPeloDono: false,
@@ -179,7 +179,7 @@ export const conteudo: Conteudo = {
     curriculoRotulo: 'Currículo (PDF)',
   },
   chat: {
-    aviso: 'Sua pergunta vai à Anthropic para gerar a resposta; o texto não é guardado.',
+    aviso: 'Sua pergunta vai à Anthropic só para gerar a resposta; este site não guarda o texto.',
     campo: 'Pergunte sobre a minha carreira',
     enviar: 'Perguntar',
     indisponivel: 'O chat está fora do ar agora. O e-mail continua funcionando.',

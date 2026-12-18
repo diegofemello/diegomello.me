@@ -28,20 +28,27 @@ const ENQUADRE: Record<FichaId, string> = {
       const dialogo = `ficha-${id}`;
       return (
         <li>
-          <button type="button" class="abrir" commandfor={dialogo} command="show-modal" aria-haspopup="dialog">
+          <button
+            type="button"
+            class="abrir"
+            commandfor={dialogo}
+            command="show-modal"
+            aria-haspopup="dialog"
+            aria-label={`${ficha.nome}, ${ficha.papel}: ${sala.abrir}`}
+          >
             <img src={ficha.foto} alt="" width="320" height="400" loading="lazy" decoding="async" style={`object-position: ${ENQUADRE[id]}`} />
             <span class="rotulo">
               <span class="nome">{ficha.nome}</span>
               <span class="papel">{ficha.papel}</span>
             </span>
           </button>
+          <p class="frase">{ficha.frase}</p>
           <dialog id={dialogo} class="ficha" closedby="any" aria-labelledby={`${dialogo}-nome`}>
-            <img src={ficha.foto} alt={ficha.alt} width="400" height="400" loading="lazy" decoding="async" style={`object-position: ${ENQUADRE[id]}`} />
-            <div class="corpo">
-              <p class="papel">{ficha.papel}</p>
-              <h3 id={`${dialogo}-nome`}>{ficha.nome}</h3>
-              <p class="frase">{ficha.frase}</p>
-            </div>
+            <img src={ficha.foto} alt={ficha.alt} width="400" height="500" loading="lazy" decoding="async" style={`object-position: ${ENQUADRE[id]}`} />
+            <p class="legenda" id={`${dialogo}-nome`}>
+              <span class="nome">{ficha.nome}</span>
+              <span class="papel">{ficha.papel}</span>
+            </p>
             <button type="button" class="fechar" commandfor={dialogo} command="close">{sala.fechar}</button>
           </dialog>
         </li>
@@ -82,25 +89,29 @@ const ENQUADRE: Record<FichaId, string> = {
     margin: 36px 0 0;
     padding: 0;
   }
+  .fichas li {
+    display: grid;
+    align-content: start;
+    gap: 10px;
+    padding: 8px 8px 16px;
+    border: 1px solid var(--quente-borda);
+    border-radius: 14px;
+    background: var(--quente-2);
+  }
   .abrir {
     width: 100%;
     display: grid;
     grid-template-columns: 64px minmax(0, 1fr);
     align-items: center;
     gap: 16px;
-    padding: 8px 16px 8px 8px;
-    border: 1px solid var(--quente-borda);
-    border-radius: 14px;
-    background: var(--quente-2);
+    padding: 0;
+    border: 0;
+    border-radius: 10px;
+    background: none;
     color: inherit;
     font: inherit;
     text-align: left;
-    cursor: pointer;
-    transition: border-color 0.2s, background-color 0.2s;
-  }
-  .abrir:hover {
-    border-color: #6a4630;
-    background: #22160f;
+    cursor: zoom-in;
   }
   .abrir:focus-visible {
     outline-color: var(--quente-tinta);
@@ -110,6 +121,15 @@ const ENQUADRE: Record<FichaId, string> = {
     height: 64px;
     border-radius: 10px;
     object-fit: cover;
+    transition: filter 0.2s;
+  }
+  .abrir:hover img {
+    filter: brightness(1.12);
+  }
+  .abrir:hover .nome {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
   }
   .rotulo {
     display: grid;
@@ -126,8 +146,15 @@ const ENQUADRE: Record<FichaId, string> = {
     font: 400 12px/1.4 var(--mono);
     color: var(--quente-mudo);
   }
+  .fichas .frase {
+    margin: 0;
+    padding-inline: 8px;
+    font-size: 15px;
+    line-height: 1.55;
+    color: var(--quente-texto);
+  }
   .ficha {
-    width: min(380px, calc(100% - 24px));
+    width: min(420px, calc(100% - 24px));
     max-height: calc(100svh - 24px);
     padding: 0;
     border: 1px solid var(--quente-borda);
@@ -143,25 +170,16 @@ const ENQUADRE: Record<FichaId, string> = {
   .ficha img {
     width: 100%;
     height: auto;
-    aspect-ratio: 1;
+    aspect-ratio: 4 / 5;
     object-fit: cover;
   }
-  .corpo {
-    padding: 18px 22px 24px;
-  }
-  .corpo .papel {
+  .legenda {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 12px;
     margin: 0;
-  }
-  h3 {
-    margin-top: 6px;
-    font-size: 32px;
-    color: var(--quente-tinta);
-  }
-  .frase {
-    margin: 12px 0 0;
-    font-size: 15px;
-    line-height: 1.55;
-    color: var(--quente-texto);
+    padding: 14px 18px 16px;
   }
   .fechar {
     position: absolute;
@@ -183,9 +201,6 @@ const ENQUADRE: Record<FichaId, string> = {
     .ficha {
       margin: auto auto 12px;
     }
-    .ficha img {
-      aspect-ratio: 4 / 3;
-    }
   }
   @media (min-width: 900px) {
     .fichas {
@@ -196,7 +211,6 @@ const ENQUADRE: Record<FichaId, string> = {
       grid-template-columns: 1fr;
       align-items: start;
       gap: 12px;
-      padding: 8px 8px 14px;
     }
     .abrir img {
       width: 100%;
@@ -205,6 +219,10 @@ const ENQUADRE: Record<FichaId, string> = {
     }
     .rotulo {
       padding-inline: 6px;
+    }
+    .fichas .frase {
+      padding-inline: 6px;
+      font-size: 14px;
     }
   }
   @media (prefers-reduced-motion: no-preference) {
