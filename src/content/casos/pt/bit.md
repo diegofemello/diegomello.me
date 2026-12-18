@@ -1,0 +1,80 @@
+---
+titulo: 'Bit: um produto no ar, feito e operado sozinho'
+resumo: 'Como o Bit funciona: gateway, fila no RabbitMQ, API em NestJS e MongoDB, economia em razão imutável e + de mil usuários ativos.'
+capitulo: bit
+ficha:
+  - rotulo: Papel
+    valor: Criador e único desenvolvedor
+  - rotulo: Período
+    valor: 2022 – hoje
+  - rotulo: Onde roda
+    valor: WhatsApp, Discord e web
+  - rotulo: Pilha
+    valor: NestJS, RabbitMQ, MongoDB, Angular, Ionic
+  - rotulo: No GitHub
+    valor: diegofemello/bit
+    href: https://github.com/diegofemello/bit
+---
+
+O Bit é uma comunidade que vive em grupos de WhatsApp e continua num site. Nasceu em 2022 como bot, ganhou o site em 2024 e hoje também atende no Discord. Os membros colecionam cards e itens, cumprem missões, entram em raids, disputam leilões e jogam dezenas de minigames. A moeda, o ₿BC, e o inventário são os mesmos no grupo e no site.
+
+Criei e opero o Bit sozinho. Ele nasceu escrito à mão, comando por comando; os agentes de IA entraram depois, com o projeto já grande, e o [harness](/harness) conta como. O código é privado. Aqui ficam o problema, a arquitetura, as decisões e os números.
+
+## O problema
+
+Um bot de grupo parece simples até ganhar uma economia. Quando um item vale moeda e a moeda compra coisas, cada comando que paga, cobra ou troca mexe no saldo de alguém, ao mesmo tempo em dezenas de grupos e no site. A mensagem chega quando o membro manda, inclusive no meio de um deploy. Um clique duplo não pode pagar duas vezes, e uma queda no meio do caminho não pode sumir com o que já foi pago.
+
+## Arquitetura
+
+<figure>
+  <a href="/diagramas/bit-arquitetura.svg">
+    <img src="/diagramas/bit-arquitetura.svg" width="880" height="520" loading="lazy" decoding="async" alt="Diagrama isométrico da arquitetura do Bit. WhatsApp, com 49 grupos, e Discord entram pelo gateway, em NestJS, que guarda as sessões. O gateway publica no RabbitMQ, com filas e fila de mensagens mortas. A API, com 367 comandos, usa o MongoDB, em 3 bancos, pede as imagens ao media, que desenha em canvas, e atualiza o PWA, em Angular e Ionic." />
+  </a>
+</figure>
+
+Uma mensagem no grupo atravessa quatro serviços:
+
+- **gateway**, em NestJS com Baileys: mantém as sessões do WhatsApp e do Discord e publica cada mensagem como evento no RabbitMQ.
+- **API**, em NestJS com MongoDB: o domínio, a economia, os jogos e os 367 comandos do bot; atende o site por REST e WebSocket.
+- **media**, em NestJS com node-canvas: desenha as imagens que o bot manda, como cards, rankings e perfis.
+- **PWA**, em Angular 22 sem Zone.js e Ionic: o site, com jogos, coleção, loja, leilões, raids e perfil.
+
+A fila no meio é a decisão que sustenta o resto. O gateway só recebe e publica; quem decide é a API. Com filas duráveis, a API pode reiniciar sem perder mensagem: ela espera na fila até o serviço voltar. O que falha de vez vai para uma fila de mensagens mortas, de onde pode ser reprocessado. E o desenho das imagens fica num serviço à parte, isolado do domínio.
+
+Os dados ficam em três bancos MongoDB: o principal, um de runtime e um só para as sessões de jogo.
+
+## Decisões que o membro não vê
+
+**A economia é um razão imutável.** Saldo nenhum muda sem um lançamento que explique de onde veio e para onde foi o valor.
+
+**A trava contra pagamento em dobro é durável.** Ela sobrevive a uma queda do processo no meio do pagamento, então nem um clique duplo nem um reinício pagam o mesmo prêmio duas vezes.
+
+**As camadas só importam para baixo.** Uma catraca barra qualquer import novo na direção errada. Os quatro repositórios estão com zero ciclo de import, e outra catraca impede que voltem a ter.
+
+**Todo log se explica.** Os quatro serviços mandam telemetria para o Application Insights, e cada log de aviso ou erro diz o que falhou, onde (comando, grupo e usuário pseudonimizado) e por quê, sem precisar abrir o código.
+
+**O backend sobe antes do site.** O deploy é automatizado e segue sempre essa ordem, para que o site nunca chame uma rota que ainda não existe. Os testes que rodam numa mudança são calculados pelo grafo de dependências, inclusive entre repositórios.
+
+**Celular primeiro.** Nenhuma tela é dada como pronta antes de ser conferida no navegador a 390 px de largura, e os componentes vêm de um design system próprio. As listagens são paginadas no servidor e os jogos são desenhados em canvas.
+
+**Segurança e privacidade.** Login com JWT e refresh token, papéis checados no servidor, dados pessoais pseudonimizados e uma exclusão de conta que respeita o que precisa ficar, como os rankings e o razão da economia.
+
+## Feito com a comunidade
+
+Boa parte do que entra no Bit vem dos membros. Uma sugestão chega pelo grupo ou pelo site, com texto e print. A IA lê, acha duplicatas e avalia a viabilidade; as viáveis entram numa fila por impacto; a entrega sai no changelog e o autor é avisado. Das 4.377 sugestões recebidas, mais de 2 mil já viraram correção ou novidade.
+
+## Como evolui e é operado hoje
+
+Com o projeto grande, montei um workflow de agentes sobre o Claude Code para seguir evoluindo sozinho com qualidade: um `AGENTS.md` como fonte única de regras, hooks que transformam erro recorrente em bloqueio de máquina, skills por domínio e subagentes que implementam, revisam e conferem a tela. Nenhuma entrega é dada como pronta sem a saída do teste ou a prova no navegador. Os quatro serviços somam 6 mil commits e 4,3 mil arquivos de teste.
+
+Para operar, uso um agente com mais de 150 ferramentas sobre a API, via MCP, com permissão por papel: ler o estado de produção, cuidar das sugestões, publicar o changelog, criar eventos. O mesmo agente atende por voz, numa skill pessoal da Alexa.
+
+## Em números
+
+Em dezembro de 2026, o Bit estava em 49 grupos, com + de mil usuários ativos e 367 comandos no ar. A economia somava 1 milhão de lançamentos, os membros tinham 324 mil itens já colecionados e a comunidade tinha mandado 4.377 sugestões.
+
+## O que aprendi
+
+Num produto com economia, o trabalho que mais pesa não aparece em tela nenhuma. O razão imutável, a trava durável e a fila no meio são o que permite a um membro confiar que o ₿BC dele continua lá amanhã.
+
+Operar sozinho também muda o que conta como pronto. Log que explica a falha, deploy em ordem fixa e tela conferida no celular são o que deixa uma pessoa manter quatro serviços no ar e ainda ter tempo de ouvir a comunidade.

@@ -128,7 +128,7 @@ const inicio = idioma === 'pt' ? '/' : '/en/';
     display: block;
     max-width: 100%;
   }
-  header {
+  body > header {
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -136,13 +136,13 @@ const inicio = idioma === 'pt' ? '/' : '/en/';
     font-family: var(--mono);
     font-size: 13px;
   }
-  header a {
+  body > header a {
     padding-block: 10px;
     color: var(--ink-2);
     text-decoration: none;
     transition: color 0.2s;
   }
-  header a:hover {
+  body > header a:hover {
     color: var(--ink);
   }
   main {

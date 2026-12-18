@@ -1,0 +1,64 @@
+---
+titulo: 'harness-claude: erro recorrente vira trava de máquina'
+resumo: 'Template público e MIT de harness de agentes para o Claude Code: hooks que barram o proibido, skills, subagentes e portões que exigem evidência.'
+capitulo: harness
+ficha:
+  - rotulo: Papel
+    valor: Autor
+  - rotulo: Publicado
+    valor: 2026, licença MIT
+  - rotulo: Pilha
+    valor: Node puro, sem dependências
+  - rotulo: Código
+    valor: diegofemello/harness-claude
+    href: https://github.com/diegofemello/harness-claude
+---
+
+O harness-claude é um conjunto de regras, hooks, skills e subagentes que faz um agente de código trabalhar num projeto grande sem repetir os mesmos erros. É a versão genérica do workflow com que mantenho o [Bit](/bit), publicada como template aberto, com licença MIT. Nada nele depende do domínio do Bit: basta copiar a pasta `.claude/` e o `AGENTS.md` para outro projeto e ajustar as regras.
+
+O Bit nasceu escrito à mão. Os agentes entraram depois, quando o projeto já tinha quatro serviços e um dev só, e era preciso continuar evoluindo sem perder qualidade.
+
+## O problema
+
+Um agente de código erra de forma previsível. Commita o que não devia, roda a suíte inteira e chama isso de portão, diz "testes verdes" sem ter rodado nada, esquece a regra que foi explicada ontem. Escrever a regra no prompt ajuda até o contexto ficar grande. O que segura é a máquina.
+
+## Cinco princípios
+
+1. **Erro recorrente vira trava de máquina**: hook, catraca ou lint. Nota na memória não basta.
+2. **Toda proibição diz qual trava a aplica**, no mesmo item do guia: `trava: hook bloqueios.mjs`. Se não há como travar, o guia diz `trava: não dá` e o motivo. Uma catraca reprova o guia que esquecer.
+3. **"Pronto" só com evidência literal**: a saída do comando colada. A resposta que afirma verde sem ter rodado nada é devolvida pelo hook.
+4. **Spec vale com vermelho antes e verde depois.** Verde sozinho prova que o teste roda, não que ele testa a mudança.
+5. **A sessão principal orquestra; subagentes constroem e verificam.** O despacho tem cinco partes, porque o subagente não herda a conversa.
+
+## As peças
+
+- **`bloqueios.mjs`**, antes de cada comando: barra o comando proibido antes de ele rodar. As regras ficam num arquivo de configuração à parte.
+- **`exige-evidencia.mjs`**, no fim de cada resposta: devolve a resposta que diz "testes verdes" quando nenhum comando rodou na conversa.
+- **`correcao-vira-trava.mjs`**, a cada mensagem do dono: quando ela soa como correção ("errou de novo", "já falei"), injeta o lembrete de transformar o erro em trava.
+- **`pos-edicao.mjs`**, depois de cada arquivo gravado: devolve na mesma rodada o defeito do arquivo, como a quebra de linha CRLF.
+- **`regra-da-casa.mjs`**: anexa a regra do projeto quando uma skill genérica de planejamento dispara.
+- **`check-travas.mjs`**, a catraca: reprova a proibição sem trava ou com uma trava que não existe.
+- **Três subagentes**: o explorador localiza, só lendo; o executor constrói; o revisor tenta refutar o trabalho, em uma rodada, e marca cada achado como confirmado ou plausível.
+- **Duas skills**: `spec-vermelho-antes` e `orquestrar-subagentes`.
+
+## Decisões e porquês
+
+**Ler o que o comando executa, não o texto dele.** Um bloqueio por texto vira incômodo rápido: barra a busca por "git add", a mensagem de commit que cita o comando, o comentário. Por isso o hook divide a linha pelos separadores do Bash e do PowerShell, segue `cd`, `git -C`, `bash -c` e `powershell -Command`, e trata texto entre aspas, here-string e heredoc como argumento. `rg "git add"` passa; `git add .` não. Toda regra nova entra junto com o caso que só menciona o comando, e é esse caso que impede o hook de virar ruído.
+
+**Node puro, sem dependência.** Sem pacote para instalar, copiar a pasta basta, em qualquer projeto com Node 22 ou mais novo. O harness vem com os próprios testes, que rodam com o `node --test`.
+
+**O harness também passa pelo vermelho.** Uma regra nova começa como caso na bateria do hook e roda vermelha. Depois a regra entra na configuração e o caso fica verde. Por fim a proibição vai ao `AGENTS.md` com a trava ao lado, e a catraca confere.
+
+**O despacho carrega o contexto.** Subagente não herda a conversa, a memória nem as skills da sessão. Todo despacho de construção tem cinco partes: objetivo com critério de aceite mensurável, território, o que não tocar, skills nomeadas (disparo automático não é garantia) e o contexto que só a sessão principal tem.
+
+**Despacho pequeno, revisão em uma rodada.** Um despacho cobre até uns cinco arquivos, porque o custo cresce com mensagens vezes contexto. Paralelo, só em pastas disjuntas: dois subagentes no mesmo arquivo é corrida. Achado de estilo vai para o relatório, não para outra rodada.
+
+## De onde vem
+
+Quando publiquei o template, o harness do projeto original tinha 11 hooks, 19 skills e 6 subagentes, e o guia apontava 154 travas: 37 hooks, 24 catracas, 2 permissões e 91 regras assumidas por escrito como "não dá", as semânticas, que nenhuma máquina confere. A bateria do hook de bloqueios de lá tinha 570 casos, cada um nascido de um erro que aconteceu de verdade.
+
+## O que aprendi
+
+Regra escrita no prompt é pedido. O que muda o comportamento do agente é a máquina barrando, e a prova de que uma trava funciona é a mesma de qualquer teste: vermelho antes, verde depois.
+
+O agente afirma "verde" do mesmo jeito quando rodou o teste e quando não rodou. Por isso a evidência é a saída do comando, e o hook olha o que foi executado na conversa, não o que foi dito na resposta.

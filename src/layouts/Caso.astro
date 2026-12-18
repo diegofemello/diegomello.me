@@ -1,0 +1,290 @@
+---
+import { getCollection, render } from 'astro:content';
+import { CASOS, type CasoId, type Idioma } from '../conteudo/ids';
+import type { Conteudo } from '../conteudo/tipos';
+import { rotaEquivalente } from '../i18n/rotas';
+import Base from './Base.astro';
+
+interface Props {
+  idioma: Idioma;
+  caso: CasoId;
+  conteudo: Conteudo;
+}
+
+const { idioma, caso, conteudo } = Astro.props;
+const TONS: Record<CasoId, string> = {
+  bit: '#ffd27a',
+  harness: '#b592ff',
+  firjan: '#7ea6ff',
+  trajetoria: '#ffd27a',
+};
+const doIdioma = await getCollection('casos', (entrada) => entrada.id.startsWith(`${idioma}/`));
+const entrada = doIdioma.find((item) => item.data.capitulo === caso);
+if (entrada === undefined) {
+  throw new Error(`Estudo de caso ausente: src/content/casos/${idioma}/${caso}.md`);
+}
+const { Content } = await render(entrada);
+const { titulo, resumo, ficha } = entrada.data;
+const outros = CASOS.filter((id) => id !== caso).flatMap((id) => {
+  const outro = doIdioma.find((item) => item.data.capitulo === id);
+  return outro ? [{ id, titulo: outro.data.titulo, href: rotaEquivalente(`/${id}`, idioma) }] : [];
+});
+const voltar = `${rotaEquivalente('/', idioma)}#${caso}`;
+const { contato } = conteudo;
+const chamada = conteudo.capitulos.contato;
+---
+<Base idioma={idioma} titulo={titulo} descricao={resumo}>
+  <article class="caso" style={`--c: ${TONS[caso]}`}>
+    <header class="topo" data-capitulo={caso}>
+      <slot name="cena" />
+      <a class="voltar" href={voltar}>
+        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false">
+          <path d="M14 8H3M7 4 3 8l4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        {conteudo.capitulos.abertura.rotulo}
+      </a>
+      <h1>{titulo}</h1>
+      <p class="resumo">{resumo}</p>
+      <dl class="ficha">
+        {ficha.map((linha) => (
+          <div>
+            <dt>{linha.rotulo}</dt>
+            <dd>{linha.href ? <a href={linha.href}>{linha.valor}</a> : linha.valor}</dd>
+          </div>
+        ))}
+      </dl>
+    </header>
+    <div class="corpo">
+      <Content />
+    </div>
+    <footer class="fecho">
+      <nav>
+        <ul class="outros">
+          {outros.map((outro) => (
+            <li>
+              <a href={outro.href}>
+                <span>{outro.titulo}</span>
+                <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
+                  <path d="M2 8h11M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+      <section class="contato" aria-labelledby="caso-contato">
+        <h2 id="caso-contato">{chamada.titulo}</h2>
+        <p>{chamada.texto}</p>
+        <ul class="links">
+          <li><a class="botao primario" href={`mailto:${contato.email}`}>{contato.email}</a></li>
+          <li><a class="botao" href={contato.linkedin} rel="me">LinkedIn</a></li>
+          <li><a class="botao" href={contato.curriculo} download>{contato.curriculoRotulo}</a></li>
+        </ul>
+      </section>
+    </footer>
+  </article>
+</Base>
+
+<style>
+  .caso {
+    container-type: inline-size;
+  }
+  .topo {
+    display: grid;
+    gap: 24px;
+    padding: clamp(24px, 6vh, 72px) 0 clamp(40px, 7vh, 72px);
+    border-bottom: 1px solid var(--linha);
+  }
+  .voltar {
+    justify-self: start;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    font: 500 13px/1.2 var(--mono);
+    color: var(--ink-2);
+    text-decoration: none;
+    transition: color 0.2s;
+  }
+  .voltar svg {
+    color: var(--c);
+    transition: translate 0.25s cubic-bezier(0.16, 0.84, 0.12, 1);
+  }
+  .voltar:hover {
+    color: var(--ink);
+  }
+  .voltar:hover svg {
+    translate: -3px 0;
+  }
+  h1 {
+    max-width: 17ch;
+    font-size: clamp(2.05rem, 7.4vw, 5.75rem);
+    overflow-wrap: break-word;
+  }
+  .resumo {
+    margin: 0;
+    max-width: 36rem;
+    font-size: clamp(17px, 1.45vw, 21px);
+    line-height: 1.55;
+  }
+  .ficha {
+    margin: 8px 0 0;
+  }
+  .ficha div {
+    display: grid;
+    grid-template-columns: minmax(0, 7.5rem) minmax(0, 1fr);
+    gap: 14px;
+    align-items: baseline;
+    padding: 11px 0 12px;
+    border-top: 1px solid var(--linha);
+  }
+  .ficha dt {
+    font: 500 12px/1.3 var(--mono);
+    color: var(--ink-2);
+  }
+  .ficha dd {
+    margin: 0;
+    font-size: 15px;
+    line-height: 1.45;
+    color: var(--ink);
+  }
+  .ficha a {
+    text-decoration-color: var(--c);
+  }
+  .corpo {
+    max-width: 41rem;
+    padding: clamp(40px, 8vh, 88px) 0 clamp(56px, 10vh, 112px);
+    font-size: clamp(17px, 1.2vw, 19px);
+    line-height: 1.7;
+    color: var(--texto);
+  }
+  .corpo :global(p) {
+    margin: 0 0 1.15em;
+    text-wrap: pretty;
+  }
+  .corpo :global(h2) {
+    max-width: 22ch;
+    margin: 2.1em 0 0.65em;
+    font-size: clamp(1.55rem, 2.6vw, 2.25rem);
+    line-height: 1.05;
+    color: var(--ink);
+  }
+  .corpo > :global(:first-child) {
+    margin-top: 0;
+  }
+  .corpo :global(ul),
+  .corpo :global(ol) {
+    margin: 0 0 1.3em;
+    padding-left: 1.25em;
+  }
+  .corpo :global(li) {
+    margin: 0 0 0.7em;
+    padding-left: 0.35em;
+  }
+  .corpo :global(li::marker) {
+    color: var(--c);
+    font-family: var(--mono);
+    font-size: 0.85em;
+  }
+  .corpo :global(strong) {
+    font-weight: 650;
+    color: var(--ink);
+  }
+  .corpo :global(a) {
+    color: var(--ink);
+    text-decoration-color: var(--c);
+  }
+  .corpo :global(a:hover) {
+    text-decoration-thickness: 2px;
+  }
+  .corpo :global(code) {
+    padding: 0.08em 0.36em;
+    border-radius: 5px;
+    background: #0b0e18;
+    font-family: var(--mono);
+    font-size: 0.82em;
+    color: var(--ink);
+    overflow-wrap: anywhere;
+  }
+  .corpo :global(figure) {
+    width: min(880px, 100cqi);
+    margin: 2.2em 0 2.4em;
+  }
+  .corpo :global(figure a) {
+    display: block;
+  }
+  .corpo :global(figure img) {
+    width: 100%;
+    height: auto;
+    border: 1px solid var(--linha);
+    border-radius: 14px;
+  }
+  .fecho {
+    border-top: 1px solid var(--linha);
+  }
+  .outros {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .outros li + li {
+    border-top: 1px solid var(--linha);
+  }
+  .outros a {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+    padding: 22px 0;
+    font-size: clamp(1.2rem, 2.4vw, 1.9rem);
+    font-weight: 750;
+    font-stretch: 112%;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    text-decoration: none;
+    text-wrap: balance;
+  }
+  .outros svg {
+    flex: none;
+    color: var(--c);
+    transition: translate 0.25s cubic-bezier(0.16, 0.84, 0.12, 1);
+  }
+  .outros a:hover svg {
+    translate: 4px 0;
+  }
+  .contato {
+    padding: clamp(56px, 10vh, 112px) 0 0;
+    border-top: 1px solid var(--linha);
+  }
+  .contato h2 {
+    font-size: clamp(2rem, 6vw, 4.5rem);
+  }
+  .contato p {
+    margin: 18px 0 0;
+    max-width: 36rem;
+    font-size: clamp(16px, 1.15vw, 18px);
+    line-height: 1.6;
+  }
+  .links {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 28px 0 0;
+    padding: 0;
+  }
+  @media (min-width: 1000px) {
+    .topo {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 26rem);
+      column-gap: clamp(48px, 6vw, 112px);
+      align-items: start;
+    }
+    .voltar,
+    h1 {
+      grid-column: 1 / -1;
+    }
+    .ficha {
+      margin: 0;
+    }
+  }
+</style>
