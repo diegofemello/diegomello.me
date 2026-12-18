@@ -1,0 +1,111 @@
+---
+import type { Conteudo } from '../conteudo/tipos';
+
+interface Props {
+  abertura: Conteudo['abertura'];
+  curriculo: string;
+}
+
+const { abertura, curriculo } = Astro.props;
+const linhas = abertura.nome.split(' ');
+---
+<section id="abertura" class="abertura" aria-labelledby="abertura-titulo">
+  <h1 id="abertura-titulo">{linhas.map((linha) => <span>{linha}</span>)}</h1>
+  <p class="cargo"><strong>{abertura.cargo}</strong> · {abertura.local}</p>
+  <div class="base">
+    <div class="apresentacao">
+      <p class="resumo">{abertura.resumo}</p>
+      <div class="acoes">
+        <a class="botao primario" href={curriculo} download>{abertura.curriculo}</a>
+        <a class="botao" href="#contato">{abertura.contato}</a>
+      </div>
+    </div>
+    <ul class="provas">
+      {abertura.provas.map((prova) => (
+        <li>
+          <strong>{prova.destaque}</strong>
+          <span>{prova.texto}</span>
+        </li>
+      ))}
+    </ul>
+  </div>
+</section>
+
+<style>
+  .abertura {
+    min-height: calc(100svh - 64px);
+    display: grid;
+    align-content: end;
+    gap: 18px;
+    padding: 2vh 0 clamp(40px, 7vh, 72px);
+  }
+  h1 {
+    font-stretch: 125%;
+    font-size: clamp(3.5rem, 15vw, 11rem);
+    line-height: 0.8;
+    letter-spacing: -0.04em;
+    text-transform: uppercase;
+  }
+  h1 span {
+    display: block;
+    padding-bottom: 0.04em;
+  }
+  .cargo {
+    margin: 4px 0 0;
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--ink-2);
+  }
+  .cargo strong {
+    font-weight: 500;
+    color: var(--ink);
+  }
+  .base {
+    display: grid;
+    gap: 28px;
+    margin-top: 14px;
+  }
+  .resumo {
+    margin: 0;
+    max-width: 34rem;
+    font-size: clamp(16px, 1.2vw, 19px);
+    line-height: 1.55;
+  }
+  .acoes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 24px;
+  }
+  .provas {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .provas li {
+    display: grid;
+    gap: 2px;
+    padding: 12px 0 13px;
+    border-top: 1px solid var(--linha);
+  }
+  .provas strong {
+    font-size: 16px;
+    font-weight: 650;
+    color: var(--ink);
+  }
+  .provas span {
+    font-size: 14px;
+    line-height: 1.45;
+    color: var(--ink-2);
+  }
+  @media (min-width: 900px) {
+    .abertura {
+      padding-top: 6vh;
+    }
+    .base {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      column-gap: clamp(40px, 6vw, 96px);
+      align-items: end;
+    }
+  }
+</style>

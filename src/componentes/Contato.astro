@@ -1,0 +1,93 @@
+---
+import type { Capitulo, Conteudo } from '../conteudo/tipos';
+
+interface Props {
+  capitulo: Capitulo;
+  contato: Conteudo['contato'];
+  chat: Conteudo['chat'];
+}
+
+const { capitulo, contato, chat } = Astro.props;
+---
+<section id="contato" class="contato" aria-labelledby="contato-titulo">
+  <h2 id="contato-titulo">{capitulo.titulo}</h2>
+  <p class="texto">{capitulo.texto}</p>
+  <ul class="links">
+    <li><a class="botao primario" href={`mailto:${contato.email}`}>{contato.email}</a></li>
+    <li><a class="botao" href={contato.linkedin} rel="me">LinkedIn</a></li>
+    <li><a class="botao" href={contato.github} rel="me">GitHub</a></li>
+    <li><a class="botao" href={contato.curriculo} download>{contato.curriculoRotulo}</a></li>
+  </ul>
+  <form class="chat" hidden data-chat>
+    <label for="chat-pergunta">{chat.campo}</label>
+    <div class="campo">
+      <input id="chat-pergunta" name="pergunta" type="text" maxlength="300" autocomplete="off" />
+      <button class="botao" type="submit">{chat.enviar}</button>
+    </div>
+    <p class="aviso">{chat.aviso}</p>
+    <p class="indisponivel" hidden data-chat-indisponivel>{chat.indisponivel}</p>
+  </form>
+</section>
+
+<style>
+  .contato {
+    padding: clamp(80px, 14vh, 160px) 0 clamp(40px, 7vh, 80px);
+    border-top: 1px solid var(--linha);
+  }
+  h2 {
+    font-size: clamp(2.2rem, 10vw, 9rem);
+    font-stretch: 125%;
+    line-height: 0.85;
+    letter-spacing: -0.04em;
+    text-transform: uppercase;
+  }
+  .texto {
+    margin: 26px 0 0;
+    max-width: 38rem;
+    font-size: clamp(16px, 1.15vw, 18px);
+    line-height: 1.6;
+  }
+  .links {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 32px 0 0;
+    padding: 0;
+  }
+  .chat:not([hidden]) {
+    display: grid;
+    gap: 10px;
+    max-width: 38rem;
+    margin-top: 40px;
+  }
+  label {
+    font: 500 13px/1.4 var(--mono);
+    color: var(--ink);
+  }
+  .campo {
+    display: flex;
+    gap: 8px;
+  }
+  input {
+    flex: 1;
+    min-width: 0;
+    min-height: 44px;
+    padding: 10px 14px;
+    border: 1px solid #262b3d;
+    border-radius: 12px;
+    background: #070910;
+    color: var(--ink);
+    font: 400 15px/1.4 'Archivo', system-ui, sans-serif;
+    caret-color: var(--ink);
+  }
+  input:focus-visible {
+    border-color: #525a7a;
+  }
+  .aviso,
+  .indisponivel {
+    margin: 0;
+    font: 400 12px/1.5 var(--mono);
+    color: var(--ink-2);
+  }
+</style>

@@ -1,20 +1,98 @@
 ---
-import { CAPITULOS, type Idioma } from '../conteudo/ids';
+import Abertura from '../componentes/Abertura.astro';
+import Capitulo from '../componentes/Capitulo.astro';
+import Contato from '../componentes/Contato.astro';
+import Numeros from '../componentes/Numeros.astro';
+import Sala from '../componentes/Sala.astro';
+import { CAPITULOS, type CasoId, type Idioma } from '../conteudo/ids';
 import { TEXTOS, TITULOS_CAPITULO } from '../conteudo/provisorio';
+import type { Conteudo } from '../conteudo/tipos';
+import { rotaEquivalente } from '../i18n/rotas';
 import Base from './Base.astro';
 
 interface Props {
   idioma: Idioma;
+  conteudo?: Conteudo;
 }
 
-const { idioma } = Astro.props;
+const { idioma, conteudo } = Astro.props;
 const textos = TEXTOS[idioma];
+const caso = (id: CasoId) => rotaEquivalente(`/${id}`, idioma);
 ---
-<Base idioma={idioma} titulo={textos.cargo}>
-  {CAPITULOS.map((id) => (
-    <section id={id}>
-      <h2>{TITULOS_CAPITULO[idioma][id]}</h2>
-      <p>{textos.provisorio}</p>
-    </section>
-  ))}
-</Base>
+{conteudo ? (
+  <Base idioma={idioma} titulo={conteudo.meta.titulo} descricao={conteudo.meta.descricao}>
+    <Abertura abertura={conteudo.abertura} curriculo={conteudo.contato.curriculo} />
+    <Capitulo id="bit" capitulo={conteudo.capitulos.bit} href={caso('bit')} tom="#ffd27a">
+      <Numeros itens={conteudo.numeros.bit} />
+    </Capitulo>
+    <Capitulo id="harness" capitulo={conteudo.capitulos.harness} href={caso('harness')} tom="#b592ff" />
+    <Capitulo id="firjan" capitulo={conteudo.capitulos.firjan} href={caso('firjan')} tom="#7ea6ff" />
+    <Capitulo id="numeros" capitulo={conteudo.capitulos.numeros} tom="#5ee0c1">
+      <Numeros itens={conteudo.numeros.github} />
+    </Capitulo>
+    <Capitulo id="trajetoria" capitulo={conteudo.capitulos.trajetoria} href={caso('trajetoria')} tom="#ffd27a">
+      <ol class="marcos">
+        {conteudo.trajetoria.marcos.map((marco) => (
+          <li>
+            <span class="ano">{marco.ano}</span>
+            <span>{marco.texto}</span>
+          </li>
+        ))}
+      </ol>
+      <p class="certificacoes">
+        <span>{conteudo.trajetoria.certificacoesRotulo}</span>
+        {conteudo.trajetoria.certificacoes.join(' · ')}
+      </p>
+    </Capitulo>
+    <Capitulo id="mergulho" capitulo={conteudo.capitulos.mergulho} tom="#7ea6ff" />
+    <Sala capitulo={conteudo.capitulos.sala} sala={conteudo.sala} />
+    <Contato capitulo={conteudo.capitulos.contato} contato={conteudo.contato} chat={conteudo.chat} />
+  </Base>
+) : (
+  <Base idioma={idioma} titulo={textos.cargo}>
+    {CAPITULOS.map((id) => (
+      <section id={id} class="provisoria">
+        <h2>{TITULOS_CAPITULO[idioma][id]}</h2>
+        <p>{textos.provisorio}</p>
+      </section>
+    ))}
+  </Base>
+)}
+
+<style>
+  .marcos {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .marcos li {
+    display: grid;
+    grid-template-columns: 52px minmax(0, 1fr);
+    gap: 14px;
+    align-items: baseline;
+    padding: 11px 0;
+    border-top: 1px solid var(--linha);
+    font-size: 15px;
+    line-height: 1.45;
+    color: var(--texto);
+  }
+  .ano {
+    font: 500 13px/1 var(--mono);
+    font-variant-numeric: tabular-nums;
+    color: #ffd27a;
+  }
+  .certificacoes {
+    margin: 26px 0 0;
+    font: 400 12px/1.8 var(--mono);
+    color: var(--ink-2);
+  }
+  .certificacoes span {
+    display: block;
+    color: var(--ink);
+  }
+  .provisoria {
+    min-height: 60vh;
+    padding-top: 48px;
+    border-top: 1px solid var(--ink-3);
+  }
+</style>

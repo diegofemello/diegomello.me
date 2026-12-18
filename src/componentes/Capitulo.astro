@@ -1,0 +1,80 @@
+---
+import type { CapituloId } from '../conteudo/ids';
+import type { Capitulo } from '../conteudo/tipos';
+
+interface Props {
+  id: CapituloId;
+  capitulo: Capitulo;
+  href?: string;
+  tom: string;
+}
+
+const { id, capitulo, href, tom } = Astro.props;
+const temExtra = Astro.slots.has('default');
+---
+<section id={id} class="capitulo" aria-labelledby={`${id}-titulo`} style={`--c: ${tom}`}>
+  <div class="texto">
+    <h2 id={`${id}-titulo`}>{capitulo.titulo}</h2>
+    <p>{capitulo.texto}</p>
+  </div>
+  {temExtra && <div class="extra"><slot /></div>}
+  {capitulo.verTudo && href && (
+    <a class="ver-tudo" href={href}>
+      {capitulo.verTudo}
+      <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false">
+        <path d="M2 8h11M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+    </a>
+  )}
+</section>
+
+<style>
+  .capitulo {
+    display: grid;
+    gap: 32px;
+    padding: clamp(72px, 12vh, 140px) 0 clamp(48px, 8vh, 96px);
+    border-top: 1px solid var(--linha);
+  }
+  h2 {
+    max-width: 15ch;
+    font-size: clamp(2.1rem, 5.2vw, 4.75rem);
+  }
+  .texto p {
+    margin: 22px 0 0;
+    max-width: 38rem;
+    font-size: clamp(16px, 1.15vw, 18px);
+    line-height: 1.6;
+  }
+  .ver-tudo {
+    justify-self: start;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 0 6px;
+    border-bottom: 1px solid var(--ink-3);
+    font: 500 13px/1.2 var(--mono);
+    color: var(--ink);
+    text-decoration: none;
+    transition: border-color 0.2s;
+  }
+  .ver-tudo svg {
+    color: var(--c);
+    transition: translate 0.25s cubic-bezier(0.16, 0.84, 0.12, 1);
+  }
+  .ver-tudo:hover {
+    border-color: var(--c);
+  }
+  .ver-tudo:hover svg {
+    translate: 3px 0;
+  }
+  @media (min-width: 1000px) {
+    .capitulo {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      column-gap: clamp(48px, 6vw, 112px);
+      align-items: start;
+    }
+    .ver-tudo {
+      grid-column: 1;
+    }
+  }
+</style>

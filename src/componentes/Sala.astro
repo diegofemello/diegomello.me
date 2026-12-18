@@ -1,0 +1,221 @@
+---
+import { FICHAS, type FichaId } from '../conteudo/ids';
+import type { Capitulo, Conteudo } from '../conteudo/tipos';
+
+interface Props {
+  capitulo: Capitulo;
+  sala: Conteudo['sala'];
+}
+
+const { capitulo, sala } = Astro.props;
+
+const ENQUADRE: Record<FichaId, string> = {
+  diego: '28% 30%',
+  luelen: '50% 42%',
+  olaf: '35% 40%',
+  sol: '68% 30%',
+  sunny: '42% 30%',
+};
+---
+<section id="sala" class="sala" aria-labelledby="sala-titulo">
+  <div class="texto">
+    <h2 id="sala-titulo">{capitulo.titulo}</h2>
+    <p>{capitulo.texto}</p>
+  </div>
+  <ul class="fichas">
+    {FICHAS.map((id) => {
+      const ficha = sala.fichas[id];
+      const dialogo = `ficha-${id}`;
+      return (
+        <li>
+          <button type="button" class="abrir" commandfor={dialogo} command="show-modal" aria-haspopup="dialog">
+            <img src={ficha.foto} alt="" width="320" height="400" loading="lazy" decoding="async" style={`object-position: ${ENQUADRE[id]}`} />
+            <span class="rotulo">
+              <span class="nome">{ficha.nome}</span>
+              <span class="papel">{ficha.papel}</span>
+            </span>
+          </button>
+          <dialog id={dialogo} class="ficha" closedby="any" aria-labelledby={`${dialogo}-nome`}>
+            <img src={ficha.foto} alt={ficha.alt} width="400" height="400" loading="lazy" decoding="async" style={`object-position: ${ENQUADRE[id]}`} />
+            <div class="corpo">
+              <p class="papel">{ficha.papel}</p>
+              <h3 id={`${dialogo}-nome`}>{ficha.nome}</h3>
+              <p class="frase">{ficha.frase}</p>
+            </div>
+            <button type="button" class="fechar" commandfor={dialogo} command="close">{sala.fechar}</button>
+          </dialog>
+        </li>
+      );
+    })}
+  </ul>
+</section>
+
+<style>
+  .sala {
+    --quente: #120b08;
+    --quente-2: #1a110c;
+    --quente-borda: #3a2619;
+    --quente-tinta: #fff3e6;
+    --quente-texto: #e0c9b4;
+    --quente-mudo: #a8846a;
+    margin-inline: calc(var(--pad) * -1);
+    padding: clamp(72px, 12vh, 140px) var(--pad) clamp(64px, 10vh, 120px);
+    background: linear-gradient(var(--bg), var(--quente) 18%, var(--quente) 82%, var(--bg));
+    color: var(--quente-tinta);
+  }
+  h2 {
+    max-width: 15ch;
+    font-size: clamp(2.1rem, 5.2vw, 4.75rem);
+    color: var(--quente-tinta);
+  }
+  .texto p {
+    margin: 22px 0 0;
+    max-width: 38rem;
+    font-size: clamp(16px, 1.15vw, 18px);
+    line-height: 1.6;
+    color: var(--quente-texto);
+  }
+  .fichas {
+    list-style: none;
+    display: grid;
+    gap: 10px;
+    margin: 36px 0 0;
+    padding: 0;
+  }
+  .abrir {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 64px minmax(0, 1fr);
+    align-items: center;
+    gap: 16px;
+    padding: 8px 16px 8px 8px;
+    border: 1px solid var(--quente-borda);
+    border-radius: 14px;
+    background: var(--quente-2);
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 0.2s, background-color 0.2s;
+  }
+  .abrir:hover {
+    border-color: #6a4630;
+    background: #22160f;
+  }
+  .abrir:focus-visible {
+    outline-color: var(--quente-tinta);
+  }
+  .abrir img {
+    width: 64px;
+    height: 64px;
+    border-radius: 10px;
+    object-fit: cover;
+  }
+  .rotulo {
+    display: grid;
+    gap: 2px;
+  }
+  .nome {
+    font-size: 20px;
+    font-weight: 800;
+    font-stretch: 112%;
+    letter-spacing: -0.01em;
+    color: var(--quente-tinta);
+  }
+  .papel {
+    font: 400 12px/1.4 var(--mono);
+    color: var(--quente-mudo);
+  }
+  .ficha {
+    width: min(380px, calc(100% - 24px));
+    max-height: calc(100svh - 24px);
+    padding: 0;
+    border: 1px solid var(--quente-borda);
+    border-radius: 16px;
+    background: var(--quente-2);
+    color: var(--quente-tinta);
+    overflow: auto;
+    box-shadow: 0 24px 60px rgb(0 0 0 / 0.55);
+  }
+  .ficha::backdrop {
+    background: rgb(6 3 2 / 0.72);
+  }
+  .ficha img {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1;
+    object-fit: cover;
+  }
+  .corpo {
+    padding: 18px 22px 24px;
+  }
+  .corpo .papel {
+    margin: 0;
+  }
+  h3 {
+    margin-top: 6px;
+    font-size: 32px;
+    color: var(--quente-tinta);
+  }
+  .frase {
+    margin: 12px 0 0;
+    font-size: 15px;
+    line-height: 1.55;
+    color: var(--quente-texto);
+  }
+  .fechar {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    min-height: 36px;
+    padding: 8px 14px;
+    border: 1px solid var(--quente-borda);
+    border-radius: 999px;
+    background: rgb(26 17 12 / 0.88);
+    color: var(--quente-tinta);
+    font: 500 12px/1 var(--mono);
+    cursor: pointer;
+  }
+  .fechar:hover {
+    border-color: #6a4630;
+  }
+  @media (max-width: 640px) {
+    .ficha {
+      margin: auto auto 12px;
+    }
+    .ficha img {
+      aspect-ratio: 4 / 3;
+    }
+  }
+  @media (min-width: 900px) {
+    .fichas {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .abrir {
+      grid-template-columns: 1fr;
+      align-items: start;
+      gap: 12px;
+      padding: 8px 8px 14px;
+    }
+    .abrir img {
+      width: 100%;
+      height: auto;
+      aspect-ratio: 4 / 5;
+    }
+    .rotulo {
+      padding-inline: 6px;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .ficha[open] {
+      transition: opacity 0.3s, translate 0.45s cubic-bezier(0.16, 0.84, 0.12, 1);
+    }
+    @starting-style {
+      .ficha[open] {
+        opacity: 0;
+        translate: 0 16px;
+      }
+    }
+  }
+</style>
