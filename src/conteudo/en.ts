@@ -82,7 +82,7 @@ export const conteudo: Conteudo = {
     sala: {
       rotulo: 'At home',
       titulo: 'On the other side of the screen.',
-      texto: 'Rio de Janeiro, at night. I share the house with Luelen and three cats; pick someone to meet.',
+      texto: 'Rio de Janeiro, at night. Luelen, my partner, and the family cats; pick someone to meet.',
     },
     contato: {
       rotulo: 'Contact',
@@ -130,21 +130,30 @@ export const conteudo: Conteudo = {
   sala: {
     abrir: 'view larger photo',
     fechar: 'Close',
+    carrossel: {
+      rotulo: 'carousel',
+      foto: 'photo',
+      anterior: 'Previous photo',
+      proxima: 'Next photo',
+      irPara: 'Go to photo {n}',
+      contador: 'photo {atual} of {total}',
+      quantidade: '{n} photos',
+    },
     fichas: {
       diego: {
         nome: 'Diego',
         papel: 'me',
         frase: 'Tech Lead at Firjan by day, Bit by night, almost always with Olaf asleep on the desk.',
-        foto: '/fotos/diego.webp',
-        alt: 'Diego smiling, leaning against a white wall with the pixel dinosaur from the browser’s offline game.',
+        fotos: [
+          { src: '/fotos/diego.webp', largura: 711, altura: 889, alt: 'Diego, in a blue plaid shirt and blazer, in a selfie in the back seat of a car' },
+        ],
         revisadaPeloDono: false,
       },
       luelen: {
         nome: 'Luelen',
-        papel: 'my fiancée',
-        frase: 'Shares the house, the couch and the three cats with me.',
-        foto: '/fotos/luelen.webp',
-        alt: 'Luelen smiling on a beach at night, with the sea behind her.',
+        papel: 'my partner',
+        frase: 'My partner in life, and mom to Pietro and Leo.',
+        fotos: [{ src: '/fotos/luelen.webp', largura: 711, altura: 948, alt: 'Luelen smiling on a beach at night, with the sea behind her.' }],
         revisadaPeloDono: false,
       },
       olaf: {
@@ -152,16 +161,20 @@ export const conteudo: Conteudo = {
         papel: 'the light Siamese · 9 years old',
         frase:
           'My companion and the oldest in the house. Very affectionate, always competing with the keyboard for my attention.',
-        foto: '/fotos/olaf.webp',
-        alt: 'Olaf, a light-coated Siamese cat with a dark face, lying on a striped blanket.',
+        fotos: [
+          { src: '/fotos/olaf.webp', largura: 565, altura: 706, alt: 'Olaf, a Siamese cat, lying on a bedspread printed with starfish' },
+          { src: '/fotos/olaf-2.webp', largura: 438, altura: 548, alt: 'Olaf lying down, looking up' },
+        ],
         revisadaPeloDono: false,
       },
       sol: {
         nome: 'Sol',
         papel: 'the dark Siamese · 2 years old',
         frase: 'My little princess, though she is more of a Princess Xena: strong-willed, and nobody holds her back.',
-        foto: '/fotos/sol.webp',
-        alt: 'Sol, a dark-coated Siamese cat with blue eyes, lying on a blanket and looking at the camera.',
+        fotos: [
+          { src: '/fotos/sol.webp', largura: 711, altura: 889, alt: 'Sol, a dark-faced Siamese cat in a pink collar, looking to the side' },
+          { src: '/fotos/sol-2.webp', largura: 675, altura: 844, alt: 'Sol lying on a gray pillow, on a striped sheet' },
+        ],
         revisadaPeloDono: false,
       },
       sunny: {
@@ -169,8 +182,10 @@ export const conteudo: Conteudo = {
         papel: 'the orange one · 2 years old',
         frase:
           'Playful and very sociable. Loves having people around to play and cuddle, and never loses sight of the ball.',
-        foto: '/fotos/sunny.webp',
-        alt: 'Sunny, an orange and white cat, lying on a blanket and looking at the camera.',
+        fotos: [
+          { src: '/fotos/sunny.webp', largura: 711, altura: 889, alt: 'Sunny, an orange and white cat, looking out a window with a safety net' },
+          { src: '/fotos/sunny-2.webp', largura: 533, altura: 666, alt: 'Sunny wearing sunglasses' },
+        ],
         revisadaPeloDono: false,
       },
     },

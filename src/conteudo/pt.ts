@@ -82,7 +82,7 @@ export const conteudo: Conteudo = {
     sala: {
       rotulo: 'Casa',
       titulo: 'Do outro lado da tela.',
-      texto: 'Rio de Janeiro, à noite. A casa é dividida com a Luelen e três gatos; escolha alguém para conhecer.',
+      texto: 'Rio de Janeiro, à noite. A Luelen, minha companheira, e os gatos da família; escolha alguém para conhecer.',
     },
     contato: {
       rotulo: 'Contato',
@@ -130,22 +130,31 @@ export const conteudo: Conteudo = {
   sala: {
     abrir: 'ver foto ampliada',
     fechar: 'Fechar',
+    carrossel: {
+      rotulo: 'carrossel',
+      foto: 'foto',
+      anterior: 'Foto anterior',
+      proxima: 'Próxima foto',
+      irPara: 'Ir para a foto {n}',
+      contador: 'foto {atual} de {total}',
+      quantidade: '{n} fotos',
+    },
     fichas: {
       diego: {
         nome: 'Diego',
         papel: 'eu',
         frase:
           'Tech Lead na Firjan de dia, o Bit à noite, quase sempre com o Olaf dormindo na mesa.',
-        foto: '/fotos/diego.webp',
-        alt: 'Diego sorrindo, encostado numa parede branca com o dinossauro pixelado do jogo sem internet do navegador.',
+        fotos: [
+          { src: '/fotos/diego.webp', largura: 711, altura: 889, alt: 'Diego, de camisa xadrez azul e paletó, numa selfie no banco de trás de um carro' },
+        ],
         revisadaPeloDono: false,
       },
       luelen: {
         nome: 'Luelen',
-        papel: 'minha noiva',
-        frase: 'Divide comigo a casa, o sofá e os três gatos.',
-        foto: '/fotos/luelen.webp',
-        alt: 'Luelen sorrindo numa praia à noite, com o mar ao fundo.',
+        papel: 'minha companheira',
+        frase: 'Minha companheira na vida, e mãe do Pietro e do Leo.',
+        fotos: [{ src: '/fotos/luelen.webp', largura: 711, altura: 948, alt: 'Luelen sorrindo numa praia à noite, com o mar ao fundo.' }],
         revisadaPeloDono: false,
       },
       olaf: {
@@ -153,16 +162,20 @@ export const conteudo: Conteudo = {
         papel: 'o siamês claro · 9 anos',
         frase:
           'Meu companheiro e o mais velho da casa. Muito carinhoso, vive disputando a minha atenção com o teclado.',
-        foto: '/fotos/olaf.webp',
-        alt: 'Olaf, gato siamês de pelo claro e rosto escuro, deitado numa manta listrada.',
+        fotos: [
+          { src: '/fotos/olaf.webp', largura: 565, altura: 706, alt: 'Olaf, siamês, deitado numa colcha estampada com estrelas-do-mar' },
+          { src: '/fotos/olaf-2.webp', largura: 438, altura: 548, alt: 'Olaf deitado, olhando para o alto' },
+        ],
         revisadaPeloDono: false,
       },
       sol: {
         nome: 'Sol',
         papel: 'a siamesa escura · 2 anos',
         frase: 'Minha princesinha, mas está mais para princesa Xena: personalidade forte, e ninguém a segura.',
-        foto: '/fotos/sol.webp',
-        alt: 'Sol, gata siamesa de pelo escuro e olhos azuis, deitada numa manta e olhando para a câmera.',
+        fotos: [
+          { src: '/fotos/sol.webp', largura: 711, altura: 889, alt: 'Sol, siamesa de rosto escuro e coleira rosa, olhando para o lado' },
+          { src: '/fotos/sol-2.webp', largura: 675, altura: 844, alt: 'Sol deitada num travesseiro cinza, sobre um lençol listrado' },
+        ],
         revisadaPeloDono: false,
       },
       sunny: {
@@ -170,8 +183,10 @@ export const conteudo: Conteudo = {
         papel: 'o laranja · 2 anos',
         frase:
           'Brincalhão e muito sociável. Ama gente por perto para brincar e dar carinho, e nunca perde a bolinha de vista.',
-        foto: '/fotos/sunny.webp',
-        alt: 'Sunny, gato laranja e branco, deitado numa manta e olhando para a câmera.',
+        fotos: [
+          { src: '/fotos/sunny.webp', largura: 711, altura: 889, alt: 'Sunny, gato laranja e branco, olhando pela janela com tela de proteção' },
+          { src: '/fotos/sunny-2.webp', largura: 533, altura: 666, alt: 'Sunny de óculos escuros' },
+        ],
         revisadaPeloDono: false,
       },
     },

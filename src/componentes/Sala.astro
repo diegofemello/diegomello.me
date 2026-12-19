@@ -1,6 +1,7 @@
 ---
-import { FICHAS, type FichaId } from '../conteudo/ids';
+import { FICHAS } from '../conteudo/ids';
 import type { Capitulo, Conteudo } from '../conteudo/tipos';
+import { preencher } from './carrossel';
 
 interface Props {
   capitulo: Capitulo;
@@ -8,14 +9,7 @@ interface Props {
 }
 
 const { capitulo, sala } = Astro.props;
-
-const ENQUADRE: Record<FichaId, string> = {
-  diego: '28% 30%',
-  luelen: '50% 42%',
-  olaf: '35% 40%',
-  sol: '68% 30%',
-  sunny: '42% 30%',
-};
+const { carrossel } = sala;
 ---
 <section id="sala" class="sala" aria-labelledby="sala-titulo">
   <div class="texto">
@@ -27,6 +21,10 @@ const ENQUADRE: Record<FichaId, string> = {
     {FICHAS.map((id) => {
       const ficha = sala.fichas[id];
       const dialogo = `ficha-${id}`;
+      const [capa] = ficha.fotos;
+      const total = ficha.fotos.length;
+      const varias = total > 1;
+      const quantidade = preencher(carrossel.quantidade, { n: total });
       return (
         <li>
           <button
@@ -35,9 +33,12 @@ const ENQUADRE: Record<FichaId, string> = {
             commandfor={dialogo}
             command="show-modal"
             aria-haspopup="dialog"
-            aria-label={`${ficha.nome}, ${ficha.papel}: ${sala.abrir}`}
+            aria-label={`${ficha.nome}, ${ficha.papel}: ${sala.abrir}${varias ? `, ${quantidade}` : ''}`}
           >
-            <img src={ficha.foto} alt="" width="320" height="400" loading="lazy" decoding="async" style={`object-position: ${ENQUADRE[id]}`} />
+            <span class="capa">
+              {capa && <img src={capa.src} alt="" width="320" height="400" loading="lazy" decoding="async" />}
+              {varias && <span class="quantidade" aria-hidden="true">{quantidade}</span>}
+            </span>
             <span class="rotulo">
               <span class="nome">{ficha.nome}</span>
               <span class="papel">{ficha.papel}</span>
@@ -45,12 +46,42 @@ const ENQUADRE: Record<FichaId, string> = {
           </button>
           <p class="frase">{ficha.frase}</p>
           <dialog id={dialogo} class="ficha" closedby="any" aria-labelledby={`${dialogo}-nome`}>
-            <img src={ficha.foto} alt={ficha.alt} width="400" height="500" loading="lazy" decoding="async" style={`object-position: ${ENQUADRE[id]}`} />
+            {varias ? (
+              <div class="carrossel" data-carrossel role="group" aria-roledescription={carrossel.rotulo} aria-label={ficha.nome}>
+                <div class="moldura">
+                  <div class="trilho" tabindex="0">
+                    {ficha.fotos.map((foto, indice) => (
+                      <div class="slide" role="group" aria-roledescription={carrossel.foto} aria-label={preencher('{atual} / {total}', { atual: indice + 1, total })}>
+                        <img src={foto.src} alt={foto.alt} width={foto.largura} height={foto.altura} loading="lazy" decoding="async" />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+                <div class="controles">
+                  <button type="button" class="seta" data-anterior aria-label={carrossel.anterior} disabled>
+                    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7" /></svg>
+                  </button>
+                  <div class="centro">
+                    <div class="pontos">
+                      {ficha.fotos.map((_, indice) => (
+                        <button type="button" class="ponto" data-ponto aria-label={preencher(carrossel.irPara, { n: indice + 1 })} aria-current={indice === 0 ? 'true' : undefined}></button>
+                      ))}
+                    </div>
+                    <p class="contador" data-contador data-modelo={carrossel.contador} aria-live="polite">{preencher(carrossel.contador, { atual: 1, total })}</p>
+                  </div>
+                  <button type="button" class="seta" data-proxima aria-label={carrossel.proxima}>
+                    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M9 5l7 7-7 7" /></svg>
+                  </button>
+                </div>
+              </div>
+            ) : (
+              capa && <img class="unica" src={capa.src} alt={capa.alt} width={capa.largura} height={capa.altura} loading="lazy" decoding="async" style={`aspect-ratio: ${capa.largura} / ${capa.altura}`} />
+            )}
             <p class="legenda" id={`${dialogo}-nome`}>
               <span class="nome">{ficha.nome}</span>
               <span class="papel">{ficha.papel}</span>
             </p>
-            <button type="button" class="fechar" commandfor={dialogo} command="close">{sala.fechar}</button>
+            <button type="button" class="fechar" commandfor={dialogo} command="close" autofocus>{sala.fechar}</button>
           </dialog>
         </li>
       );
@@ -136,15 +167,35 @@ const ENQUADRE: Record<FichaId, string> = {
   .abrir:focus-visible {
     outline-color: var(--quente-tinta);
   }
-  .abrir img {
+  .capa {
+    position: relative;
+    display: block;
     width: 64px;
     height: 64px;
     border-radius: 10px;
+    overflow: hidden;
+  }
+  .capa img {
+    display: block;
+    width: 100%;
+    height: 100%;
     object-fit: cover;
+    object-position: 50% 35%;
     transition: filter 0.2s;
   }
   .abrir:hover img {
     filter: brightness(1.12);
+  }
+  .quantidade {
+    position: absolute;
+    right: 4px;
+    bottom: 4px;
+    padding: 2px 5px;
+    border-radius: 999px;
+    background: rgb(18 11 8 / 0.82);
+    color: var(--quente-tinta);
+    font: 500 10px/1.2 var(--mono);
+    white-space: nowrap;
   }
   .abrir:hover .nome {
     text-decoration: underline;
@@ -188,10 +239,113 @@ const ENQUADRE: Record<FichaId, string> = {
     background: rgb(6 3 2 / 0.72);
   }
   .ficha img {
+    display: block;
     width: 100%;
     height: auto;
     aspect-ratio: 4 / 5;
     object-fit: cover;
+    object-position: 50% 42%;
+  }
+  .moldura {
+    aspect-ratio: 4 / 5;
+    overflow: hidden;
+  }
+  .trilho {
+    display: flex;
+    height: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x mandatory;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+  .trilho::-webkit-scrollbar {
+    display: none;
+  }
+  .trilho:focus-visible {
+    outline-offset: -3px;
+  }
+  .slide {
+    flex: 0 0 100%;
+    min-width: 0;
+    scroll-snap-align: center;
+    scroll-snap-stop: always;
+  }
+  .slide img {
+    height: 100%;
+    aspect-ratio: auto;
+  }
+  .controles {
+    display: none;
+    grid-template-columns: 44px minmax(0, 1fr) 44px;
+    align-items: center;
+    gap: 4px;
+    padding: 6px 8px 0;
+  }
+  .carrossel[data-pronto] .controles {
+    display: grid;
+  }
+  .seta {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 1px solid var(--quente-borda);
+    border-radius: 999px;
+    background: none;
+    color: var(--quente-tinta);
+    cursor: pointer;
+  }
+  .seta svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .seta:hover:not(:disabled) {
+    border-color: #6a4630;
+  }
+  .seta:disabled {
+    opacity: 0.3;
+    cursor: default;
+  }
+  .centro {
+    display: grid;
+    justify-items: center;
+    gap: 2px;
+  }
+  .pontos {
+    display: flex;
+    justify-content: center;
+  }
+  .ponto {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+  }
+  .ponto::before {
+    content: '';
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--quente-borda);
+    box-shadow: 0 0 0 1px #6a4630;
+  }
+  .ponto[aria-current='true']::before {
+    background: var(--quente-tinta);
+    box-shadow: none;
+  }
+  .contador {
+    margin: 0;
+    font: 400 12px/1.4 var(--mono);
+    color: var(--quente-mudo);
   }
   .legenda {
     display: flex;
@@ -243,7 +397,7 @@ const ENQUADRE: Record<FichaId, string> = {
       align-items: start;
       gap: 12px;
     }
-    .abrir img {
+    .capa {
       width: 100%;
       height: auto;
       aspect-ratio: 4 / 5;
@@ -268,3 +422,74 @@ const ENQUADRE: Record<FichaId, string> = {
     }
   }
 </style>
+
+<script>
+  import { indiceAnterior, indiceDoDeslize, indiceProximo, preencher } from './carrossel';
+
+  function iniciar(raiz: HTMLElement): void {
+    const trilho = raiz.querySelector<HTMLElement>('.trilho');
+    const anterior = raiz.querySelector<HTMLButtonElement>('[data-anterior]');
+    const proxima = raiz.querySelector<HTMLButtonElement>('[data-proxima]');
+    const contador = raiz.querySelector<HTMLElement>('[data-contador]');
+    const dialogo = raiz.closest('dialog');
+    const pontos = Array.from(raiz.querySelectorAll<HTMLButtonElement>('[data-ponto]'));
+    if (!trilho || !anterior || !proxima || !contador || !dialogo) return;
+
+    const total = pontos.length;
+    const modelo = contador.dataset.modelo ?? '';
+    const reduzido = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let atual = 0;
+
+    const mostrar = (indice: number): void => {
+      atual = indice;
+      const noInicio = atual === 0;
+      const noFim = atual === total - 1;
+      const focado = document.activeElement;
+      anterior.disabled = noInicio;
+      proxima.disabled = noFim;
+      if (noInicio && focado === anterior && !noFim) proxima.focus();
+      else if (noFim && focado === proxima && !noInicio) anterior.focus();
+      pontos.forEach((ponto, i) => {
+        if (i === atual) ponto.setAttribute('aria-current', 'true');
+        else ponto.removeAttribute('aria-current');
+      });
+      contador.textContent = preencher(modelo, { atual: atual + 1, total });
+    };
+
+    const ir = (indice: number): void => {
+      trilho.scrollTo({ left: indice * trilho.clientWidth, behavior: reduzido.matches ? 'auto' : 'smooth' });
+    };
+
+    trilho.addEventListener(
+      'scroll',
+      () => {
+        const indice = indiceDoDeslize(trilho.scrollLeft, trilho.clientWidth, total);
+        if (indice !== atual) mostrar(indice);
+      },
+      { passive: true },
+    );
+    anterior.addEventListener('click', () => ir(indiceAnterior(atual)));
+    proxima.addEventListener('click', () => ir(indiceProximo(atual, total)));
+    pontos.forEach((ponto, i) => ponto.addEventListener('click', () => ir(i)));
+    dialogo.addEventListener('keydown', (evento) => {
+      if (evento.defaultPrevented || evento.altKey || evento.ctrlKey || evento.metaKey || evento.shiftKey) return;
+      if (evento.key === 'ArrowLeft') {
+        evento.preventDefault();
+        ir(indiceAnterior(atual));
+      } else if (evento.key === 'ArrowRight') {
+        evento.preventDefault();
+        ir(indiceProximo(atual, total));
+      }
+    });
+    new MutationObserver(() => {
+      if (!dialogo.open) return;
+      trilho.scrollTo({ left: 0, behavior: 'instant' });
+      mostrar(0);
+    }).observe(dialogo, { attributes: true, attributeFilter: ['open'] });
+
+    mostrar(0);
+    raiz.dataset.pronto = '';
+  }
+
+  document.querySelectorAll<HTMLElement>('[data-carrossel]').forEach(iniciar);
+</script>

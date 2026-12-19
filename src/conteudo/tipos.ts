@@ -47,14 +47,42 @@ export interface Marco {
   texto: string;
 }
 
-/** `foto` é o caminho público (`/fotos/<id>.webp`); `revisadaPeloDono` só vira `true` na revisão do dono. */
+/**
+ * `src` é o caminho público de um WebP já recortado (`/fotos/<id>.webp`, `/fotos/<id>-2.webp`); `largura` e `altura`
+ * são as dimensões reais do arquivo, que fixam a caixa do diálogo (zero CLS). Foto de ficha com carrossel é 4:5.
+ * `alt` descreve só o que a foto mostra.
+ */
+export interface FotoDaFicha {
+  src: string;
+  largura: number;
+  altura: number;
+  alt: string;
+}
+
+/**
+ * `fotos` tem ao menos uma; a primeira é a capa (miniatura da lista) e, com mais de uma, o diálogo vira carrossel.
+ * `revisadaPeloDono` só vira `true` na revisão do dono.
+ */
 export interface Ficha {
   nome: string;
   papel: string;
   frase: string;
-  foto: string;
-  alt: string;
+  fotos: readonly FotoDaFicha[];
   revisadaPeloDono: boolean;
+}
+
+/**
+ * Textos do carrossel da ficha. `contador` usa `{atual}` e `{total}`; `irPara` e `quantidade` usam `{n}`.
+ * `rotulo` e `foto` alimentam `aria-roledescription` do trilho e de cada slide.
+ */
+export interface TextosDoCarrossel {
+  rotulo: string;
+  foto: string;
+  anterior: string;
+  proxima: string;
+  irPara: string;
+  contador: string;
+  quantidade: string;
 }
 
 /**
@@ -87,6 +115,7 @@ export interface Conteudo {
     fichas: Record<FichaId, Ficha>;
     abrir: string;
     fechar: string;
+    carrossel: TextosDoCarrossel;
   };
   contato: {
     email: string;
