@@ -3,15 +3,28 @@ import { join, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 
+/**
+ * Orçamento em bytes gzip. `pacote3d` é o NÚCLEO 3D: o JS não inicial que não pertence com exclusividade a um
+ * capítulo (o que o JS inicial alcança sem entrar num capítulo, o que 2 ou mais capítulos importam e o que ninguém
+ * importa). Cada capítulo registrado em `src/tres/capitulos/registro.ts` tem o teto `capitulo`: o chunk de entrada
+ * dele mais os chunks que só ele importa, por imports estáticos e dinâmicos. O grafo vem do conteúdo dos chunks em
+ * `dist/_astro`; o único mapeamento é o do chunk de entrada (`<módulo>.<hash>.js`) de cada capítulo.
+ */
 export const TETOS = { primeiraTela: 100_000, jsInicial: 30_000, pacote3d: 200_000 };
+export const TETO_DO_CAPITULO = 40_000;
 export const HOMES = ['index.html', 'en/index.html'];
 const FONTES = /\.(?:woff2?|ttf|otf)$/i;
 
-/** Devolve uma linha por teto estourado (bytes gzip). Lista vazia = dentro do orçamento. */
+/** Devolve uma linha por teto estourado (bytes gzip), com o nome do capítulo. Lista vazia = dentro do orçamento. */
 export function avaliarOrcamento(medidas, tetos = TETOS) {
-  return Object.keys(TETOS)
+  const geral = Object.keys(TETOS)
     .filter((chave) => medidas[chave] > tetos[chave])
-    .map((chave) => `${chave}: ${medidas[chave]} bytes gzip, teto ${tetos[chave]}`);
+    .map((chave) => `${chave}${chave === 'pacote3d' ? ' (núcleo 3D)' : ''}: ${medidas[chave]} bytes gzip, teto ${tetos[chave]}`);
+  const tetoDoCapitulo = tetos.capitulo ?? TETO_DO_CAPITULO;
+  const porCapitulo = Object.entries(medidas.capitulos ?? {})
+    .filter(([, bytes]) => bytes > tetoDoCapitulo)
+    .map(([id, bytes]) => `capítulo ${id}: ${bytes} bytes gzip, teto ${tetoDoCapitulo}`);
+  return [...geral, ...porCapitulo];
 }
 
 const gzip = (buffer) => gzipSync(buffer, { level: 9 }).length;
@@ -38,10 +51,12 @@ function urlsDoCss(css) {
 
 /**
  * Mede uma página do `dist/` em bytes gzip. `primeiraTela` = HTML + CSS + fontes dos `@font-face`;
- * `jsInicial` = scripts da página e seus imports estáticos; `pacote3d` = todo o resto do JS (import dinâmico).
+ * `jsInicial` = scripts da página e seus imports estáticos; `pacote3d` = o núcleo 3D e `capitulos` = bytes de cada
+ * capítulo de `capitulos` (`[{ id, modulo }]`), conforme a repartição descrita em `TETOS`. Sem capítulos, o núcleo
+ * é todo o JS não inicial.
  * Lança se uma referência local do HTML, do CSS ou de um import estático não existir no `dist`.
  */
-export function medir(dist, pagina = 'index.html') {
+export function medir(dist, pagina = 'index.html', capitulos = []) {
   const html = readFileSync(join(dist, pagina), 'utf8');
   const cache = new Map();
   const ler = (relativo, origem) => {
@@ -110,19 +125,80 @@ export function medir(dist, pagina = 'index.html') {
   const primeiraTela = gzip(Buffer.from(html)) + recursos;
 
   const pasta3d = join(dist, '_astro');
-  let pacote3d = 0;
-  if (existsSync(pasta3d)) {
-    for (const nome of readdirSync(pasta3d)) {
-      if (nome.endsWith('.js') && !iniciaisJs.has(`_astro/${nome}`)) pacote3d += gzip(readFileSync(join(pasta3d, nome)));
+  const { nucleo, porCapitulo } = repartirJsDoPacote(pasta3d, iniciaisJs, capitulos, gzip);
+  return { primeiraTela, jsInicial, pacote3d: nucleo, capitulos: porCapitulo, fontes };
+}
+
+const dependencias = (codigo) => [
+  ...importacoesEstaticas(codigo),
+  ...[...codigo.matchAll(/\bimport\(\s*["'`]([^"'`]+\.js)["'`]\s*\)/g)].map((m) => m[1]),
+];
+
+/**
+ * Reparte o JS não inicial de `_astro` entre o núcleo 3D e os capítulos. O grafo vem dos imports estáticos e
+ * dinâmicos de cada chunk. Núcleo = o que se alcança a partir do JS inicial sem entrar num capítulo, mais o que
+ * 2 ou mais capítulos importam, mais o que ninguém importa. Capítulo = o chunk de entrada dele (`<módulo>.<hash>.js`)
+ * mais os chunks que só ele alcança. Devolve bytes gzip.
+ */
+function repartirJsDoPacote(pasta3d, iniciaisJs, capitulos, gzipar) {
+  const nomes = existsSync(pasta3d) ? readdirSync(pasta3d).filter((n) => n.endsWith('.js')) : [];
+  const arestas = new Map();
+  for (const nome of nomes) {
+    const origem = `_astro/${nome}`;
+    const alvos = dependencias(readFileSync(join(pasta3d, nome), 'utf8')).map((a) => resolver(origem, a));
+    arestas.set(origem, alvos.filter((a) => a.startsWith('_astro/')));
+  }
+  const entradas = new Map();
+  for (const { id, modulo } of capitulos) {
+    const casa = nomes.find((n) => new RegExp(`^${modulo}\\.[\\w-]+\\.js$`).test(n));
+    if (!casa) throw new Error(`capítulo "${id}" sem chunk de entrada em _astro (módulo ${modulo})`);
+    entradas.set(id, `_astro/${casa}`);
+  }
+  const ehEntrada = new Set(entradas.values());
+  const alcancar = (raizes, parar) => {
+    const vistos = new Set();
+    const pilha = [...raizes];
+    while (pilha.length > 0) {
+      const atual = pilha.pop();
+      if (vistos.has(atual) || !arestas.has(atual)) continue;
+      vistos.add(atual);
+      for (const alvo of arestas.get(atual)) if (!parar.has(alvo)) pilha.push(alvo);
+    }
+    return vistos;
+  };
+  const doNucleo = alcancar([...iniciaisJs], ehEntrada);
+  const donos = new Map();
+  for (const [id, entrada] of entradas) {
+    const outras = new Set([...ehEntrada].filter((e) => e !== entrada));
+    for (const chunk of alcancar([entrada], outras)) {
+      if (doNucleo.has(chunk) || iniciaisJs.has(chunk)) continue;
+      donos.set(chunk, [...(donos.get(chunk) ?? []), id]);
     }
   }
-  return { primeiraTela, jsInicial, pacote3d, fontes };
+  const porCapitulo = Object.fromEntries([...entradas.keys()].map((id) => [id, 0]));
+  let nucleo = 0;
+  for (const nome of nomes) {
+    const chunk = `_astro/${nome}`;
+    if (iniciaisJs.has(chunk)) continue;
+    const bytes = gzipar(readFileSync(join(pasta3d, nome)));
+    const dono = donos.get(chunk);
+    if (dono?.length === 1 && !doNucleo.has(chunk)) porCapitulo[dono[0]] += bytes;
+    else nucleo += bytes;
+  }
+  return { nucleo, porCapitulo };
+}
+
+/** Lê de `src/tres/capitulos/registro.ts` o id e o módulo de cada capítulo carregado por `import()` dinâmico. */
+export function capitulosDoRegistro(raiz) {
+  const fonte = readFileSync(join(raiz, 'src', 'tres', 'capitulos', 'registro.ts'), 'utf8');
+  const itens = [...fonte.matchAll(/^\s*(\w+):\s*async\s*\(\)\s*=>\s*\(await import\('\.\/([\w-]+)'\)\)/gm)];
+  return itens.map((m) => ({ id: m[1], modulo: m[2] }));
 }
 
 /** Mede as homes PT e EN; cada medida vale a maior das duas. */
-export function medirHomes(dist) {
+export function medirHomes(dist, capitulos = []) {
   const paginas = {};
-  for (const pagina of HOMES) paginas[pagina] = medir(dist, pagina);
+  for (const pagina of HOMES) paginas[pagina] = medir(dist, pagina, capitulos);
   const todas = Object.values(paginas);
   const maior = (chave) => Math.max(...todas.map((m) => m[chave]));
   const fontes = Object.assign({}, ...todas.map((m) => m.fontes));
@@ -130,6 +206,7 @@ export function medirHomes(dist) {
     primeiraTela: maior('primeiraTela'),
     jsInicial: maior('jsInicial'),
     pacote3d: maior('pacote3d'),
+    capitulos: Object.fromEntries(capitulos.map(({ id }) => [id, Math.max(...todas.map((m) => m.capitulos[id] ?? 0))])),
     paginas,
     fontes,
   };
@@ -142,11 +219,12 @@ function tetosDoAmbiente() {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const raiz = join(fileURLToPath(new URL('..', import.meta.url)), 'dist');
+  const projeto = fileURLToPath(new URL('..', import.meta.url));
+  const raiz = join(projeto, 'dist');
   const tetos = tetosDoAmbiente();
   let medidas;
   try {
-    medidas = medirHomes(raiz);
+    medidas = medirHomes(raiz, capitulosDoRegistro(projeto));
   } catch (erro) {
     console.error(`orçamento: ${erro.message}`);
     process.exit(1);
@@ -158,7 +236,12 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   console.log('  fontes:');
   for (const [arquivo, bytes] of Object.entries(medidas.fontes)) console.log(`    ${arquivo.padEnd(44)} ${String(bytes).padStart(7)}`);
   for (const chave of Object.keys(TETOS)) {
-    console.log(`  ${chave.padEnd(13)} ${String(medidas[chave]).padStart(8)} / ${String(tetos[chave]).padStart(8)}`);
+    const rotulo = chave === 'pacote3d' ? 'pacote3d (núcleo)' : chave;
+    console.log(`  ${rotulo.padEnd(18)} ${String(medidas[chave]).padStart(8)} / ${String(tetos[chave]).padStart(8)}`);
+  }
+  const tetoDoCapitulo = tetos.capitulo ?? TETO_DO_CAPITULO;
+  for (const [id, bytes] of Object.entries(medidas.capitulos)) {
+    console.log(`  capítulo ${id.padEnd(9)} ${String(bytes).padStart(8)} / ${String(tetoDoCapitulo).padStart(8)}`);
   }
   const estouros = avaliarOrcamento(medidas, tetos);
   if (estouros.length > 0) {
