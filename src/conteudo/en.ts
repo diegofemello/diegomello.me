@@ -184,6 +184,8 @@ export const conteudo: Conteudo = {
     campo: 'Ask about my career',
     enviar: 'Ask',
     indisponivel: 'The chat is down right now. Email still works.',
+    limite: 'Too many questions in a short time. Try again in a few minutes or send an email.',
+    invalida: 'I could not send that question. Try rewording it, up to 300 characters.',
   },
   naoEncontrada: {
     titulo: 'Page not found',

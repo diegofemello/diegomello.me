@@ -185,6 +185,8 @@ export const conteudo: Conteudo = {
     campo: 'Pergunte sobre a minha carreira',
     enviar: 'Perguntar',
     indisponivel: 'O chat está fora do ar agora. O e-mail continua funcionando.',
+    limite: 'Muitas perguntas em pouco tempo. Tente de novo daqui a alguns minutos ou escreva por e-mail.',
+    invalida: 'Não consegui enviar essa pergunta. Tente reescrever, com até 300 caracteres.',
   },
   naoEncontrada: {
     titulo: 'Página não encontrada',

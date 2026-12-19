@@ -18,15 +18,17 @@ const { capitulo, contato, chat } = Astro.props;
     <li><a class="botao" href={contato.github} rel="me">GitHub</a></li>
     <li><a class="botao" href={contato.curriculo} download>{contato.curriculoRotulo}</a></li>
   </ul>
-  <form class="chat" hidden data-chat>
+  <form class="chat" hidden data-chat data-limite={chat.limite} data-invalida={chat.invalida}>
     <label for="chat-pergunta">{chat.campo}</label>
+    <div class="conversa" aria-live="polite" data-chat-conversa></div>
     <div class="campo">
       <input id="chat-pergunta" name="pergunta" type="text" maxlength="300" autocomplete="off" />
       <button class="botao" type="submit">{chat.enviar}</button>
     </div>
+    <p class="alerta" role="alert" hidden data-chat-aviso></p>
     <p class="aviso">{chat.aviso}</p>
-    <p class="indisponivel" hidden data-chat-indisponivel>{chat.indisponivel}</p>
   </form>
+  <p class="indisponivel" hidden data-chat-indisponivel>{chat.indisponivel}</p>
 </section>
 
 <style>
@@ -83,6 +85,43 @@ const { capitulo, contato, chat } = Astro.props;
   }
   input:focus-visible {
     border-color: #525a7a;
+  }
+  .conversa:empty {
+    display: none;
+  }
+  .conversa {
+    display: grid;
+    gap: 8px;
+    max-height: 40vh;
+    overflow-y: auto;
+  }
+  .conversa :global(p) {
+    margin: 0;
+    padding: 10px 14px;
+    border-radius: 12px;
+    font-size: 15px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .conversa :global(p[data-papel='visitante']) {
+    justify-self: end;
+    max-width: 90%;
+    background: #14182a;
+    color: var(--ink);
+  }
+  .conversa :global(p[data-papel='site']) {
+    border: 1px solid #262b3d;
+    color: var(--texto);
+  }
+  .alerta {
+    margin: 0;
+    font: 500 13px/1.5 var(--mono);
+    color: var(--ink);
+  }
+  .indisponivel:not([hidden]) {
+    margin-top: 40px;
+    max-width: 38rem;
   }
   .aviso,
   .indisponivel {

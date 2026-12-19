@@ -1,0 +1,51 @@
+/**
+ * Contrato do site com a API do Bit (`https://api.bitinho.com`). Os tipos espelham, à mão, o que o db publica em
+ * `src/api/controllers/portfolio.controller.ts` e `src/core/portfolio/entrada-portfolio.util.ts`; o site nunca importa
+ * do db. Mudou lá, muda aqui (`docs/afetados.mjs` da raiz do workspace aponta o acoplamento).
+ *
+ * Rotas: `GET /portfolio/numeros` (6 chaves exatas, cache de 1 h) e `POST /portfolio/perguntas`
+ * (200 `{ resposta }`; 400 `entrada_invalida`; 429 limite; 503 `indisponivel`).
+ */
+
+export const BASE_API = 'https://api.bitinho.com';
+
+/** Prazo de qualquer chamada à API; estourou, o site segue com os valores do build. */
+export const PRAZO_MS = 4_000;
+
+/**
+ * Chave única do chat "pergunte sobre mim". Fica `false` até o dono validar o aviso de privacidade (`chat.aviso`, PT e
+ * EN) e a chave da Anthropic estar no servidor. Para ligar: troque para `true`; nada mais muda.
+ */
+export const CHAT_LIGADO = false;
+
+export type IdiomaDaApi = 'pt' | 'en';
+
+export interface NumerosDoPortfolio {
+  comandos: number;
+  grupos: number;
+  lancamentosEconomia: number;
+  itensColecionados: number;
+  sugestoes: number;
+  atualizadoEm: string;
+}
+
+export interface TurnoDoHistorico {
+  papel: 'visitante' | 'site';
+  texto: string;
+}
+
+export interface EntradaDaPergunta {
+  pergunta: string;
+  idioma: IdiomaDaApi;
+  historico?: readonly TurnoDoHistorico[];
+}
+
+export type ResultadoDaPergunta =
+  | { tipo: 'resposta'; texto: string }
+  | { tipo: 'limite' }
+  | { tipo: 'indisponivel' }
+  | { tipo: 'invalida' };
+
+export const MAX_TURNOS = 6;
+export const MAX_CARACTERES_DO_TURNO = 1_500;
+export const MAX_CARACTERES_DA_PERGUNTA = 500;

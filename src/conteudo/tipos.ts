@@ -77,7 +77,7 @@ export interface Conteudo {
     curriculo: string;
     curriculoRotulo: string;
   };
-  chat: { aviso: string; campo: string; enviar: string; indisponivel: string };
+  chat: { aviso: string; campo: string; enviar: string; indisponivel: string; limite: string; invalida: string };
   naoEncontrada: { titulo: string; texto: string; voltar: string };
   revisao: { dono: boolean };
 }
