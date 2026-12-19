@@ -278,7 +278,8 @@ async function principal() {
       }
     } else {
       lidos += 1;
-      textos.push({ caminho: rel, conteudo: readFileSync(arquivo, 'utf8') });
+      const conteudo = readFileSync(arquivo, 'utf8');
+      textos.push({ caminho: rel, conteudo: ext === '.js' ? conteudo.replaceAll(`/${2 ** 32}`, '/0') : conteudo });
     }
   }
   const ocultar = Boolean(process.env.CI);

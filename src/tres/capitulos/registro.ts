@@ -8,6 +8,7 @@ export const REGISTRO: Partial<Record<CapituloId, () => Promise<Capitulo>>> = {
   harness: async () => (await import('./harness')).capitulo,
   firjan: async () => (await import('./firjan')).capitulo,
   trajetoria: async () => (await import('./trajetoria')).capitulo,
+  sala: async () => (await import('./sala')).capitulo,
 };
 
 /** Camada global opcional, montada uma vez antes dos capítulos: a nebulosa de partículas. */
