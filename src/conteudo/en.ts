@@ -188,6 +188,34 @@ export const conteudo: Conteudo = {
         ],
         revisadaPeloDono: false,
       },
+      'pietro-leo': {
+        nome: 'Pietro and Leo',
+        papel: "Luelen's cats",
+        frase: "They're Luelen's, but they're my kids too.",
+        fotos: [
+          {
+            src: '/fotos/pietro-leo.webp',
+            largura: 800,
+            altura: 600,
+            alt: 'Pietro and Leo, two black cats with yellow eyes, lying side by side on the floor.',
+          },
+        ],
+        revisadaPeloDono: false,
+      },
+      zed: {
+        nome: 'Zed',
+        papel: 'in memory',
+        frase: 'My little girl. She was with me for more than ten years and passed away in December 2024. I will never forget her.',
+        fotos: [
+          {
+            src: '/fotos/zed.webp',
+            largura: 800,
+            altura: 600,
+            alt: 'Zed, a dark-faced Siamese with a belled collar, hugging a stuffed tiger.',
+          },
+        ],
+        revisadaPeloDono: false,
+      },
     },
   },
   contato: {

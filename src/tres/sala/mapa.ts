@@ -25,6 +25,25 @@ export interface ModeloDaSala {
   tinta?: Vetor3;
 }
 
+/**
+ * Objeto procedural clicável (sem GLB): `quadro` pendura na parede do fundo (`posicao` é o centro da moldura);
+ * `retrato` é porta-retrato de mesa, que assenta no topo do modelo `sobre` (só o x/z vem do modelo).
+ */
+export interface QuadroDaSala {
+  ficha: FichaId;
+  tipo: 'quadro' | 'retrato';
+  imagem: string;
+  largura: number;
+  altura: number;
+  posicao: Vetor3;
+  sobre?: ModeloId;
+}
+
+export const QUADROS_DA_SALA: readonly QuadroDaSala[] = [
+  { ficha: 'zed', tipo: 'quadro', imagem: '/fotos/zed.webp', largura: 0.6, altura: 0.45, posicao: [-0.2, 2.55, -3.97] },
+  { ficha: 'pietro-leo', tipo: 'retrato', imagem: '/fotos/pietro-leo.webp', largura: 0.32, altura: 0.24, posicao: [0.13, 0, 0], sobre: 'rack-switch' },
+];
+
 /** Cadeira e Diego formam um posto: o grupo gira e se move junto; as posições deles são locais ao grupo. */
 export const GRUPO_DO_POSTO = { posicao: [-2.05, 0.15, -1.3] as Vetor3, giro: Math.PI - 0.3 };
 

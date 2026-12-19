@@ -189,6 +189,34 @@ export const conteudo: Conteudo = {
         ],
         revisadaPeloDono: false,
       },
+      'pietro-leo': {
+        nome: 'Pietro e Leo',
+        papel: 'os gatos da Luelen',
+        frase: 'São da Luelen, mas também são meus filhos.',
+        fotos: [
+          {
+            src: '/fotos/pietro-leo.webp',
+            largura: 800,
+            altura: 600,
+            alt: 'Pietro e Leo, dois gatos pretos de olhos amarelos, deitados lado a lado no piso.',
+          },
+        ],
+        revisadaPeloDono: false,
+      },
+      zed: {
+        nome: 'Zed',
+        papel: 'em memória',
+        frase: 'Minha gatinha. Ficou comigo por mais de dez anos e partiu em dezembro de 2024. Nunca esquecerei.',
+        fotos: [
+          {
+            src: '/fotos/zed.webp',
+            largura: 800,
+            altura: 600,
+            alt: 'Zed, siamesa de rosto escuro e coleira com guizo, abraçada a um tigre de pelúcia.',
+          },
+        ],
+        revisadaPeloDono: false,
+      },
     },
   },
   contato: {

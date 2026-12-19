@@ -6,7 +6,7 @@ import { FICHAS, type FichaId } from '../../conteudo/ids';
 import { suavizarDegrau } from '../nucleo/rolagem';
 import type { Capitulo, CenaDoCapitulo, Palco, VisaoDaCamera } from '../nucleo/tipos';
 import { criarAleatorio } from '../particulas/formas';
-import { GRUPO_DO_POSTO, MAPA_DA_SALA, type ModeloDaSala } from '../sala/mapa';
+import { GRUPO_DO_POSTO, MAPA_DA_SALA, QUADROS_DA_SALA, type ModeloDaSala, type QuadroDaSala } from '../sala/mapa';
 
 const COR_DO_FUNDO = '#120b08';
 const EXPOSICAO = 0.98;
@@ -159,6 +159,7 @@ function montarAmbiente(cena: THREE.Scene, palco: Palco): void {
 
 const carregador = new GLTFLoader();
 carregador.setMeshoptDecoder(MeshoptDecoder);
+const carregadorDeImagem = new THREE.TextureLoader();
 
 function ehFicha(valor: unknown): valor is FichaId {
   return FICHAS.some((id) => id === valor);
@@ -192,6 +193,77 @@ async function carregarModelo(modelo: ModeloDaSala): Promise<THREE.Group> {
   return envoltorio;
 }
 
+const MOLDURA_DO_QUADRO = 0.035;
+const PROFUNDIDADE_DA_MOLDURA = 0.04;
+const RETRATO_TOMBO = 0.14;
+const RETRATO_GIRO = 0.6;
+
+const AMOSTRAS_DO_TAMPO = 41;
+const TOLERANCIA_DO_TAMPO = 0.012;
+
+/**
+ * Ponto do tampo do modelo sem nada por cima: do bounding box vêm a faixa e a altura de partida, e raios para baixo,
+ * ao longo do maior comprimento, medem a altura de cada amostra; vale um ponto da maior sequência na altura mais baixa
+ * (a madeira nua, não o que está apoiado nela), um pouco antes do meio para não colar no objeto vizinho.
+ */
+function vaoLivreDoTampo(modelo: THREE.Object3D): THREE.Vector3 {
+  const caixaDoModelo = new THREE.Box3().setFromObject(modelo);
+  const tamanho = caixaDoModelo.getSize(new THREE.Vector3());
+  const centro = caixaDoModelo.getCenter(new THREE.Vector3());
+  const aoLongoDeX = tamanho.x > tamanho.z;
+  const raio = new THREE.Raycaster();
+  const baixo = new THREE.Vector3(0, -1, 0);
+  const amostras: { x: number; z: number; y: number }[] = [];
+  for (let i = 0; i < AMOSTRAS_DO_TAMPO; i++) {
+    const t = (i / (AMOSTRAS_DO_TAMPO - 1) - 0.5) * 0.9;
+    const x = aoLongoDeX ? centro.x + t * tamanho.x : centro.x;
+    const z = aoLongoDeX ? centro.z : centro.z + t * tamanho.z;
+    raio.set(new THREE.Vector3(x, caixaDoModelo.max.y + 1, z), baixo);
+    const acerto = raio.intersectObject(modelo, true)[0];
+    if (acerto) amostras.push({ x, z, y: acerto.point.y });
+  }
+  if (amostras.length === 0) return new THREE.Vector3(centro.x, caixaDoModelo.max.y, centro.z);
+  const minimo = Math.min(...amostras.map((a) => a.y));
+  let melhor: number[] = [];
+  let atual: number[] = [];
+  amostras.forEach((a, i) => {
+    if (a.y - minimo <= TOLERANCIA_DO_TAMPO) {
+      atual.push(i);
+      if (atual.length > melhor.length) melhor = [...atual];
+    } else atual = [];
+  });
+  const meio = amostras[melhor[Math.floor(melhor.length * 0.4)] ?? 0];
+  return new THREE.Vector3(meio?.x ?? centro.x, minimo, meio?.z ?? centro.z);
+}
+
+/**
+ * Quadro de parede ou porta-retrato de mesa: moldura fina de madeira escura e a foto em plano, sem animação. O grupo
+ * leva `userData.ficha`; a origem é o centro (quadro) ou a base (retrato), de modo que o realce cresce a partir dela.
+ */
+async function montarQuadro(quadro: QuadroDaSala, madeira: THREE.Material): Promise<THREE.Group> {
+  const imagem = await carregadorDeImagem.loadAsync(quadro.imagem);
+  imagem.colorSpace = THREE.SRGBColorSpace;
+  imagem.anisotropy = 8;
+  const grupo = new THREE.Group();
+  const larguraTotal = quadro.largura + MOLDURA_DO_QUADRO * 2;
+  const alturaTotal = quadro.altura + MOLDURA_DO_QUADRO * 2;
+  const moldura = new THREE.Mesh(new THREE.BoxGeometry(larguraTotal, alturaTotal, PROFUNDIDADE_DA_MOLDURA), madeira);
+  const foto = new THREE.Mesh(
+    new THREE.PlaneGeometry(quadro.largura, quadro.altura),
+    new THREE.MeshStandardMaterial({ map: imagem, emissiveMap: imagem, emissive: '#ffffff', emissiveIntensity: 0.22, roughness: 0.7 }),
+  );
+  foto.position.z = PROFUNDIDADE_DA_MOLDURA / 2 + 0.001;
+  moldura.castShadow = true;
+  grupo.add(moldura, foto);
+  grupo.userData.ficha = quadro.ficha;
+  if (quadro.tipo === 'retrato') {
+    grupo.rotation.order = 'YXZ';
+    moldura.position.y = alturaTotal / 2;
+    foto.position.y = alturaTotal / 2;
+  }
+  return grupo;
+}
+
 function liberar(raiz: THREE.Object3D): void {
   const texturas = new Set<THREE.Texture>();
   raiz.traverse((o) => {
@@ -212,7 +284,7 @@ function liberar(raiz: THREE.Object3D): void {
  * Sala: a cena própria do cômodo, com os 9 modelos estáticos na disposição do protótipo, desenhada no lugar do
  * composer enquanto a seção domina (tone mapping ACES só nesse desenho). Os modelos são baixados só na montagem,
  * quando a seção está a um capítulo de distância (peso do alvo acima de zero). Clique ou toque na área `.vista` da
- * seção abre a ficha (`<dialog id="ficha-<id>">`) do personagem sob o ponteiro.
+ * seção, ou no fundo da própria seção (a cena ocupa a largura toda, inclusive sob a coluna do texto), abre a ficha (`<dialog id="ficha-<id>">`) do personagem sob o ponteiro.
  */
 export const capitulo: Capitulo = {
   id: 'sala',
@@ -228,6 +300,7 @@ export const capitulo: Capitulo = {
     cena.add(alvos, posto);
 
     let modelos: THREE.Group[] = [];
+    let quadros: THREE.Group[] = [];
     try {
       montarAmbiente(cena, palco);
       modelos = await Promise.all(MAPA_DA_SALA.map(carregarModelo));
@@ -236,6 +309,25 @@ export const capitulo: Capitulo = {
         if (!objeto) return;
         if (m.grupo === 'posto') posto.add(objeto);
         else alvos.add(objeto);
+      });
+      const madeira = new THREE.MeshStandardMaterial({ color: '#2b1a10', roughness: 0.6 });
+      quadros = await Promise.all(QUADROS_DA_SALA.map((q) => montarQuadro(q, madeira)));
+      cena.updateMatrixWorld(true);
+      QUADROS_DA_SALA.forEach((q, i) => {
+        const objeto = quadros[i];
+        if (!objeto) return;
+        const [dx, dy, dz] = q.posicao;
+        if (q.tipo === 'retrato') {
+          const indice = MAPA_DA_SALA.findIndex((m) => m.arquivo === q.sobre);
+          const base = modelos[indice];
+          if (!base) return;
+          const ponto = vaoLivreDoTampo(base);
+          objeto.position.set(ponto.x + dx, ponto.y + dy, ponto.z + dz);
+          objeto.rotation.set(-RETRATO_TOMBO, RETRATO_GIRO, 0);
+        } else {
+          objeto.position.set(dx, dy, dz);
+        }
+        alvos.add(objeto);
       });
       palco.renderer.shadowMap.enabled = true;
       const anterior = palco.renderer.toneMapping;
@@ -258,11 +350,16 @@ export const capitulo: Capitulo = {
       const objeto = modelos[i];
       if (m.ficha && objeto) realcados.set(m.ficha, [...(realcados.get(m.ficha) ?? []), objeto]);
     });
+    QUADROS_DA_SALA.forEach((q, i) => {
+      const objeto = quadros[i];
+      if (objeto) realcados.set(q.ficha, [...(realcados.get(q.ficha) ?? []), objeto]);
+    });
     const aCaminho = [...alvos.children, ...posto.children];
     let peso = 0;
     let fracaoDaSecao = 0;
     const vistaDaSecao = document.querySelector('#sala .vista');
     let sobre: FichaId | null = null;
+    let cursorEm: HTMLElement | null = null;
 
     const fichaEm = (x: number, y: number): FichaId | null => {
       ponteiro.set((x / window.innerWidth) * 2 - 1, -(y / window.innerHeight) * 2 + 1);
@@ -273,7 +370,10 @@ export const capitulo: Capitulo = {
       }
       return null;
     };
-    const naVista = (alvo: EventTarget | null) => (alvo instanceof Element ? alvo.closest('.vista') : null);
+    const naVista = (alvo: EventTarget | null) => {
+      if (!(alvo instanceof Element)) return null;
+      return alvo.closest('.vista') ?? (alvo.id === 'sala' ? alvo : null);
+    };
     const aoClicar = (evento: MouseEvent) => {
       if (peso < 0.5 || !naVista(evento.target)) return;
       const id = fichaEm(evento.clientX, evento.clientY);
@@ -283,9 +383,11 @@ export const capitulo: Capitulo = {
     };
     const aoMover = (evento: PointerEvent) => {
       const vista = naVista(evento.target);
+      if (cursorEm && cursorEm !== vista) cursorEm.style.cursor = '';
       if (peso < 0.5 || !(vista instanceof HTMLElement)) return;
       sobre = fichaEm(evento.clientX, evento.clientY);
       vista.style.cursor = sobre ? 'pointer' : '';
+      cursorEm = vista;
     };
     document.addEventListener('click', aoClicar);
     document.addEventListener('pointermove', aoMover, { passive: true });

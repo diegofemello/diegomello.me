@@ -15,7 +15,7 @@ export type CapituloId = (typeof CAPITULOS)[number];
 
 export const CAPITULOS_3D = CAPITULOS.filter((id) => id !== 'contato');
 
-export const FICHAS = ['diego', 'luelen', 'olaf', 'sol', 'sunny'] as const;
+export const FICHAS = ['diego', 'luelen', 'olaf', 'sol', 'sunny', 'pietro-leo', 'zed'] as const;
 export type FichaId = (typeof FICHAS)[number];
 
 export const CASOS = ['bit', 'harness', 'firjan', 'trajetoria'] as const;
