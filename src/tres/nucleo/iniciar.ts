@@ -25,6 +25,7 @@ import {
   mediaDasVisoes,
   type ParcelaDaVisao,
   type VisaoMedia,
+  visaoEmprestada,
 } from './enquadramento';
 import { criarPalco } from './palco';
 import { estadoDosPaineis } from './paineis';
@@ -71,7 +72,12 @@ export async function iniciar(nivelInicial: Nivel): Promise<void> {
 
   const visao: VisaoMedia = { posicao: new THREE.Vector3(0, 0, 10), alvo: new THREE.Vector3(), zoom: 1, deslocamento: [0, 0] };
   const parcelas: ParcelaDaVisao[] = secoes.map(() => ({ peso: 0, visao: null, padrao: ENQUADRAMENTO_CELULAR }));
-  const emprestadas: VisaoDaCamera[] = secoes.map(() => ({ posicao: new THREE.Vector3(), alvo: new THREE.Vector3() }));
+  const emprestadas: VisaoMedia[] = secoes.map(() => ({
+    posicao: new THREE.Vector3(),
+    alvo: new THREE.Vector3(),
+    zoom: 1,
+    deslocamento: [0, 0],
+  }));
   const emprestimo: (VisaoDaCamera | null)[] = secoes.map(() => null);
   const montadaEm = (j: number) => {
     const id = ids[j];
@@ -189,11 +195,9 @@ export async function iniciar(nivelInicial: Nivel): Promise<void> {
       const j = cenaQueEmpresta(k, secoes.length, montadaEm);
       const doadoraId = ids[j];
       const doadora = doadoraId ? cenas.get(doadoraId) : undefined;
-      if (!doadora) continue;
-      const emprestada = doadora.camera(j < k ? 1 : 0);
-      espera.posicao.copy(emprestada.posicao);
-      espera.alvo.copy(emprestada.alvo);
-      emprestimo[k] = espera;
+      if (!doadoraId || !doadora) continue;
+      const padraoDaDoadora = palco.celular ? ENQUADRAMENTO_CELULAR : ENQUADRAMENTO_DESKTOP[doadoraId];
+      emprestimo[k] = visaoEmprestada(doadora.camera(j < k ? 1 : 0), padraoDaDoadora, espera);
     }
 
     let forcaDoBloom = 1;

@@ -150,6 +150,26 @@ export const FOLGA_DO_TEXTO = 8;
 export const FOLGA_DA_JANELA = 4;
 
 /**
+ * Menor folga (px) entre o retângulo com canto em (`esquerda`, `topo`) e as caixas de `texto`: por caixa, o maior
+ * dos vãos horizontal e vertical (negativo se cobre); `Infinity` sem caixas. Encosta com folga `f` quando é `< f`.
+ */
+export function menorFolga(
+  esquerda: number,
+  topo: number,
+  largura: number,
+  altura: number,
+  texto: readonly CaixaNaTela[],
+): number {
+  let menor = Infinity;
+  for (const r of texto) {
+    const vaoX = Math.max(r.left - (esquerda + largura), esquerda - r.right);
+    const vaoY = Math.max(r.top - (topo + altura), topo - r.bottom);
+    menor = Math.min(menor, Math.max(vaoX, vaoY));
+  }
+  return menor;
+}
+
+/**
  * Opacidade (texto CSS) do rótulo com canto em (`esquerda`, `topo`): '0' se cobrir ou encostar (folga de 8 px)
  * num retângulo de `texto`, se não couber inteiro na janela ou se `opacidade` for ~0.
  */
@@ -162,14 +182,7 @@ export function decidirRotulo(
   texto: readonly CaixaNaTela[],
   janela: { largura: number; altura: number },
 ): string {
-  const folga = FOLGA_DO_TEXTO;
-  const cobre = texto.some(
-    (r) =>
-      esquerda < r.right + folga &&
-      esquerda + largura > r.left - folga &&
-      topo < r.bottom + folga &&
-      topo + altura > r.top - folga,
-  );
+  const cobre = menorFolga(esquerda, topo, largura, altura, texto) < FOLGA_DO_TEXTO;
   const dentro =
     esquerda >= FOLGA_DA_JANELA &&
     esquerda + largura <= janela.largura - FOLGA_DA_JANELA &&

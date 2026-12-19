@@ -3,9 +3,11 @@ import { describe, expect, it } from 'vitest';
 import {
   cenaQueEmpresta,
   ENQUADRAMENTO_CELULAR,
+  ENQUADRAMENTO_DESKTOP,
   mediaDasVisoes,
   type ParcelaDaVisao,
   type VisaoMedia,
+  visaoEmprestada,
 } from './enquadramento';
 
 const visao = (x: number, zoom?: number, deslocamento?: readonly [number, number]) => ({
@@ -91,6 +93,34 @@ describe('câmera emprestada à seção sem cena', () => {
   it('sem cena montada antes, empresta da mais próxima depois; sem nenhuma, -1', () => {
     expect(cenaQueEmpresta(1, 9, montadas(5, 7))).toBe(5);
     expect(cenaQueEmpresta(1, 9, montadas())).toBe(-1);
+  });
+
+  it('a seção sem cena que pega emprestado do bit recebe o zoom e o deslocamento do bit, não os dela', () => {
+    const bit = ENQUADRAMENTO_DESKTOP.bit;
+    const contato = ENQUADRAMENTO_DESKTOP.contato;
+    expect(bit.zoom).not.toBeCloseTo(contato.zoom);
+    const emprestada = visaoEmprestada(visao(7), bit, anterior());
+    const saida = media([{ peso: 1, visao: emprestada, padrao: contato }]);
+    expect(saida.posicao.x).toBeCloseTo(7);
+    expect(saida.alvo.x).toBeCloseTo(7);
+    expect(saida.zoom).toBeCloseTo(bit.zoom);
+    expect(saida.deslocamento[0]).toBeCloseTo(bit.deslocamento[0]);
+    expect(saida.deslocamento[1]).toBeCloseTo(bit.deslocamento[1]);
+  });
+
+  it('o zoom e o deslocamento da própria visão da doadora valem antes do padrão dela', () => {
+    const emprestada = visaoEmprestada(visao(2, 2.5, [0.1, 0.3]), ENQUADRAMENTO_DESKTOP.bit, anterior());
+    const saida = media([{ peso: 1, visao: emprestada, padrao: ENQUADRAMENTO_DESKTOP.sala }]);
+    expect(saida.zoom).toBeCloseTo(2.5);
+    expect(saida.deslocamento[0]).toBeCloseTo(0.1);
+    expect(saida.deslocamento[1]).toBeCloseTo(0.3);
+  });
+
+  it('no celular, emprestada do bit, a seção leva o zoom da câmera dele e nenhum deslocamento', () => {
+    const emprestada = visaoEmprestada(visao(3, 2.8), ENQUADRAMENTO_CELULAR, anterior());
+    const saida = media([{ peso: 1, visao: emprestada, padrao: ENQUADRAMENTO_CELULAR }]);
+    expect(saida.zoom).toBeCloseTo(2.8);
+    expect(saida.deslocamento).toEqual([0, 0]);
   });
 
   it('com a câmera emprestada, cruzar a seção sem cena é ponderado e não depende do quadro anterior', () => {

@@ -50,13 +50,29 @@ export function cenaQueEmpresta(k: number, total: number, montada: (j: number) =
   return -1;
 }
 
+/**
+ * Visão que a seção sem cena pega emprestada da cena `doadora`: inteira, com posição, alvo, zoom e deslocamento
+ * efetivos da doadora (os da visão dela ou, na falta, o `padraoDaDoadora`: o `ENQUADRAMENTO_DESKTOP` do id dela,
+ * ou o `ENQUADRAMENTO_CELULAR`), nunca o padrão da seção que pega. Grava em `saida` e a devolve.
+ */
+export function visaoEmprestada(doadora: Readonly<VisaoDaCamera>, padraoDaDoadora: Enquadre, saida: VisaoMedia): VisaoMedia {
+  saida.posicao.copy(doadora.posicao);
+  saida.alvo.copy(doadora.alvo);
+  saida.zoom = doadora.zoom ?? padraoDaDoadora.zoom;
+  const deslocamento = doadora.deslocamento ?? padraoDaDoadora.deslocamento;
+  saida.deslocamento[0] = deslocamento[0];
+  saida.deslocamento[1] = deslocamento[1];
+  return saida;
+}
+
 const somaPosicao = new THREE.Vector3();
 const somaAlvo = new THREE.Vector3();
 
 /**
- * Média ponderada das visões das seções. A seção sem cena recebe do núcleo a câmera emprestada (`cenaQueEmpresta`);
- * sem nenhuma cena montada (`visao` null), entra com a câmera, o alvo e o zoom do quadro `anterior`. Nos dois casos,
- * com o deslocamento padrão dela. Sem peso nenhum, fica a anterior. `saida` pode ser o próprio `anterior`.
+ * Média ponderada das visões das seções. A seção sem cena recebe do núcleo a visão emprestada inteira
+ * (`cenaQueEmpresta` e `visaoEmprestada`); sem nenhuma cena montada (`visao` null), entra com a câmera, o alvo e o
+ * zoom do quadro `anterior` e o deslocamento padrão dela. Sem peso nenhum, fica a anterior. `saida` pode ser o
+ * próprio `anterior`.
  */
 export function mediaDasVisoes(parcelas: readonly ParcelaDaVisao[], anterior: Readonly<VisaoMedia>, saida: VisaoMedia): void {
   somaPosicao.set(0, 0, 0);

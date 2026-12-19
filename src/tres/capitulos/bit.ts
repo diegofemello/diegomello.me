@@ -19,6 +19,8 @@ import {
   type CaixaNaTela,
   criarCamadaDeRotulos,
   criarRotulo,
+  FOLGA_DO_TEXTO,
+  menorFolga,
   posicionar,
   projetar,
   retangulosDoTexto,
@@ -40,6 +42,15 @@ const ASPECTO_DE_REFERENCIA = 1.6;
 const ZOOM_NO_CELULAR = 2.8;
 /** Altura do alvo no celular: mais alta, a cena desce na tela e as placas de trás ficam longe da barra do topo. */
 const ALTURA_DO_ALVO_NO_CELULAR = 1.3;
+/**
+ * Histerese das placas: apagada, a placa só acende com o texto da página a esta margem (px) além da folga e sem o
+ * texto se aproximando, assim há `ESPERA_PARA_REACENDER` s, e com o capítulo presente e não saindo (opacidade pedida
+ * de ao menos `PRESENCA_PARA_REACENDER`, sem cair): não acende só para apagar logo depois. Apagar continua imediato.
+ */
+const MARGEM_PARA_REACENDER = 16;
+const ESPERA_PARA_REACENDER = 0.25;
+const PRESENCA_PARA_REACENDER = 0.5;
+const LONGE = 1e5;
 const ISO = new THREE.Vector3(1, 1, 1).normalize();
 const EIXO_Y = new THREE.Vector3(0, 1, 0);
 const ALVO_DESKTOP = new THREE.Vector3(0.4, 0.9, 0);
@@ -287,6 +298,10 @@ interface Placa {
   largura: number;
   altura: number;
   alturaDaHaste: string;
+  /** Tempo (s) desde quando a placa apagada está livre para acender; -1 se não está. */
+  livreDesde: number;
+  /** Folga (px) da placa apagada até o texto da página no quadro anterior; -1 se não medida. */
+  folgaAnterior: number;
 }
 
 /** Placa com haste (`aria-hidden`) do protótipo: nome e subtítulo numa caixa, haste até o topo do bloco. */
@@ -337,6 +352,8 @@ function criarPlaca(camada: HTMLElement, i: number, ingles: boolean): Placa | nu
     largura: 0,
     altura: 0,
     alturaDaHaste: '24px',
+    livreDesde: -1,
+    folgaAnterior: -1,
   };
 }
 
@@ -497,11 +514,18 @@ export const capitulo: Capitulo = {
     let celularDasPlacas = palco.celular;
     for (const placa of placas) estiloDaPlaca(placa, celularDasPlacas);
     const secao = document.getElementById('bit');
+    let vizinhas: (HTMLElement | null)[] | null = null;
     const cabecalho = document.querySelector('body > header');
-    const barra: CaixaNaTela = { left: 0, top: 0, right: 0, bottom: 0 };
-    let chaveDaBarra = '';
+    const acimaDaJanela: CaixaNaTela = { left: -LONGE, top: -LONGE, right: LONGE, bottom: 0 };
+    const aDireita: CaixaNaTela = { left: 0, top: -LONGE, right: LONGE, bottom: LONGE };
+    const abaixo: CaixaNaTela = { left: -LONGE, top: 0, right: LONGE, bottom: LONGE };
+    const moldura = [acimaDaJanela, aDireita, abaixo, { left: -LONGE, top: -LONGE, right: 0, bottom: LONGE }];
+    let chaveDaMoldura = '';
     const tela = { x: 0, y: 0, ok: false };
+    const daPagina: CaixaNaTela[] = [];
     const texto: CaixaNaTela[] = [];
+    let tempoAtual = 0;
+    let opacidadeAnterior = 0;
 
     const descartar = () => {
       palco.cena.remove(grupo);
@@ -556,6 +580,7 @@ export const capitulo: Capitulo = {
           apagarAquecimento();
           apagarAquecimento = null;
         }
+        tempoAtual = tempo;
         const k = quadro.ids.indexOf('bit');
         fracaoDoQuadro = k === quadro.indice ? quadro.fracao : k < quadro.indice ? 1 : 0;
         fracaoSuave = peso > 0 && pesoAtual > 0 ? suavizar(fracaoSuave, fracaoDoQuadro, dt) : fracaoDoQuadro;
@@ -574,27 +599,37 @@ export const capitulo: Capitulo = {
         u.visivel.value = suavizarDegrau(0.4, 0.9, peso);
         objetoDosPacotes.visible = u.visivel.value > 0.001;
       },
-      aposCamera(palcoAtual) {
+      aposCamera(palcoAtual, quadro) {
         const opacidade = suavizarDegrau(0.55, 0.95, pesoAtual) * suavizarDegrau(0.45, 0.95, solidoAtual);
+        const saindo = opacidade < opacidadeAnterior;
+        opacidadeAnterior = opacidade;
         if (opacidade <= 0 && !placasAcesas) return;
         if (palcoAtual.celular !== celularDasPlacas) {
           celularDasPlacas = palcoAtual.celular;
           for (const placa of placas) estiloDaPlaca(placa, celularDasPlacas);
         }
         placasAcesas = false;
+        daPagina.length = 0;
         texto.length = 0;
         if (opacidade > 0) {
-          for (const r of retangulosDoTexto(secao)) texto.push(r);
-          for (const c of caixasDeLeitura()) texto.push(c);
-          if (palcoAtual.celular && cabecalho instanceof HTMLElement) {
-            const chave = `${window.innerWidth}|${window.innerHeight}|${document.documentElement.dataset.painel}`;
-            if (chave !== chaveDaBarra) {
-              chaveDaBarra = chave;
-              barra.right = window.innerWidth;
-              barra.bottom = getComputedStyle(cabecalho).position === 'fixed' ? cabecalho.getBoundingClientRect().bottom : 0;
-            }
-            if (barra.bottom > 0) texto.push(barra);
+          if (!vizinhas) {
+            const k = quadro.ids.indexOf('bit');
+            vizinhas = [quadro.ids[k - 1], quadro.ids[k + 1]].map((id) => (id ? document.getElementById(id) : null));
           }
+          for (const r of retangulosDoTexto(secao)) daPagina.push(r);
+          for (const vizinha of vizinhas) for (const r of retangulosDoTexto(vizinha)) daPagina.push(r);
+          for (const c of caixasDeLeitura()) daPagina.push(c);
+          const chave = `${window.innerWidth}|${window.innerHeight}|${palcoAtual.celular}|${document.documentElement.dataset.painel}`;
+          if (chave !== chaveDaMoldura) {
+            chaveDaMoldura = chave;
+            const barraFixa =
+              palcoAtual.celular && cabecalho instanceof HTMLElement && getComputedStyle(cabecalho).position === 'fixed';
+            acimaDaJanela.bottom = barraFixa && cabecalho ? cabecalho.getBoundingClientRect().bottom : 0;
+            aDireita.left = window.innerWidth;
+            abaixo.top = window.innerHeight;
+          }
+          for (const c of daPagina) texto.push(c);
+          for (const c of moldura) texto.push(c);
         }
         for (const placa of placas) {
           if (placa.largura === 0 && opacidade > 0) {
@@ -614,7 +649,23 @@ export const capitulo: Capitulo = {
           placa.rotulo.largura = placa.largura;
           placa.rotulo.altura = placa.altura + haste + 3;
           const ok = tela.ok && topoOk && placa.largura > 0;
-          posicionar(placa.rotulo, tela.x - placa.largura / 2, tela.y - placa.altura, ok ? opacidade : 0, texto);
+          const x = tela.x - placa.largura / 2;
+          const y = tela.y - placa.altura;
+          const pedida = ok ? opacidade : 0;
+          let liberada = pedida;
+          if (placa.rotulo.opacidade !== '0' || pedida <= 0) {
+            placa.livreDesde = -1;
+            placa.folgaAnterior = -1;
+          } else {
+            const folga = menorFolga(x, y, placa.rotulo.largura, placa.rotulo.altura, daPagina);
+            const livre = folga >= FOLGA_DO_TEXTO + MARGEM_PARA_REACENDER && folga >= placa.folgaAnterior - 0.5;
+            placa.folgaAnterior = folga;
+            if (!livre) placa.livreDesde = -1;
+            else if (placa.livreDesde < 0) placa.livreDesde = tempoAtual;
+            const esperando = tempoAtual - placa.livreDesde < ESPERA_PARA_REACENDER;
+            if (!livre || esperando || saindo || pedida < PRESENCA_PARA_REACENDER) liberada = 0;
+          }
+          posicionar(placa.rotulo, x, y, liberada, texto);
           if (placa.rotulo.opacidade !== '0') placasAcesas = true;
         }
       },
