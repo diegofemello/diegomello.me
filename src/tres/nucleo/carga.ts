@@ -39,11 +39,15 @@ function lerSinais(): SinaisDoAparelho {
 function carregar(): void {
   const nivel = escolherNivel(lerSinais());
   document.documentElement.dataset.nivel = nivel;
-  if (nivel === 'estatico') return;
+  if (nivel === 'estatico') {
+    delete document.documentElement.dataset.painel;
+    return;
+  }
   import('./iniciar')
     .then((modulo) => modulo.iniciar(nivel))
     .catch(() => {
       document.documentElement.dataset.nivel = 'estatico';
+      delete document.documentElement.dataset.painel;
     });
 }
 

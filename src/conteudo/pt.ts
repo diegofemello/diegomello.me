@@ -28,6 +28,7 @@ export const conteudo: Conteudo = {
       },
     ],
     curriculo: 'Baixar currículo (PDF)',
+    curriculoCurto: 'Currículo',
     contato: 'Falar comigo',
   },
   capitulos: {

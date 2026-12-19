@@ -22,6 +22,26 @@ describe('limiar do celular', () => {
   });
 });
 
+describe('layout de painel desde a primeira pintura', () => {
+  const home = readFileSync(join(process.cwd(), 'src', 'layouts', 'Home.astro'), 'utf8');
+  const base = readFileSync(join(process.cwd(), 'src', 'layouts', 'Base.astro'), 'utf8');
+  const carga = readFileSync(join(process.cwd(), 'src', 'tres', 'nucleo', 'carga.ts'), 'utf8');
+
+  it('um script inline no head liga data-painel só com sinais baratos, no mesmo limiar do CSS', () => {
+    const script = /<script is:inline slot="head">([\s\S]*?)<\/script>/.exec(home)?.[1] ?? '';
+    expect(script).toContain(`(max-width: ${LARGURA_MAXIMA_DO_CELULAR}px)`);
+    expect(script).toContain('(prefers-reduced-motion: reduce)');
+    expect(script).toContain('saveData');
+    expect(script).toContain("dataset.painel='on'");
+    expect(script).not.toMatch(/webgl|getContext/i);
+    expect(base).toContain('<slot name="head" />');
+  });
+
+  it('o carregador desliga o painel quando o 3D cai para o estático ou falha', () => {
+    expect(carga.match(/delete document\.documentElement\.dataset\.painel/g)?.length ?? 0).toBeGreaterThanOrEqual(2);
+  });
+});
+
 describe('visibilidadeDoPainel', () => {
   it('capítulo: escondido no começo, cheio na leitura, escondido ao sair', () => {
     expect(visibilidadeDoPainel(0, false)).toBe(0);

@@ -10,9 +10,10 @@ interface Props {
   titulo: string;
   descricao?: string;
   semAlternativas?: boolean;
+  curriculo?: { href: string; rotulo: string };
 }
 
-const { idioma, titulo, descricao, semAlternativas = false } = Astro.props;
+const { idioma, titulo, descricao, semAlternativas = false, curriculo } = Astro.props;
 const CONTEUDOS: Record<Idioma, Conteudo> = { pt, en };
 const textos = CONTEUDOS[idioma];
 const caminho = Astro.url.pathname;
@@ -56,10 +57,12 @@ const inicio = idioma === 'pt' ? '/' : '/en/';
     <meta name="theme-color" content="#020308" />
     <link rel="preload" href="/fontes/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin />
     <script type="application/ld+json" set:html={JSON.stringify(pessoa)} />
+    <slot name="head" />
   </head>
   <body>
     <header>
       <a class="marca" href={inicio}>{textos.abertura.nome}</a>
+      {curriculo && <a class="curriculo" href={curriculo.href} download>{curriculo.rotulo}</a>}
       <a class="troca" href={linkTroca} hreflang={outro === 'pt' ? 'pt-BR' : 'en'} lang={outro === 'pt' ? 'pt-BR' : 'en'}>{CONTEUDOS[outro].meta.idioma}</a>
     </header>
     <main>
@@ -147,6 +150,9 @@ const inicio = idioma === 'pt' ? '/' : '/en/';
   }
   body > header a:hover {
     color: var(--ink);
+  }
+  body > header .curriculo {
+    display: none;
   }
   main {
     padding: 0 var(--pad) 64px;

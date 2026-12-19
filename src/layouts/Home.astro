@@ -17,7 +17,15 @@ interface Props {
 const { idioma, conteudo } = Astro.props;
 const caso = (id: CasoId) => rotaEquivalente(`/${id}`, idioma);
 ---
-<Base idioma={idioma} titulo={conteudo.meta.titulo} descricao={conteudo.meta.descricao}>
+<Base
+  idioma={idioma}
+  titulo={conteudo.meta.titulo}
+  descricao={conteudo.meta.descricao}
+  curriculo={{ href: conteudo.contato.curriculo, rotulo: conteudo.abertura.curriculoCurto }}
+>
+  <script is:inline slot="head">
+    (function(){try{var d=document.documentElement,c=navigator.connection;if(matchMedia('(max-width: 760px)').matches&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&!(c&&c.saveData))d.dataset.painel='on'}catch(e){}})();
+  </script>
   <Abertura abertura={conteudo.abertura} curriculo={conteudo.contato.curriculo} />
   <Capitulo id="bit" capitulo={conteudo.capitulos.bit} href={caso('bit')} tom="#ffd27a">
     <Numeros itens={conteudo.numeros.bit} />
@@ -67,6 +75,16 @@ const caso = (id: CasoId) => rotaEquivalente(`/${id}`, idioma);
     pointer-events: none;
   }
   @media (max-width: 760px) {
+    html[data-painel='on'] body > header .curriculo {
+      display: inline-flex;
+      align-items: center;
+      margin-left: auto;
+      margin-right: 16px;
+      padding: 8px 14px;
+      border: 1px solid #262b3d;
+      border-radius: 999px;
+      color: var(--ink);
+    }
     html[data-painel='on'] .abertura {
       height: 210vh;
       min-height: 0;

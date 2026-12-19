@@ -28,6 +28,7 @@ export const conteudo: Conteudo = {
       },
     ],
     curriculo: 'Download résumé (PDF, in Portuguese)',
+    curriculoCurto: 'Résumé (PT)',
     contato: 'Get in touch',
   },
   capitulos: {

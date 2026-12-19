@@ -52,6 +52,7 @@ export interface Conteudo {
     resumo: string;
     provas: readonly [Prova, Prova, Prova];
     curriculo: string;
+    curriculoCurto: string;
     contato: string;
   };
   capitulos: Record<CapituloId, Capitulo>;
