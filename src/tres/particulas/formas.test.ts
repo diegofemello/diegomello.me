@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { conteudo as en } from '../../conteudo/en';
+import { conteudo as pt } from '../../conteudo/pt';
 import { LIGACOES, NOS } from '../../dados/constelacao';
 import { FIRJAN, formaAbertura, formaFirjan, formaHarness, formaTrajetoria, gradeFirjan, ladoDaCelula } from './formas';
 
@@ -70,6 +72,12 @@ describe('dados da constelação', () => {
 
   it('os rótulos grandes são os 3 projetos', () => {
     expect(NOS.filter((no) => no.porte >= 2).map((no) => no.rotulo)).toEqual(['Bit', 'Firjan', 'harness-claude']);
+  });
+
+  it('os anos são os marcos da trajetória do site, em pt e en', () => {
+    const anos = NOS.filter((no) => no.tipo === 'ano').map((no) => no.rotulo);
+    expect(pt.trajetoria.marcos.map((marco) => marco.ano)).toEqual(anos);
+    expect(en.trajetoria.marcos.map((marco) => marco.ano)).toEqual(anos);
   });
 
   it('anos entre 2015 e o ano corrente, a partir de 2015', () => {

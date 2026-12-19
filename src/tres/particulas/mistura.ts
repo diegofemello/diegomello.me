@@ -18,10 +18,14 @@ export interface PesosDasFormas {
 
 const HEROIS: ReadonlySet<CapituloId> = new Set(['abertura', 'mergulho', 'sala']);
 
-/** Reparte os pesos das seções entre as formas. Capítulo sem forma (fixa ou registrada) cai na constelação. */
+/**
+ * Reparte os pesos das seções entre as formas. Capítulo sem forma (fixa ou registrada) cai na constelação.
+ * `entradas[i]` (0 a 1, padrão 1) é a rampa da i-ésima forma registrada: o resto do peso fica na constelação.
+ */
 export function misturarFormas(
   quadro: Pick<ContextoDoQuadro, 'posicao' | 'ids' | 'pesos'>,
   extras: readonly CapituloId[],
+  entradas: readonly number[] = [],
 ): PesosDasFormas {
   const mistura: PesosDasFormas = {
     constelacao: 0,
@@ -37,8 +41,11 @@ export function misturarFormas(
     if (peso <= 0) return;
     if (HEROIS.has(id)) mistura.heroi += peso;
     const vaga = extras.indexOf(id);
-    if (vaga >= 0) mistura.extras[vaga] = (mistura.extras[vaga] ?? 0) + peso;
-    else if (id === 'harness') mistura.harness += peso;
+    if (vaga >= 0) {
+      const entrada = Math.min(Math.max(entradas[vaga] ?? 1, 0), 1);
+      mistura.extras[vaga] = (mistura.extras[vaga] ?? 0) + peso * entrada;
+      mistura.constelacao += peso * (1 - entrada);
+    } else if (id === 'harness') mistura.harness += peso;
     else if (id === 'firjan') mistura.firjan += peso;
     else if (id === 'trajetoria') mistura.trajetoria += peso;
     else mistura.constelacao += peso;

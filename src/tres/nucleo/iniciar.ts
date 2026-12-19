@@ -18,24 +18,19 @@ import {
   topoDoPalco,
   ZOOM_DO_ENQUADRAMENTO,
 } from './celular';
+import {
+  cenaQueEmpresta,
+  ENQUADRAMENTO_CELULAR,
+  ENQUADRAMENTO_DESKTOP,
+  mediaDasVisoes,
+  type ParcelaDaVisao,
+  type VisaoMedia,
+} from './enquadramento';
 import { criarPalco } from './palco';
 import { estadoDosPaineis } from './paineis';
 import { ajustarPorQuadros } from './qualidade';
 import { estagioDaRolagem, type GeometriaDaPagina, pesosDasSecoes, suavizarDegrau } from './rolagem';
-import type { CamadaGlobal, CenaDoCapitulo, ContextoDoQuadro, Nivel } from './tipos';
-
-const DESLOCAMENTO_DESKTOP: Record<CapituloId, readonly [number, number]> = {
-  abertura: [0.16, 0.07],
-  bit: [0.14, 0.05],
-  harness: [-0.2, 0],
-  firjan: [0.2, 0],
-  numeros: [-0.04, -0.17],
-  trajetoria: [0, -0.2],
-  mergulho: [0, 0],
-  sala: [0.12, 0.1],
-  contato: [0.12, 0.1],
-};
-const SEM_DESLOCAMENTO: readonly [number, number] = [0, 0];
+import type { CamadaGlobal, CenaDoCapitulo, ContextoDoQuadro, Nivel, VisaoDaCamera } from './tipos';
 
 const QUADROS_DE_AQUECIMENTO = 30;
 const TOLERANCIA_DA_ANCORA_PX = 3;
@@ -74,10 +69,14 @@ export async function iniciar(nivelInicial: Nivel): Promise<void> {
   let enquadramento = '';
   let ancora: { posicao: number; rolagem: number; ate: number } | null = null;
 
-  const posicaoCamera = new THREE.Vector3(0, 0, 10);
-  const alvoCamera = new THREE.Vector3();
-  const somaPosicao = new THREE.Vector3();
-  const somaAlvo = new THREE.Vector3();
+  const visao: VisaoMedia = { posicao: new THREE.Vector3(0, 0, 10), alvo: new THREE.Vector3(), zoom: 1, deslocamento: [0, 0] };
+  const parcelas: ParcelaDaVisao[] = secoes.map(() => ({ peso: 0, visao: null, padrao: ENQUADRAMENTO_CELULAR }));
+  const emprestadas: VisaoDaCamera[] = secoes.map(() => ({ posicao: new THREE.Vector3(), alvo: new THREE.Vector3() }));
+  const emprestimo: (VisaoDaCamera | null)[] = secoes.map(() => null);
+  const montadaEm = (j: number) => {
+    const id = ids[j];
+    return id !== undefined && cenas.has(id);
+  };
 
   const titulo = secoes[0]?.id === 'abertura' ? secoes[0].elemento.querySelector('h1') : null;
   const contato = document.getElementById('contato');
@@ -173,45 +172,49 @@ export async function iniciar(nivelInicial: Nivel): Promise<void> {
       ancora = null;
     }
     const pesosDoAlvo = pesosDasSecoes(posicaoDeMontagem(estagio.posicao, ancora?.posicao ?? null), secoes.length);
-    const quadro: ContextoDoQuadro = { posicao, indice: estagio.indice, fracao: estagio.fracao, ids, pesos };
+    let solidez = 0;
+    for (let k = 0; k < secoes.length; k++) {
+      const id = ids[k];
+      if (id && cenas.get(id)?.solida) solidez = Math.max(solidez, suavizarDegrau(0.82, 0.99, pesos[k] ?? 0));
+    }
+    const quadro: ContextoDoQuadro = { posicao, indice: estagio.indice, fracao: estagio.fracao, ids, pesos, solidez };
 
     camada?.atualizar(quadro, tempo, dt);
 
-    let somaPesos = 0;
-    let zoom = 0;
-    let deslocX = 0;
-    let deslocY = 0;
-    let solidez = 0;
+    for (let k = 0; k < secoes.length; k++) {
+      const id = ids[k];
+      const espera = emprestadas[k];
+      emprestimo[k] = null;
+      if (!id || !espera || (pesos[k] ?? 0) <= 0 || cenas.has(id)) continue;
+      const j = cenaQueEmpresta(k, secoes.length, montadaEm);
+      const doadoraId = ids[j];
+      const doadora = doadoraId ? cenas.get(doadoraId) : undefined;
+      if (!doadora) continue;
+      const emprestada = doadora.camera(j < k ? 1 : 0);
+      espera.posicao.copy(emprestada.posicao);
+      espera.alvo.copy(emprestada.alvo);
+      emprestimo[k] = espera;
+    }
+
     let forcaDoBloom = 1;
     let dominante: CenaDoCapitulo | null = null;
     let pesoDominante = 0;
-    somaPosicao.set(0, 0, 0);
-    somaAlvo.set(0, 0, 0);
     for (let k = 0; k < secoes.length; k++) {
       const id = ids[k];
-      if (!id) continue;
+      const parcela = parcelas[k];
+      if (!id || !parcela) continue;
       const peso = pesos[k] ?? 0;
+      parcela.peso = peso;
+      parcela.visao = emprestimo[k] ?? null;
+      parcela.padrao = palco.celular ? ENQUADRAMENTO_CELULAR : ENQUADRAMENTO_DESKTOP[id];
       permanencia.set(id, acumularPermanencia(permanencia.get(id) ?? 0, pesosDoAlvo[k] ?? 0, dt));
       if (permaneceuOBastante(permanencia.get(id) ?? 0)) montar(id);
       const cena = cenas.get(id);
-      const padrao = palco.celular ? SEM_DESLOCAMENTO : DESLOCAMENTO_DESKTOP[id];
-      if (!cena) {
-        deslocX += padrao[0] * peso;
-        deslocY += padrao[1] * peso;
-        continue;
-      }
+      if (!cena) continue;
       cena.atualizar(peso, tempo, dt, quadro);
       if (peso <= 0) continue;
       const fracao = k === estagio.indice ? estagio.fracao : k < estagio.indice ? 1 : 0;
-      const visao = cena.camera(fracao);
-      const desloc = visao.deslocamento ?? padrao;
-      somaPosicao.addScaledVector(visao.posicao, peso);
-      somaAlvo.addScaledVector(visao.alvo, peso);
-      zoom += (visao.zoom ?? 1) * peso;
-      deslocX += desloc[0] * peso;
-      deslocY += desloc[1] * peso;
-      somaPesos += peso;
-      if (cena.solida) solidez = Math.max(solidez, suavizarDegrau(0.82, 0.99, peso));
+      parcela.visao = cena.camera(fracao);
       forcaDoBloom *= cena.forcaDoBloom?.(peso) ?? 1;
       if (peso > pesoDominante) {
         pesoDominante = peso;
@@ -219,13 +222,12 @@ export async function iniciar(nivelInicial: Nivel): Promise<void> {
       }
     }
 
-    if (somaPesos > 0) {
-      posicaoCamera.copy(somaPosicao).divideScalar(somaPesos);
-      alvoCamera.copy(somaAlvo).divideScalar(somaPesos);
-    }
-    palco.camera.position.copy(posicaoCamera);
-    palco.camera.lookAt(alvoCamera);
-    const zoomFinal = somaPesos > 0 ? zoom / somaPesos : 1;
+    mediaDasVisoes(parcelas, visao, visao);
+    palco.camera.position.copy(visao.posicao);
+    palco.camera.lookAt(visao.alvo);
+    const zoomFinal = visao.zoom;
+    const deslocX = visao.deslocamento[0];
+    const deslocY = visao.deslocamento[1];
     let sy = 0;
     let zoomDoPalco = 1;
     const painelLigado = estadoDosPaineis.ligado;

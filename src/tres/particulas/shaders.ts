@@ -1,5 +1,6 @@
-/** Retângulos de texto que a máscara aceita por quadro. */
-export const MAXIMO_DE_MASCARAS = 12;
+import { MAXIMO_DE_CAIXAS } from '../nucleo/veu';
+
+const MAXIMO_DE_MASCARAS = MAXIMO_DE_CAIXAS;
 
 const MASCARA = `
 uniform vec4 uMascaras[${MAXIMO_DE_MASCARAS}];
@@ -60,6 +61,7 @@ uniform float uTurbulencia;
 uniform float uVertical;
 uniform float uFluxo;
 uniform float uBrilho;
+uniform float uSolidez;
 uniform vec4 uPesos;
 uniform vec3 uPesosExtras;
 uniform vec3 uGrade;
@@ -68,8 +70,8 @@ varying float vAlfa;
 ${CHEGADA}
 ${MASCARA}
 vec2 centroDaCelula(float t, vec3 grade) {
-  float coluna = mod(t, grade.x);
-  float linha = floor(t / grade.x);
+  float linha = floor((t + 0.5) / grade.x);
+  float coluna = t - linha * grade.x;
   return vec2((coluna - (grade.x - 1.0) * 0.5) * grade.z, ((grade.y - 1.0) * 0.5 - linha) * grade.z);
 }
 void main() {
@@ -95,7 +97,7 @@ void main() {
   gl_Position = projectionMatrix * mv;
   float dz = max(-mv.z, 0.1);
   float cheio = uPesos.x + uPesos.w + uPesosExtras.x + uPesosExtras.y + uPesosExtras.z;
-  float tam = tamanho * cheio + tamanho * 0.8 * uPesos.y + min(tamanho, 1.4) * uPesos.z;
+  float tam = (tamanho * cheio + tamanho * 0.8 * uPesos.y + min(tamanho, 1.4) * uPesos.z) * (1.0 - 0.6 * uSolidez);
   gl_PointSize = min(tam * uPix * (30.0 / dz), 36.0 * uPix);
   vec3 cH = aHarness.w > 1.5 ? vec3(0.55, 0.58, 0.75) * 2.4
     : (aHarness.w > 0.5 ? vec3(1.0, 0.42, 0.3)
@@ -104,7 +106,7 @@ void main() {
   vec3 cT = mix(vec3(0.55, 0.6, 0.75), vec3(1.0, 0.82, 0.45), aTrajetoria.w);
   vCor = aCor * uPesos.x + aCorExtra0 * uPesosExtras.x + aCorExtra1 * uPesosExtras.y + aCorExtra2 * uPesosExtras.z
     + (cH * uPesos.y + cF * uPesos.z + cT * uPesos.w) * (0.35 + 0.4 * fract(fase * 4.7));
-  vAlfa = cintilar(fase) * (0.2 + 0.8 * k) * smoothstep(2.5, 7.0, dz) * (1.0 + uTurbulencia * 0.6) * uBrilho;
+  vAlfa = cintilar(fase) * (0.2 + 0.8 * k) * smoothstep(2.5, 7.0, dz) * (1.0 + uTurbulencia * 0.6) * uBrilho * (1.0 - uSolidez);
   ${APAGAR_SOB_TEXTO}
 }`;
 

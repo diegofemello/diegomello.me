@@ -13,12 +13,23 @@ export interface SinaisDoAparelho {
   larguraCss: number;
 }
 
+/**
+ * Véu de leitura, em uniforms GLSL: caixas (NDC: x0, y0, x1, y1) do texto corrido em tela. As partículas apagam
+ * nelas e, no `alto`, o palco escurece o quadro nelas depois do bloom, para o halo não cobrir o texto.
+ */
+export interface VeuDeLeitura {
+  readonly uMascaras: { value: THREE.Vector4[] };
+  readonly uTotalDeMascaras: { value: number };
+  readonly uAspecto: { value: number };
+}
+
 export interface Palco {
   renderer: THREE.WebGLRenderer;
   cena: THREE.Scene;
   camera: THREE.PerspectiveCamera;
   nivel: Nivel;
   celular: boolean;
+  veu: VeuDeLeitura;
 }
 
 /**
@@ -31,6 +42,8 @@ export interface ContextoDoQuadro {
   readonly fracao: number;
   readonly ids: readonly CapituloId[];
   readonly pesos: readonly number[];
+  /** 0 a 1: quanto a cena sólida montada já tomou o quadro (degrau de 0,82 a 0,99 do peso dela); as partículas apagam. */
+  readonly solidez: number;
 }
 
 /**

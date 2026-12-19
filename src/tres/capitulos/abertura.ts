@@ -12,17 +12,15 @@ import {
   SEMENTE,
   type Vetor,
 } from '../particulas/formas';
-import { caixasDeLeitura, uniformsDaMascara } from '../particulas/mascara';
+import { caixasDeLeitura } from '../particulas/mascara';
 import { BRILHO_SEM_BLOOM } from '../particulas/nebulosa';
+import { matrizDaParalaxe, rotacaoDaParalaxe } from '../particulas/paralaxe';
 import { criarCamadaDeRotulos, criarRotulo, posicionar, projetar, retangulosDoTexto, type Rotulo } from '../particulas/rotulos';
 import { FRAGMENTO_DO_PONTO, VERTICE_DO_PONTO, VERTICE_DO_PULSO } from '../particulas/shaders';
 
 const GIRO_POR_SEGUNDO = 0.0335;
 const DISTANCIA_DESKTOP = 13.2;
 const DISTANCIA_CELULAR = 13.6;
-const DESLOCAMENTO_DESKTOP: readonly [number, number] = [0.19, 0.1];
-const ZOOM_DESKTOP = 0.9;
-const EIXO_X = new THREE.Vector3(1, 0, 0);
 const EIXO_Y = new THREE.Vector3(0, 1, 0);
 
 const suave = (a: number, b: number, x: number) => {
@@ -87,7 +85,7 @@ export const capitulo: Capitulo = {
       nucleos.setAttribute('aDados', new THREE.BufferAttribute(dados, 2));
     }
     const materialDosNucleos = pontosMateriais(
-      { uTempo: u.tempo, uIntro: u.intro, uPix: u.pix, uVisivel: u.visivel, uBrilho: u.brilho, ...uniformsDaMascara },
+      { uTempo: u.tempo, uIntro: u.intro, uPix: u.pix, uVisivel: u.visivel, uBrilho: u.brilho, ...palco.veu },
       VERTICE_DO_PONTO,
     );
 
@@ -132,7 +130,7 @@ export const capitulo: Capitulo = {
       pulsos.setAttribute('aMovimento', new THREE.BufferAttribute(movimento, 3));
     }
     const materialDosPulsos = pontosMateriais(
-      { uTempo: u.tempo, uIntro: u.intro, uPix: u.pix, uVisivel: u.visivel, ...uniformsDaMascara },
+      { uTempo: u.tempo, uIntro: u.intro, uPix: u.pix, uVisivel: u.visivel, ...palco.veu },
       VERTICE_DO_PULSO,
     );
 
@@ -156,42 +154,23 @@ export const capitulo: Capitulo = {
     const secao = document.getElementById('abertura');
     const tela = { x: 0, y: 0, ok: false };
 
-    const ponteiro = { x: 0, y: 0 };
-    const alvoDoPonteiro = { x: 0, y: 0 };
-    const aoMover = (evento: PointerEvent) => {
-      if (evento.pointerType !== 'mouse') return;
-      alvoDoPonteiro.x = evento.clientX / window.innerWidth - 0.5;
-      alvoDoPonteiro.y = evento.clientY / window.innerHeight - 0.5;
-    };
-    window.addEventListener('pointermove', aoMover, { passive: true });
-
     let tempoAtual = 0;
     let pesoAtual = 0;
-    const noDesktop: VisaoDaCamera = {
-      posicao: new THREE.Vector3(),
-      alvo: new THREE.Vector3(),
-      deslocamento: DESLOCAMENTO_DESKTOP,
-      zoom: ZOOM_DESKTOP,
-    };
-    const noCelular: VisaoDaCamera = { posicao: new THREE.Vector3(), alvo: new THREE.Vector3() };
+    const visao: VisaoDaCamera = { posicao: new THREE.Vector3(), alvo: new THREE.Vector3() };
 
     return {
       solida: false,
       camera() {
-        const visao = palco.celular ? noCelular : noDesktop;
         visao.posicao
           .set(0, 1.6, palco.celular ? DISTANCIA_CELULAR : DISTANCIA_DESKTOP)
-          .applyAxisAngle(EIXO_X, -ponteiro.y * 0.14)
-          .applyAxisAngle(EIXO_Y, tempoAtual * GIRO_POR_SEGUNDO - ponteiro.x * 0.24);
+          .applyAxisAngle(EIXO_Y, tempoAtual * GIRO_POR_SEGUNDO);
         return visao;
       },
-      atualizar(peso, tempo, dt) {
+      atualizar(peso, tempo) {
         tempoAtual = tempo;
         pesoAtual = peso;
         grupo.visible = peso > 0.001;
-        const seguir = 1 - Math.exp(-dt * 2.4);
-        ponteiro.x += (alvoDoPonteiro.x - ponteiro.x) * seguir;
-        ponteiro.y += (alvoDoPonteiro.y - ponteiro.y) * seguir;
+        grupo.rotation.copy(rotacaoDaParalaxe);
         if (!grupo.visible) return;
         const intro = Math.min(1, tempo / DURACAO_DA_CHEGADA);
         const alto = palco.nivel === 'alto';
@@ -210,12 +189,11 @@ export const capitulo: Capitulo = {
         rotulos.forEach((rotulo, i) => {
           const projeto = (nos[i]?.porte ?? 1) >= 2;
           const visivel = mostrar && (projeto || !palcoAtual.celular);
-          projetar(layout[i] ?? [0, 0, 0], palcoAtual.camera, tela);
+          projetar(layout[i] ?? [0, 0, 0], palcoAtual.camera, tela, matrizDaParalaxe);
           posicionar(rotulo, tela.x, tela.y, visivel && tela.ok ? (projeto ? 1 : 0.72) : 0, texto);
         });
       },
       descartar() {
-        window.removeEventListener('pointermove', aoMover);
         palco.cena.remove(grupo);
         nucleos.dispose();
         linhas.dispose();

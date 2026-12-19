@@ -2,9 +2,11 @@ import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { consultaDoCelular } from './celular';
-import type { Nivel, Palco } from './tipos';
+import type { Nivel, Palco, VeuDeLeitura } from './tipos';
+import { criarVeu, MAXIMO_DE_CAIXAS } from './veu';
 
 export interface PalcoVivo extends Palco {
   composer: EffectComposer | null;
@@ -33,6 +35,40 @@ const FUNDO_PARA_COMPOSER = new THREE.Color().setRGB(0.000607, 0.000911, 0.00247
 const razaoDePixel =(nivel: Nivel, celular: boolean) =>
   nivel === 'alto' ? Math.min(window.devicePixelRatio || 1, celular ? 1.5 : 2) : 1;
 
+/** Margem (px) do véu além da caixa do texto: cobre o halo do bloom que vaza para dentro dela. */
+const MARGEM_DO_VEU_PX = 28;
+
+/**
+ * Passo depois do bloom: escurece o quadro (partículas e halo) nas caixas do véu, com borda suave. Usa os
+ * próprios uniforms do véu (o `ShaderPass` com material não os clona).
+ */
+function passoDoVeu(veu: VeuDeLeitura, margem: THREE.Vector2): ShaderPass {
+  const material = new THREE.ShaderMaterial({
+    uniforms: { tDiffuse: { value: null }, uMargem: { value: margem }, ...veu },
+    vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `
+uniform sampler2D tDiffuse;
+uniform vec4 uMascaras[${MAXIMO_DE_CAIXAS}];
+uniform float uTotalDeMascaras;
+uniform float uAspecto;
+uniform vec2 uMargem;
+varying vec2 vUv;
+void main() {
+  vec4 cor = texture2D(tDiffuse, vUv);
+  vec2 ndc = vUv * 2.0 - 1.0;
+  float cobre = 0.0;
+  for (int i = 0; i < ${MAXIMO_DE_CAIXAS}; i++) {
+    if (float(i) >= uTotalDeMascaras) break;
+    vec4 r = uMascaras[i];
+    vec2 d = max(r.xy - uMargem - ndc, ndc - r.zw - uMargem);
+    cobre = max(cobre, 1.0 - smoothstep(0.0, 0.15, max(d.x * uAspecto, d.y)));
+  }
+  gl_FragColor = vec4(cor.rgb * (1.0 - 0.86 * cobre), cor.a);
+}`,
+  });
+  return new ShaderPass(material);
+}
+
 /** Monta renderer, cena, câmera e pós-processamento (bloom). Lança se o WebGL não existir. */
 export function criarPalco(nivel: Nivel, hospedeiro: HTMLElement): PalcoVivo {
   const celular = consultaDoCelular().matches;
@@ -50,12 +86,17 @@ export function criarPalco(nivel: Nivel, hospedeiro: HTMLElement): PalcoVivo {
 
   let ultimaLargura = 0;
   let ultimaAltura = 0;
+  const veu = criarVeu();
+  const margemDoVeu = new THREE.Vector2();
+  let passoDoVeuAtual: ShaderPass | null = null;
 
   const montarPosProcesso = () => {
     const composer = new EffectComposer(renderer);
     composer.addPass(new RenderPass(cena, camera));
     const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), celular ? 0.95 : 1.15, 0.4, 0.06);
     composer.addPass(bloom);
+    passoDoVeuAtual = passoDoVeu(veu, margemDoVeu);
+    composer.addPass(passoDoVeuAtual);
     composer.addPass(new OutputPass());
     palco.composer = composer;
     palco.bloom = bloom;
@@ -64,6 +105,8 @@ export function criarPalco(nivel: Nivel, hospedeiro: HTMLElement): PalcoVivo {
 
   const liberarPosProcesso = () => {
     palco.bloom?.dispose();
+    passoDoVeuAtual?.dispose();
+    passoDoVeuAtual = null;
     palco.composer?.dispose();
     palco.bloom = null;
     palco.composer = null;
@@ -76,6 +119,7 @@ export function criarPalco(nivel: Nivel, hospedeiro: HTMLElement): PalcoVivo {
     camera,
     nivel,
     celular,
+    veu,
     composer: null,
     bloom: null,
     redimensionar(forcar = false) {
@@ -101,6 +145,7 @@ export function criarPalco(nivel: Nivel, hospedeiro: HTMLElement): PalcoVivo {
       palco.composer?.setPixelRatio(razao);
       palco.composer?.setSize(largura, altura);
       palco.bloom?.resolution.set(largura, altura);
+      margemDoVeu.set((MARGEM_DO_VEU_PX / largura) * 2, (MARGEM_DO_VEU_PX / altura) * 2);
       camera.aspect = largura / altura;
       camera.updateProjectionMatrix();
     },
@@ -118,6 +163,7 @@ export function criarPalco(nivel: Nivel, hospedeiro: HTMLElement): PalcoVivo {
       camera.updateProjectionMatrix();
     },
     desenhar() {
+      if (passoDoVeuAtual) passoDoVeuAtual.enabled = veu.uTotalDeMascaras.value > 0;
       if (palco.composer) palco.composer.render();
       else renderer.render(cena, camera);
     },

@@ -48,6 +48,17 @@ describe('mistura das formas pela posição global', () => {
     expect(m.harness).toBeCloseTo(0.5);
   });
 
+  it('forma recém-registrada entra em rampa: o resto do peso fica na constelação', () => {
+    const m = misturarFormas(quadro(1), ['bit'], [0.25]);
+    expect(m.extras[0]).toBeCloseTo(0.25);
+    expect(m.constelacao).toBeCloseTo(0.75);
+    expect(soma(m)).toBeCloseTo(1);
+  });
+
+  it('sem entrada informada a vaga já está inteira', () => {
+    expect(misturarFormas(quadro(1), ['bit']).extras).toEqual([1]);
+  });
+
   it('os pesos somam 1 ao longo de toda a rolagem', () => {
     for (let p = 0; p <= IDS.length - 1; p += 0.13) {
       expect(soma(misturarFormas(quadro(p), ['bit']))).toBeCloseTo(1);

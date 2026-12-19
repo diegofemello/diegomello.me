@@ -401,6 +401,26 @@ export function gerarPartidas(n: number, semente: number): { inicios: Float32Arr
   return { inicios, fases };
 }
 
+/**
+ * Estrelas distantes do protótipo (raio 900 a 1200 lá) trazidas para dentro do alcance da câmera (raio 240 a 320,
+ * centro em z = -40) com o tamanho na mesma proporção da distância: na tela, o mesmo céu.
+ */
+export function gerarEstrelasDistantes(n: number, semente: number): FormaColorida {
+  const rnd = criarAleatorio(semente);
+  const forma: FormaColorida = { posicoes: new Float32Array(n * 3), cores: new Float32Array(n * 3), tamanhos: new Float32Array(n) };
+  for (let k = 0; k < n; k++) {
+    const d = gauss3(rnd, 1);
+    const modulo = Math.hypot(d[0], d[1], d[2]) || 1;
+    const raio = 240 + rnd() * 80;
+    forma.posicoes.set([(d[0] / modulo) * raio, (d[1] / modulo) * raio, (d[2] / modulo) * raio - 40], k * 3);
+    const cor = deHsl(0.58 + rnd() * 0.1, 0.3, 0.75);
+    const brilho = 0.25 + rnd() * 0.55;
+    forma.cores.set([cor[0] * brilho, cor[1] * brilho, cor[2] * brilho], k * 3);
+    forma.tamanhos[k] = (45 + Math.pow(rnd(), 5) * 140) * (raio / 1050);
+  }
+  return forma;
+}
+
 /** Poeira de fundo: casca de raio 28 a 73, azulada e fraca. */
 export function gerarPoeira(n: number, semente: number): FormaColorida {
   const rnd = criarAleatorio(semente);

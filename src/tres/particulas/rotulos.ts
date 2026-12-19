@@ -74,11 +74,40 @@ export function criarRotulo(
   return { elemento, deslocamento, largura: 0, altura: 0, opacidade: '0', transformacao: '' };
 }
 
+/** Âncora de duas linhas (título na cor do tom, subtítulo em `--ink-2`), como as do protótipo. */
+export function criarAncora(
+  camada: HTMLElement,
+  titulo: string,
+  subtitulo: string,
+  cor: string,
+  deslocamento: readonly [number, number],
+): Rotulo {
+  const rotulo = criarRotulo(camada, titulo, 'marco', deslocamento, cor);
+  Object.assign(rotulo.elemento.style, { display: 'grid', gap: '1px', textTransform: 'uppercase' });
+  const linha = document.createElement('span');
+  linha.textContent = subtitulo;
+  Object.assign(linha.style, {
+    font: '400 11px/1.2 var(--mono)',
+    letterSpacing: '0',
+    textTransform: 'none',
+    color: 'var(--ink-2)',
+  });
+  rotulo.elemento.appendChild(linha);
+  return rotulo;
+}
+
 const ponto = new THREE.Vector3();
 
-/** Projeta `p` na janela (px); `ok` = na frente da câmera. */
-export function projetar(p: Vetor, camera: THREE.Camera, saida: { x: number; y: number; ok: boolean }): void {
-  ponto.set(p[0], p[1], p[2]).project(camera);
+/** Projeta `p` (depois de `matriz`, se houver: o parallax) na janela (px); `ok` = na frente da câmera. */
+export function projetar(
+  p: Vetor,
+  camera: THREE.Camera,
+  saida: { x: number; y: number; ok: boolean },
+  matriz?: THREE.Matrix4,
+): void {
+  ponto.set(p[0], p[1], p[2]);
+  if (matriz) ponto.applyMatrix4(matriz);
+  ponto.project(camera);
   saida.x = (ponto.x * 0.5 + 0.5) * window.innerWidth;
   saida.y = (-ponto.y * 0.5 + 0.5) * window.innerHeight;
   saida.ok = ponto.z > -1 && ponto.z < 1;
@@ -88,7 +117,8 @@ const intervalo = typeof document === 'undefined' ? null : document.createRange(
 const emCache = new WeakMap<Element, { chave: string; retangulos: DOMRect[] }>();
 
 /**
- * Retângulos justos das linhas de texto e dos botões de uma seção, para os rótulos não cobrirem a leitura.
+ * Retângulos justos das linhas de texto, mais as caixas de links, botões e itens de lista (com as bordas que os
+ * separam) de uma seção, para os rótulos não cobrirem nem encostarem na leitura.
  * Guardados por posição de rolagem e tamanho da janela.
  */
 export function retangulosDoTexto(secao: Element | null): DOMRect[] {
@@ -103,37 +133,67 @@ export function retangulosDoTexto(secao: Element | null): DOMRect[] {
     intervalo.selectNodeContents(no);
     for (const r of intervalo.getClientRects()) if (r.width > 0 && r.height > 0) retangulos.push(r);
   }
-  for (const el of secao.querySelectorAll('a, button')) retangulos.push(el.getBoundingClientRect());
+  for (const el of secao.querySelectorAll('a, button, li')) retangulos.push(el.getBoundingClientRect());
   emCache.set(secao, { chave, retangulos });
   return retangulos;
 }
 
-/** Mostra (`opacidade` > 0) ou esconde o rótulo em (x, y), sem cobrir o texto; só toca o estilo que mudou. */
-export function posicionar(
-  rotulo: Rotulo,
-  x: number,
-  y: number,
+export interface CaixaNaTela {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
+/** Folga mínima (px) entre o rótulo e qualquer texto ou borda; e entre o rótulo e a beira da janela. */
+export const FOLGA_DO_TEXTO = 8;
+export const FOLGA_DA_JANELA = 4;
+
+/**
+ * Opacidade (texto CSS) do rótulo com canto em (`esquerda`, `topo`): '0' se cobrir ou encostar (folga de 8 px)
+ * num retângulo de `texto`, se não couber inteiro na janela ou se `opacidade` for ~0.
+ */
+export function decidirRotulo(
+  esquerda: number,
+  topo: number,
+  largura: number,
+  altura: number,
   opacidade: number,
-  texto: readonly { left: number; top: number; right: number; bottom: number }[],
-): void {
+  texto: readonly CaixaNaTela[],
+  janela: { largura: number; altura: number },
+): string {
+  const folga = FOLGA_DO_TEXTO;
+  const cobre = texto.some(
+    (r) =>
+      esquerda < r.right + folga &&
+      esquerda + largura > r.left - folga &&
+      topo < r.bottom + folga &&
+      topo + altura > r.top - folga,
+  );
+  const dentro =
+    esquerda >= FOLGA_DA_JANELA &&
+    esquerda + largura <= janela.largura - FOLGA_DA_JANELA &&
+    topo >= FOLGA_DA_JANELA &&
+    topo + altura <= janela.altura - FOLGA_DA_JANELA;
+  return opacidade > 0.01 && dentro && !cobre ? opacidade.toFixed(2) : '0';
+}
+
+/**
+ * Mostra (`opacidade` > 0) ou esconde o rótulo em (x, y), sem cobrir o texto; só toca o estilo que mudou. Some em
+ * 0,1 s (a câmera ainda andando não o arrasta aceso sobre a leitura) e aparece em 0,35 s.
+ */
+export function posicionar(rotulo: Rotulo, x: number, y: number, opacidade: number, texto: readonly CaixaNaTela[]): void {
   if (rotulo.largura === 0 && opacidade > 0) {
     rotulo.largura = rotulo.elemento.offsetWidth;
     rotulo.altura = rotulo.elemento.offsetHeight;
   }
   const esquerda = x + rotulo.deslocamento[0];
   const topo = y + rotulo.deslocamento[1];
-  const folga = 8;
-  const cobre = texto.some(
-    (r) =>
-      esquerda < r.right + folga &&
-      esquerda + rotulo.largura > r.left - folga &&
-      topo < r.bottom + folga &&
-      topo + rotulo.altura > r.top - folga,
-  );
-  const dentro =
-    esquerda >= 4 && esquerda + rotulo.largura <= window.innerWidth - 4 && topo > 0 && topo + rotulo.altura < window.innerHeight;
-  const valor = opacidade > 0.01 && dentro && !cobre ? opacidade.toFixed(2) : '0';
+  const janela = { largura: window.innerWidth, altura: window.innerHeight };
+  const valor = decidirRotulo(esquerda, topo, rotulo.largura, rotulo.altura, opacidade, texto, janela);
   if (valor !== rotulo.opacidade) {
+    const duracao = valor === '0' ? '0.1s' : '0.35s';
+    if (rotulo.elemento.style.transitionDuration !== duracao) rotulo.elemento.style.transitionDuration = duracao;
     rotulo.opacidade = valor;
     rotulo.elemento.style.opacity = valor;
   }
