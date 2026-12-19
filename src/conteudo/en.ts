@@ -12,7 +12,7 @@ export const conteudo: Conteudo = {
     cargo: 'Tech Lead and full-stack developer',
     local: 'Rio de Janeiro, Brazil',
     resumo:
-      'Tech Lead in the advanced development unit at Firjan since 2021. Outside of it, I built and run Bit on my own: a community with games and a virtual economy on WhatsApp, Discord and the web.',
+      'Tech Lead in the advanced development unit at Firjan since 2021. On the side, I built Bit and run it on my own: a community with games and a virtual economy on WhatsApp, Discord and the web.',
     provas: [
       {
         destaque: 'Tech Lead at Firjan',
@@ -155,7 +155,7 @@ export const conteudo: Conteudo = {
       sol: {
         nome: 'Sol',
         papel: 'the dark Siamese · 2 years old',
-        frase: 'My little princess, though she is closer to Xena, the warrior princess: strong-willed, and nobody holds her back.',
+        frase: 'My little princess, though she is more of a Princess Xena: strong-willed, and nobody holds her back.',
         foto: '/fotos/sol.webp',
         alt: 'Sol, a dark-coated Siamese cat with blue eyes, lying on a blanket and looking at the camera.',
         revisadaPeloDono: false,
@@ -187,7 +187,7 @@ export const conteudo: Conteudo = {
   naoEncontrada: {
     titulo: 'Page not found',
     texto: 'This address does not exist or has moved.',
-    voltar: 'Go to the English home page',
+    voltar: 'Back to the home page',
   },
   revisao: { dono: false },
 };

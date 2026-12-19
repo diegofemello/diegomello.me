@@ -13,9 +13,9 @@ ficha:
     valor: Node, NestJS, .NET 8, Angular, Ionic, Azure
 ---
 
-I have been at Firjan, the federation of industries of the state of Rio de Janeiro, since July 2021, as Tech Lead and full-stack developer in its advanced development unit. The work spans the whole delivery: defining how systems are designed, reviewing the code that goes in, creating the visual foundation of the screens and looking after the pipeline, from commit to deploy on Azure.
+I have been at Firjan (the Federation of Industries of the State of Rio de Janeiro) since July 2021, as Tech Lead and full-stack developer in its advanced development unit. The work spans the whole delivery cycle: defining how systems are designed, reviewing the code that goes in, building the UI foundation and looking after the pipeline, from commit to deploy on Azure.
 
-Since these are internal systems, this page covers architecture, tools and my role, with no system names and no screens.
+Since these are internal systems, this page covers architecture, tools and my role, without naming systems or showing screens.
 
 ## Architecture and quality
 
@@ -41,4 +41,4 @@ I bring AI into the team's daily work: Claude in development, agents and MCP ser
 
 ## What ties it together
 
-Guidelines, code review, components and pipelines are different forms of the same job: deciding on a standard once and making it hold in every delivery. The guideline says what has to be true, the review checks it, the design system delivers ready-made what repeats, and the pipeline takes it live the same way every time.
+Guidelines, code review, components and pipelines are different forms of the same job: deciding on a standard once and making it hold in every delivery. The guideline says what has to be true, the review checks it, the design system ships the recurring pieces ready-made, and the pipeline releases everything the same way every time.

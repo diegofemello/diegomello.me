@@ -18,9 +18,9 @@ I started in tech in 2015, in infrastructure support, and today I am a Tech Lead
 
 ## Infrastructure, from 2015 to 2021
 
-From November 2015 to June 2021 I was an infrastructure technician at Randstad, on Ilha do Governador, in Rio de Janeiro. The work was remote and second-level support, with airport systems, Active Directory and rolling out systems to sites all over Brazil.
+From November 2015 to June 2021 I was an infrastructure technician at Randstad, on Ilha do Governador, in Rio de Janeiro. The work was remote and tier-2 support, with airport systems, Active Directory and rolling out systems to sites all over Brazil.
 
-That was almost six years on the side of the people who keep systems running for others. It is the same side that shows up in Bit today, where the deploy, the logs and the operation are all on me.
+That was almost six years of keeping systems running for other people. The same role shows up in Bit today, where deploys, logs and operations are all on me.
 
 ## Education, alongside work
 
@@ -38,8 +38,8 @@ In 2022 Bit was born, a bot in WhatsApp groups that I wrote by hand. In 2024 it 
 
 Today Bit has 1,000+ active users and 1 million ledger entries, and I am still its only developer. The full story is in the [Bit case study](/en/bit).
 
-On GitHub, the account adds up to 13,500 contributions since 2014, private repositories included.
+My GitHub account has 13,500 contributions since 2014, private repositories included.
 
-## What ties the ends together
+## Connecting the dots
 
 Before the code came almost six years of infrastructure; cloud and data came alongside work, the postgraduate program before Firjan and the MBA already as Tech Lead. Bit brings all of it together in one place: I write the code, run the deploy, read the logs, look after the economy and listen to the community.
