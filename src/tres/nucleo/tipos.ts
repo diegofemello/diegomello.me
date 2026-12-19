@@ -40,6 +40,8 @@ export interface ContextoDoQuadro {
   readonly posicao: number;
   readonly indice: number;
   readonly fracao: number;
+  /** Fração bruta (0 a 1) da seção `indice` sob a referência, sem o patamar de leitura (`Estagio.dentro`). */
+  readonly dentro: number;
   readonly ids: readonly CapituloId[];
   readonly pesos: readonly number[];
   /** 0 a 1: quanto a cena sólida montada já tomou o quadro (degrau de 0,82 a 0,99 do peso dela); as partículas apagam. */

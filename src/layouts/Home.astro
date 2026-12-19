@@ -24,7 +24,7 @@ const caso = (id: CasoId) => rotaEquivalente(`/${id}`, idioma);
   curriculo={{ href: conteudo.contato.curriculo, rotulo: conteudo.abertura.curriculoCurto }}
 >
   <script is:inline slot="head">
-    (function(){try{var d=document.documentElement,c=navigator.connection;if(matchMedia('(max-width: 760px)').matches&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&!(c&&c.saveData))d.dataset.painel='on'}catch(e){}})();
+    (function(){try{var d=document.documentElement,c=navigator.connection,m=!matchMedia('(prefers-reduced-motion: reduce)').matches&&!(c&&c.saveData);if(m)d.dataset.tres='on';if(m&&matchMedia('(max-width: 760px)').matches)d.dataset.painel='on'}catch(e){}})();
   </script>
   <Abertura abertura={conteudo.abertura} curriculo={conteudo.contato.curriculo} />
   <Capitulo id="bit" capitulo={conteudo.capitulos.bit} href={caso('bit')} tom="#ffd27a" extraAbaixo>
@@ -76,7 +76,14 @@ const caso = (id: CasoId) => rotaEquivalente(`/${id}`, idioma);
     height: 100%;
     pointer-events: none;
   }
+  html[data-tres='on'] #mergulho {
+    height: 340vh;
+    align-content: start;
+  }
   @media (max-width: 760px) {
+    html[data-tres='on'] #mergulho {
+      height: 320vh;
+    }
     html[data-painel='on'] body > header {
       position: fixed;
       inset: 0 0 auto 0;

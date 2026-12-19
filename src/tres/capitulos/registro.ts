@@ -9,6 +9,14 @@ export const REGISTRO: Partial<Record<CapituloId, () => Promise<Capitulo>>> = {
   firjan: async () => (await import('./firjan')).capitulo,
   numeros: async () => (await import('./numeros')).capitulo,
   trajetoria: async () => (await import('./trajetoria')).capitulo,
+  mergulho: async () => (await import('./mergulho')).capitulo,
+};
+
+/** Preparo opcional por id: baixa o que pesa (texturas) a um capítulo de distância, sem tocar no palco. */
+export const PREPAROS: Partial<Record<CapituloId, () => Promise<void>>> = {
+  mergulho: async () => {
+    await (await import('./mergulho')).preparar();
+  },
 };
 
 /** Camada global opcional, montada uma vez antes dos capítulos: a nebulosa de partículas. */

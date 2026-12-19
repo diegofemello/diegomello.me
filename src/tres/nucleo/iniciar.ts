@@ -1,11 +1,13 @@
 import * as THREE from 'three';
 import { CAPITULOS_3D, type CapituloId } from '../../conteudo/ids';
-import { CAMADA, REGISTRO } from '../capitulos/registro';
+import { CAMADA, PREPAROS, REGISTRO } from '../capitulos/registro';
 import {
   acumularPermanencia,
   desistiu,
+  devePreparar,
   type EstadoDeMontagem,
   permaneceuOBastante,
+  pesosDeMontagem,
   podeTentar,
   posicaoDeMontagem,
   registrarFalha,
@@ -58,6 +60,12 @@ export async function iniciar(nivelInicial: Nivel): Promise<void> {
   const montando = new Set<CapituloId>();
   const montagens = new Map<CapituloId, EstadoDeMontagem>();
   const permanencia = new Map<CapituloId, number>();
+  const preparados = new Set<CapituloId>();
+  const pesosParaMontar: number[] = secoes.map(() => 0);
+  const registrada = (k: number) => {
+    const id = ids[k];
+    return id !== undefined && REGISTRO[id] !== undefined && !desistiu(montagens.get(id));
+  };
   let camada: CamadaGlobal | null = null;
   let geometria: GeometriaDaPagina = { topos: [], alturas: [], alturaDocumento: 0 };
   let posicao = 0;
@@ -126,6 +134,13 @@ export async function iniciar(nivelInicial: Nivel): Promise<void> {
       });
   };
 
+  const preparar = (id: CapituloId) => {
+    const preparo = PREPAROS[id];
+    if (!preparo || preparados.has(id) || cenas.has(id)) return;
+    preparados.add(id);
+    preparo().catch(() => undefined);
+  };
+
   const encerrar = () => {
     if (!ativo) return;
     ativo = false;
@@ -178,12 +193,21 @@ export async function iniciar(nivelInicial: Nivel): Promise<void> {
       ancora = null;
     }
     const pesosDoAlvo = pesosDasSecoes(posicaoDeMontagem(estagio.posicao, ancora?.posicao ?? null), secoes.length);
+    pesosDeMontagem(pesosDoAlvo, registrada, pesosParaMontar);
     let solidez = 0;
     for (let k = 0; k < secoes.length; k++) {
       const id = ids[k];
       if (id && cenas.get(id)?.solida) solidez = Math.max(solidez, suavizarDegrau(0.82, 0.99, pesos[k] ?? 0));
     }
-    const quadro: ContextoDoQuadro = { posicao, indice: estagio.indice, fracao: estagio.fracao, ids, pesos, solidez };
+    const quadro: ContextoDoQuadro = {
+      posicao,
+      indice: estagio.indice,
+      fracao: estagio.fracao,
+      dentro: estagio.dentro,
+      ids,
+      pesos,
+      solidez,
+    };
 
     camada?.atualizar(quadro, tempo, dt);
 
@@ -211,7 +235,8 @@ export async function iniciar(nivelInicial: Nivel): Promise<void> {
       parcela.peso = peso;
       parcela.visao = emprestimo[k] ?? null;
       parcela.padrao = palco.celular ? ENQUADRAMENTO_CELULAR : ENQUADRAMENTO_DESKTOP[id];
-      permanencia.set(id, acumularPermanencia(permanencia.get(id) ?? 0, pesosDoAlvo[k] ?? 0, dt));
+      if (devePreparar(k, pesosDoAlvo, pesosParaMontar)) preparar(id);
+      permanencia.set(id, acumularPermanencia(permanencia.get(id) ?? 0, pesosParaMontar[k] ?? 0, dt));
       if (permaneceuOBastante(permanencia.get(id) ?? 0)) montar(id);
       const cena = cenas.get(id);
       if (!cena) continue;

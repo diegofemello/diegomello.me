@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
   acumularPermanencia,
   desistiu,
+  devePreparar,
   permaneceuOBastante,
+  pesosDeMontagem,
   podeTentar,
   posicaoDeMontagem,
   registrarFalha,
@@ -85,17 +87,23 @@ interface Resultado {
   suaveAcima: Map<number, number>;
 }
 
-function simular(rolagemEm: (t: number) => number, duracao: number, destino: number | null): Resultado {
+function simular(
+  rolagemEm: (t: number) => number,
+  duracao: number,
+  destino: number | null,
+  registrada: (k: number) => boolean = () => true,
+): Resultado {
   const g = pagina();
   const dt = 1 / 60;
   const permanencia = new Array<number>(TOTAL).fill(0);
   const montadoEm = new Map<number, number>();
   const suaveAcima = new Map<number, number>();
+  const saida = new Array<number>(TOTAL).fill(0);
   let posicao = 0;
   for (let t = 0; t < duracao; t += dt) {
     const estagio = estagioDaRolagem(g, rolagemEm(t), JANELA);
     posicao = suavizar(posicao, estagio.posicao, dt);
-    const pesosAlvo = pesosDasSecoes(posicaoDeMontagem(estagio.posicao, destino), TOTAL);
+    const pesosAlvo = pesosDeMontagem(pesosDasSecoes(posicaoDeMontagem(estagio.posicao, destino), TOTAL), registrada, saida);
     const pesosSuaves = pesosDasSecoes(posicao, TOTAL);
     for (let k = 0; k < TOTAL; k++) {
       permanencia[k] = acumularPermanencia(permanencia[k] ?? 0, pesosAlvo[k] ?? 0, dt);
@@ -127,6 +135,18 @@ describe('montagem em rolagem normal e em âncora', () => {
     expect([...montadoEm.keys()].filter((k) => k !== 0)).toEqual([7]);
   });
 
+  it('âncora até o fim, com a última seção sem cena: monta só a registrada logo antes dela (a doadora da rolagem)', () => {
+    const g = pagina();
+    const maximo = g.alturaDocumento - JANELA;
+    const destino = estagioDaRolagem(g, maximo, JANELA).posicao;
+    const animada = (t: number) => {
+      const x = Math.min(t / 1.2, 1);
+      return maximo * (3 * x * x - 2 * x * x * x);
+    };
+    const { montadoEm } = simular(animada, 3, destino, (k) => k !== 7);
+    expect([...montadoEm.keys()].filter((k) => k !== 0)).toEqual([6]);
+  });
+
   it('a mesma âncora, sem destino declarado, monta os capítulos atravessados (o defeito que o destino evita)', () => {
     const g = pagina();
     const maximo = g.alturaDocumento - JANELA;
@@ -136,5 +156,65 @@ describe('montagem em rolagem normal e em âncora', () => {
     };
     const { montadoEm } = simular(animada, 7, null);
     expect(montadoEm.size).toBeGreaterThan(3);
+  });
+});
+
+describe('pesosDeMontagem: a seção sem cena monta a registrada mais próxima antes dela', () => {
+  const semCena =
+    (...sem: number[]) =>
+    (k: number) =>
+      !sem.includes(k);
+
+  it('alvo na última seção, sem cena: o peso vai para a registrada logo antes', () => {
+    const saida = new Array<number>(TOTAL).fill(0);
+    pesosDeMontagem(pesosDasSecoes(7, TOTAL), semCena(7), saida);
+    expect(saida).toEqual([0, 0, 0, 0, 0, 0, 1, 0]);
+  });
+
+  it('pula as seções sem cena até a registrada', () => {
+    const saida = new Array<number>(TOTAL).fill(0);
+    pesosDeMontagem(pesosDasSecoes(7, TOTAL), semCena(4, 6, 7), saida);
+    expect(saida).toEqual([0, 0, 0, 0, 0, 1, 0, 0]);
+  });
+
+  it('entre duas seções sem cena, a doadora fica com o maior peso, nunca acima de 1', () => {
+    const saida = new Array<number>(TOTAL).fill(0);
+    pesosDeMontagem(pesosDasSecoes(6.25, TOTAL), semCena(6, 7), saida);
+    expect(saida[5]).toBeCloseTo(0.75);
+    expect(saida[6]).toBe(0);
+    expect(saida[7]).toBe(0);
+  });
+
+  it('a seção com cena monta pelo próprio peso; sem nenhuma registrada antes, o peso se perde', () => {
+    const saida = new Array<number>(TOTAL).fill(0);
+    pesosDeMontagem(pesosDasSecoes(2.5, TOTAL), semCena(0, 1), saida);
+    expect(saida).toEqual([0, 0, 0.5, 0.5, 0, 0, 0, 0]);
+    pesosDeMontagem(pesosDasSecoes(0.5, TOTAL), semCena(0, 1), saida);
+    expect(saida).toEqual([0, 0, 0, 0, 0, 0, 0, 0]);
+  });
+
+  it('grava na própria saída e a devolve (sem alocar por quadro)', () => {
+    const saida = new Array<number>(TOTAL).fill(9);
+    expect(pesosDeMontagem(pesosDasSecoes(3, TOTAL), () => true, saida)).toBe(saida);
+    expect(saida).toEqual([0, 0, 0, 1, 0, 0, 0, 0]);
+  });
+});
+
+describe('devePreparar: baixa o pesado a um capítulo de distância', () => {
+  const montagem = (posicao: number, registrada: (k: number) => boolean = () => true) =>
+    pesosDeMontagem(pesosDasSecoes(posicao, TOTAL), registrada, new Array<number>(TOTAL).fill(0));
+
+  it('lendo a seção dois capítulos antes, ainda não prepara', () => {
+    expect(devePreparar(6, pesosDasSecoes(4, TOTAL), montagem(4))).toBe(false);
+  });
+
+  it('saindo para o capítulo anterior (posição 4,3) e lendo ele (5), já prepara', () => {
+    expect(devePreparar(6, pesosDasSecoes(4.3, TOTAL), montagem(4.3))).toBe(true);
+    expect(devePreparar(6, pesosDasSecoes(5, TOTAL), montagem(5))).toBe(true);
+  });
+
+  it('o salto até a seção sem cena logo depois prepara a doadora', () => {
+    const semSala = (k: number) => k !== 7;
+    expect(devePreparar(6, pesosDasSecoes(7, TOTAL), montagem(7, semSala))).toBe(true);
   });
 });

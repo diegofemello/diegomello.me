@@ -38,6 +38,32 @@ export function posicaoDeMontagem(posicaoDoAlvo: number, destinoDaAncora: number
   return destinoDaAncora ?? posicaoDoAlvo;
 }
 
+/**
+ * Peso de montagem de cada seção, gravado em `saida` (mesmo tamanho de `pesosDoAlvo`) e devolvido: o peso do alvo
+ * da seção com cena registrada e, para a seção sem cena (`registrada(k)` falso), o peso dela vai para a registrada
+ * mais próxima ANTES, a que a rolagem montaria ao passar e que lhe empresta a câmera. Assim o salto por âncora até
+ * uma seção sem cena monta a mesma doadora da rolagem. Sem registrada antes, o peso não vai para nenhuma.
+ */
+export function pesosDeMontagem(pesosDoAlvo: readonly number[], registrada: (k: number) => boolean, saida: number[]): number[] {
+  for (let k = 0; k < pesosDoAlvo.length; k++) saida[k] = 0;
+  for (let k = 0; k < pesosDoAlvo.length; k++) {
+    const peso = pesosDoAlvo[k] ?? 0;
+    if (peso <= 0) continue;
+    let j = k;
+    while (j >= 0 && !registrada(j)) j--;
+    if (j >= 0) saida[j] = Math.max(saida[j] ?? 0, peso);
+  }
+  return saida;
+}
+
+/**
+ * Prepara a seção `k` (baixa o que pesa, sem montar) quando o alvo está a um capítulo dela: peso do alvo da seção
+ * anterior acima de zero, ou peso de montagem dela acima de zero (um salto que a monta).
+ */
+export function devePreparar(k: number, pesosDoAlvo: readonly number[], pesosDaMontagem: readonly number[]): boolean {
+  return (pesosDoAlvo[k - 1] ?? 0) > 0 || (pesosDaMontagem[k] ?? 0) > 0;
+}
+
 /** Segundos seguidos com o peso do alvo acima de zero; peso zero zera a conta. */
 export function acumularPermanencia(anterior: number, pesoDoAlvo: number, dt: number): number {
   return pesoDoAlvo > 0 ? anterior + dt : 0;

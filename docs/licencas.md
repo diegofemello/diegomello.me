@@ -1,0 +1,25 @@
+# Licenças de recursos de terceiros
+
+Registro informativo da origem e da licença de cada recurso de terceiros servido pelo site. Não é parecer
+jurídico.
+
+## Texturas da Terra (`public/texturas/`)
+
+Todas vêm da NASA. Pelas diretrizes de uso de imagens e mídia da NASA
+(<https://www.nasa.gov/nasa-brand-center/images-and-media/>), o conteúdo da NASA, inclusive mapas de textura
+para modelos 3D, em geral não tem copyright nos Estados Unidos e pode ser usado para fins educacionais ou
+informativos em páginas da internet, desde que a NASA seja citada como fonte. Nenhuma das três páginas de origem
+marca as imagens como material de terceiros com copyright.
+
+| Arquivo | Origem | Licença | Tratamento |
+|---|---|---|---|
+| `terra-dia-v1.webp` (2048×1024) | Blue Marble Next Generation, dezembro, com topografia e batimetria, NASA Earth Observatory (Reto Stöckli). Página: <https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/base-topography-bathymetry/>. Arquivo: <https://assets.science.nasa.gov/content/dam/science/esd/eo/images/bmng/bmng-topography-bathymetry/december/world.topo.bathy.200412.3x5400x2700.jpg> | Domínio público (NASA); crédito: NASA | Reduzida de 5400×2700 para 2048×1024, WebP qualidade 82, sem metadados |
+| `terra-noite-v1.webp` (2048×1024) | Black Marble 2016, mapa colorido a 0,1 grau, NASA Earth Observatory (dados Suomi NPP VIIRS). Página: <https://science.nasa.gov/earth/earth-observatory/earth-at-night/maps/>. Arquivo: <https://assets.science.nasa.gov/content/dam/science/esd/eo/images/imagerecords/144000/144898/BlackMarble_2016_01deg.jpg> | Domínio público (NASA); crédito: NASA | Reduzida de 3600×1800 para 2048×1024; fundo escurecido (níveis abaixo de 28 viram preto) para sobrar só a luz das cidades; WebP qualidade 82, sem metadados |
+| `terra-nuvens-v1.webp` (1024×512) | Blue Marble, nuvens, NASA Goddard Space Flight Center (Reto Stöckli). Página: <https://science.nasa.gov/earth/earth-observatory/the-blue-marble-true-color-global-imagery-at-1km-resolution/>. Arquivo: <https://assets.science.nasa.gov/content/dam/science/esd/eo/content-feature/bluemarble/images/cloud_combined_2048.jpg> | Domínio público (NASA); crédito: NASA | Reduzida de 2048×1024 para 1024×512, tons de cinza, WebP qualidade 80, sem metadados |
+
+### Por que não as texturas do protótipo
+
+O protótipo usava `earth_atmos_2048.jpg`, `earth_lights_2048.png` e `earth_clouds_1024.png` da pasta
+`examples/textures/planets/` do repositório do three.js (r170). O three.js é MIT, mas essa pasta não traz
+arquivo de licença nem de origem das imagens (conferido em 19/12/2026 pela API do GitHub, tag `r170`). Com a
+licença incerta, o site usa as fontes da NASA acima.

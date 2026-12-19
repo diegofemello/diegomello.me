@@ -1,0 +1,399 @@
+import * as THREE from 'three';
+import { suavizar } from '../nucleo/montagem';
+import { precompilar } from '../nucleo/precompilar';
+import { suavizarDegrau } from '../nucleo/rolagem';
+import type { Capitulo, CenaDoCapitulo, Palco, VisaoDaCamera } from '../nucleo/tipos';
+import { criarAleatorio, SEMENTE } from '../particulas/formas';
+import { MASCARA } from '../particulas/shaders';
+
+/** Texturas hospedadas pelo site (NASA, domínio público; origem e licença em `docs/licencas.md`). */
+const TEXTURAS = {
+  dia: '/texturas/terra-dia-v1.webp',
+  noite: '/texturas/terra-noite-v1.webp',
+  nuvens: '/texturas/terra-nuvens-v1.webp',
+} as const;
+
+interface ImagensDaTerra {
+  dia: HTMLImageElement;
+  noite: HTMLImageElement;
+  nuvens: HTMLImageElement;
+}
+
+const CENTRO = new THREE.Vector3(0, 0, -260);
+const RAIO = 40;
+const RIO: readonly [number, number] = [-22.9068, -43.1729];
+const SOL = new THREE.Vector3(-0.85, 0.25, -0.1).normalize();
+/** Quanto a Terra e a dobra apagam sob o texto (véu do palco), no próprio material, como no bit. */
+const APAGAR_SOB_TEXTO = '0.95';
+/** Fração da descida (`d`) → parâmetro das curvas (`u`), com suavização em cada trecho: a tabela `KD` do protótipo. */
+const TRECHOS: readonly (readonly [number, number])[] = [
+  [0, 0],
+  [0.1, 0],
+  [0.24, 0.25],
+  [0.44, 0.5],
+  [0.6, 0.625],
+  [0.75, 0.75],
+  [0.86, 0.875],
+  [0.93, 1],
+  [1, 1],
+];
+
+/** Parâmetro das curvas da câmera para a fração `d` (0 a 1) da descida, como o `paramDive` do protótipo. */
+function parametroDaDescida(d: number): number {
+  for (let i = 1; i < TRECHOS.length; i++) {
+    const [a0, b0] = TRECHOS[i - 1] ?? [0, 0];
+    const [a1, b1] = TRECHOS[i] ?? [1, 1];
+    if (d <= a1) {
+      const k = a1 > a0 ? (d - a0) / (a1 - a0) : 1;
+      const e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+      return b0 + (b1 - b0) * e;
+    }
+  }
+  return 1;
+}
+
+let imagens: Promise<ImagensDaTerra> | null = null;
+
+function baixar(url: string): Promise<HTMLImageElement> {
+  const imagem = new Image();
+  imagem.decoding = 'async';
+  imagem.src = url;
+  return imagem.decode().then(() => imagem);
+}
+
+/**
+ * Baixa e decodifica as três texturas da Terra uma vez só (o núcleo chama a um capítulo de distância; a montagem
+ * reaproveita). Se falhar, a próxima chamada tenta de novo.
+ */
+export function preparar(): Promise<ImagensDaTerra> {
+  if (!imagens) {
+    const pedido = Promise.all([baixar(TEXTURAS.dia), baixar(TEXTURAS.noite), baixar(TEXTURAS.nuvens)]).then(
+      ([dia, noite, nuvens]) => ({ dia, noite, nuvens }),
+    );
+    imagens = pedido;
+    pedido.catch(() => {
+      if (imagens === pedido) imagens = null;
+    });
+  }
+  return imagens;
+}
+
+const BICUBICA = `
+vec4 cub(float v) {
+  vec4 n = vec4(1.0, 2.0, 3.0, 4.0) - v;
+  vec4 s = n * n * n;
+  float x = s.x;
+  float y = s.y - 4.0 * s.x;
+  float z = s.z - 4.0 * s.y + 6.0 * s.x;
+  return vec4(x, y, z, 6.0 - x - y - z) / 6.0;
+}
+vec4 bic(sampler2D t, vec2 uv) {
+  vec2 ts = vec2(textureSize(t, 0));
+  vec2 inv = 1.0 / ts;
+  uv = uv * ts - 0.5;
+  vec2 f = fract(uv);
+  uv -= f;
+  vec4 xc = cub(f.x);
+  vec4 yc = cub(f.y);
+  vec4 c = uv.xxyy + vec2(-0.5, 1.5).xyxy;
+  vec4 s = vec4(xc.xz + xc.yw, yc.xz + yc.yw);
+  vec4 o = (c + vec4(xc.yw, yc.yw) / s) * inv.xxyy;
+  vec4 a = texture2D(t, o.xz);
+  vec4 b = texture2D(t, o.yz);
+  vec4 d = texture2D(t, o.xw);
+  vec4 e = texture2D(t, o.yw);
+  float sx = s.x / (s.x + s.y);
+  float sy = s.z / (s.z + s.w);
+  return mix(mix(e, d, sx), mix(b, a, sx), sy);
+}`;
+
+const VERTICE_DA_TERRA = `
+varying vec2 vUv;
+varying vec3 vN;
+varying vec3 vW;
+varying vec4 vClip;
+void main() {
+  vUv = uv;
+  vN = normalize(mat3(modelMatrix) * normal);
+  vec4 w = modelMatrix * vec4(position, 1.0);
+  vW = w.xyz;
+  vClip = projectionMatrix * viewMatrix * w;
+  gl_Position = vClip;
+}`;
+
+const FRAGMENTO_DO_GLOBO = `
+uniform sampler2D tDia;
+uniform sampler2D tNoite;
+uniform vec3 uSol;
+uniform float uPeso;
+varying vec2 vUv;
+varying vec3 vN;
+varying vec3 vW;
+varying vec4 vClip;
+${BICUBICA}
+${MASCARA}
+void main() {
+  vec3 n = normalize(vN);
+  float l = dot(n, uSol);
+  vec3 dia = bic(tDia, vUv).rgb * smoothstep(-0.05, 0.35, l) * 0.82;
+  vec3 noite = bic(tNoite, vUv).rgb * smoothstep(0.1, -0.2, l) * vec3(1.7, 1.3, 0.85);
+  vec3 v = normalize(cameraPosition - vW);
+  float fr = pow(1.0 - max(dot(n, v), 0.0), 4.0);
+  vec3 atm = vec3(0.3, 0.55, 1.0) * fr * (0.08 + 0.5 * smoothstep(-0.2, 0.6, l));
+  gl_FragColor = vec4((dia + noite + atm) * uPeso * (1.0 - ${APAGAR_SOB_TEXTO} * sobTexto(vClip)), 1.0);
+  #include <colorspace_fragment>
+}`;
+
+const FRAGMENTO_DAS_NUVENS = `
+uniform sampler2D tNuvens;
+uniform vec3 uSol;
+uniform float uPeso;
+varying vec2 vUv;
+varying vec3 vN;
+varying vec3 vW;
+varying vec4 vClip;
+${BICUBICA}
+${MASCARA}
+void main() {
+  vec3 n = normalize(vN);
+  float l = dot(n, uSol);
+  float a = max(bic(tNuvens, vUv).r, 0.0) * 0.9;
+  float luz = smoothstep(-0.15, 0.4, l) * 0.7 + 0.03;
+  float veu = 1.0 - ${APAGAR_SOB_TEXTO} * sobTexto(vClip);
+  gl_FragColor = vec4(vec3(luz) * veu, a * uPeso * (0.12 + 0.88 * smoothstep(-0.3, 0.2, l)));
+  #include <colorspace_fragment>
+}`;
+
+const VERTICE_DO_HALO = `
+varying vec3 vNv;
+varying vec4 vClip;
+void main() {
+  vNv = normalize(normalMatrix * normal);
+  vClip = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  gl_Position = vClip;
+}`;
+
+const FRAGMENTO_DO_HALO = `
+uniform float uPeso;
+varying vec3 vNv;
+varying vec4 vClip;
+${MASCARA}
+void main() {
+  float i = pow(max(0.62 - dot(vNv, vec3(0.0, 0.0, 1.0)), 0.0), 5.0);
+  gl_FragColor = vec4(vec3(0.3, 0.55, 1.0) * i * uPeso * 0.32 * (1.0 - ${APAGAR_SOB_TEXTO} * sobTexto(vClip)), 1.0);
+  #include <colorspace_fragment>
+}`;
+
+const VERTICE_DA_DOBRA = `
+attribute vec3 aCor;
+varying vec3 vCor;
+varying vec4 vClip;
+void main() {
+  vCor = aCor;
+  vClip = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  gl_Position = vClip;
+}`;
+
+const FRAGMENTO_DA_DOBRA = `
+uniform float uOpacidade;
+varying vec3 vCor;
+varying vec4 vClip;
+${MASCARA}
+void main() {
+  gl_FragColor = vec4(vCor * uOpacidade * (1.0 - ${APAGAR_SOB_TEXTO} * sobTexto(vClip)), 1.0);
+  #include <colorspace_fragment>
+}`;
+
+/** Dobra do protótipo: riscos ao longo de -z (raio 3 a 41, z de 8 a -222), cabeça clara e cauda apagada. */
+function geometriaDaDobra(total: number): THREE.BufferGeometry {
+  const rnd = criarAleatorio(SEMENTE + 21);
+  const posicoes = new Float32Array(total * 6);
+  const cores = new Float32Array(total * 6);
+  for (let k = 0; k < total; k++) {
+    const a = rnd() * 6.2832;
+    const r = 3 + Math.pow(rnd(), 0.7) * 38;
+    const z = -rnd() * 230 + 8;
+    const comprimento = 3 + rnd() * 10;
+    const x = Math.cos(a) * r;
+    const y = Math.sin(a) * r;
+    posicoes.set([x, y, z, x, y, z - comprimento], k * 6);
+    const c = 0.45 + rnd() * 0.55;
+    cores.set([c * 0.8, c * 0.9, c, 0, 0, 0], k * 6);
+  }
+  const geometria = new THREE.BufferGeometry();
+  geometria.setAttribute('position', new THREE.BufferAttribute(posicoes, 3));
+  geometria.setAttribute('aCor', new THREE.BufferAttribute(cores, 3));
+  return geometria;
+}
+
+/** Ponto do Rio na esfera unitária do `SphereGeometry` (u = longitude, v = colatitude), como `rioL` do protótipo. */
+function rioNaEsfera(): THREE.Vector3 {
+  const fi = ((RIO[1] + 180) / 360) * Math.PI * 2;
+  const te = ((90 - RIO[0]) * Math.PI) / 180;
+  return new THREE.Vector3(-Math.cos(fi) * Math.sin(te), Math.cos(te), Math.sin(fi) * Math.sin(te));
+}
+
+function textura(imagem: HTMLImageElement, cor: THREE.ColorSpace, anisotropia: number): THREE.Texture {
+  const t = new THREE.Texture(imagem);
+  t.colorSpace = cor;
+  t.anisotropy = anisotropia;
+  t.needsUpdate = true;
+  return t;
+}
+
+const proximoQuadro = () => new Promise<void>((resolver) => requestAnimationFrame(() => resolver()));
+
+/**
+ * Mergulho: da constelação até o Rio de Janeiro à noite, como o protótipo. A descida (0 a 1) é a fração bruta da
+ * seção (`dentro`, como o `fr` do protótipo), suavizada: a câmera sai da constelação, atravessa a dobra (riscos
+ * esticados, de 0,1 a 0,5) e desce pelas curvas `curvaPos`/`curvaOlho` até o Rio, numa Terra de raio 40 em
+ * (0, 0, -260) com dia, noite (luzes das cidades), nuvens e halo fraco. O bloom cai de 0,36 a 0,56 da descida (a
+ * Terra sem o halo estourado). A Terra acende com o peso até 0,35 e, na saída para a sala, só apaga abaixo dele:
+ * o fim da descida (o close desfocado que o protótipo cobre com o clarão) já vem quase apagado. As texturas vêm
+ * do próprio site: `preparar` as baixa a um capítulo de distância e a montagem sobe uma por quadro para a GPU. Não
+ * é sólida: a constelação segue acesa enquanto a câmera a atravessa. Sem paralaxe, como no protótipo.
+ */
+export const capitulo: Capitulo = {
+  id: 'mergulho',
+  async montar(palco: Palco): Promise<CenaDoCapitulo> {
+    const fotos = await preparar();
+    const grupo = new THREE.Group();
+    grupo.visible = false;
+    const anisotropia = Math.min(8, palco.renderer.capabilities.getMaxAnisotropy());
+    const texturas = {
+      dia: textura(fotos.dia, THREE.SRGBColorSpace, anisotropia),
+      noite: textura(fotos.noite, THREE.SRGBColorSpace, anisotropia),
+      nuvens: textura(fotos.nuvens, THREE.SRGBColorSpace, anisotropia),
+    };
+    const u = {
+      peso: { value: 0 },
+      opacidade: { value: 0 },
+      sol: { value: SOL },
+    };
+    const materialDoGlobo = new THREE.ShaderMaterial({
+      uniforms: { tDia: { value: texturas.dia }, tNoite: { value: texturas.noite }, uSol: u.sol, uPeso: u.peso, ...palco.veu },
+      vertexShader: VERTICE_DA_TERRA,
+      fragmentShader: FRAGMENTO_DO_GLOBO,
+    });
+    const materialDasNuvens = new THREE.ShaderMaterial({
+      uniforms: { tNuvens: { value: texturas.nuvens }, uSol: u.sol, uPeso: u.peso, ...palco.veu },
+      vertexShader: VERTICE_DA_TERRA,
+      fragmentShader: FRAGMENTO_DAS_NUVENS,
+      transparent: true,
+      depthWrite: false,
+    });
+    const materialDoHalo = new THREE.ShaderMaterial({
+      uniforms: { uPeso: u.peso, ...palco.veu },
+      vertexShader: VERTICE_DO_HALO,
+      fragmentShader: FRAGMENTO_DO_HALO,
+      side: THREE.BackSide,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    const materialDaDobra = new THREE.ShaderMaterial({
+      uniforms: { uOpacidade: u.opacidade, ...palco.veu },
+      vertexShader: VERTICE_DA_DOBRA,
+      fragmentShader: FRAGMENTO_DA_DOBRA,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    const geometrias = [
+      new THREE.SphereGeometry(RAIO, 128, 128),
+      new THREE.SphereGeometry(RAIO * 1.012, 96, 96),
+      new THREE.SphereGeometry(RAIO * 1.06, 64, 64),
+      geometriaDaDobra(palco.celular ? 420 : 820),
+    ] as const;
+    const [esfera, casca, aura, riscos] = geometrias;
+    const terra = new THREE.Group();
+    terra.position.copy(CENTRO);
+    const nuvens = new THREE.Mesh(casca, materialDasNuvens);
+    terra.add(new THREE.Mesh(esfera, materialDoGlobo), nuvens, new THREE.Mesh(aura, materialDoHalo));
+    const rioLocal = rioNaEsfera();
+    terra.quaternion.setFromUnitVectors(rioLocal, new THREE.Vector3(0.25, 0.18, 1).normalize());
+    const rioNoMundo = rioLocal.clone().applyQuaternion(terra.quaternion);
+    const rio = CENTRO.clone().addScaledVector(rioNoMundo, RAIO);
+    const acimaDoRio = (altitude: number) => CENTRO.clone().addScaledVector(rioNoMundo, RAIO + altitude);
+    const curvaDaPosicao = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0, 1.6, 13.2),
+      new THREE.Vector3(0, 0.6, 5),
+      new THREE.Vector3(0, 0, -8),
+      new THREE.Vector3(0.6, -0.2, -60),
+      new THREE.Vector3(2, 0.5, -140),
+      acimaDoRio(55),
+      acimaDoRio(14),
+      acimaDoRio(3.2),
+      acimaDoRio(0.9),
+    ]);
+    const curvaDoOlhar = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0, 0, 0),
+      new THREE.Vector3(0, 0, -20),
+      new THREE.Vector3(0, 0, -60),
+      CENTRO.clone(),
+      CENTRO.clone(),
+      CENTRO.clone().lerp(rio, 0.7),
+      rio.clone(),
+      rio.clone(),
+      rio.clone(),
+    ]);
+    const dobra = new THREE.LineSegments(riscos, materialDaDobra);
+    dobra.frustumCulled = false;
+    grupo.add(terra, dobra);
+
+    const liberar = () => {
+      for (const geometria of geometrias) geometria.dispose();
+      for (const material of [materialDoGlobo, materialDasNuvens, materialDoHalo, materialDaDobra]) material.dispose();
+      for (const t of [texturas.dia, texturas.noite, texturas.nuvens]) t.dispose();
+    };
+
+    palco.cena.add(grupo);
+    try {
+      await precompilar(palco, grupo);
+      for (const t of [texturas.dia, texturas.noite, texturas.nuvens]) {
+        palco.renderer.initTexture(t);
+        await proximoQuadro();
+      }
+    } catch (erro) {
+      palco.cena.remove(grupo);
+      liberar();
+      throw erro;
+    }
+
+    const visao: VisaoDaCamera = { posicao: new THREE.Vector3(0, 1.6, 13.2), alvo: new THREE.Vector3() };
+    let fracaoDoQuadro = 0;
+    let pesoAtual = 0;
+    let descida = 0;
+
+    return {
+      solida: false,
+      camera(fracao) {
+        const parametro = parametroDaDescida(fracao === fracaoDoQuadro ? descida : fracao);
+        curvaDaPosicao.getPoint(parametro, visao.posicao);
+        curvaDoOlhar.getPoint(parametro, visao.alvo);
+        return visao;
+      },
+      forcaDoBloom(peso) {
+        return (1 - 0.82 * suavizarDegrau(0.36, 0.56, descida)) * (1 - 0.42 * suavizarDegrau(0.3, 1, peso));
+      },
+      atualizar(peso, tempo, dt, quadro) {
+        const k = quadro.ids.indexOf('mergulho');
+        fracaoDoQuadro = k === quadro.indice ? quadro.fracao : k < quadro.indice ? 1 : 0;
+        const alvo = k === quadro.indice ? quadro.dentro : fracaoDoQuadro;
+        descida = peso > 0 && pesoAtual > 0 ? suavizar(descida, alvo, dt) : alvo;
+        pesoAtual = peso;
+        grupo.visible = peso > 0.001;
+        if (!grupo.visible) return;
+        u.peso.value = suavizarDegrau(0, 0.35, peso);
+        u.opacidade.value = suavizarDegrau(0.1, 0.2, descida) * (1 - suavizarDegrau(0.36, 0.5, descida)) * 0.85 * peso;
+        dobra.visible = u.opacidade.value > 0.001;
+        nuvens.rotation.y = tempo * 0.004;
+      },
+      descartar() {
+        palco.cena.remove(grupo);
+        liberar();
+        imagens = null;
+      },
+    };
+  },
+};
