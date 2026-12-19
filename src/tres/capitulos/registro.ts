@@ -7,6 +7,7 @@ export const REGISTRO: Partial<Record<CapituloId, () => Promise<Capitulo>>> = {
   bit: async () => (await import('./bit')).capitulo,
   harness: async () => (await import('./harness')).capitulo,
   firjan: async () => (await import('./firjan')).capitulo,
+  numeros: async () => (await import('./numeros')).capitulo,
   trajetoria: async () => (await import('./trajetoria')).capitulo,
 };
 
