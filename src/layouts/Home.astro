@@ -46,6 +46,28 @@ const caso = (id: CasoId) => rotaEquivalente(`/${id}`, idioma);
   <Contato capitulo={conteudo.capitulos.contato} contato={conteudo.contato} chat={conteudo.chat} />
 </Base>
 
+<script>
+  import '../tres/nucleo/carga';
+</script>
+
+<style is:global>
+  html[data-nivel='alto'] body > header,
+  html[data-nivel='medio'] body > header,
+  html[data-nivel='alto'] main,
+  html[data-nivel='medio'] main {
+    position: relative;
+    z-index: 1;
+  }
+  .palco-3d {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+</style>
+
 <style>
   .marcos {
     list-style: none;

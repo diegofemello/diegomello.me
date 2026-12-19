@@ -1,0 +1,51 @@
+import { escolherNivel } from './qualidade';
+import type { SinaisDoAparelho } from './tipos';
+
+function temWebgl(): boolean {
+  try {
+    const sonda = document.createElement('canvas');
+    return (sonda.getContext('webgl2') ?? sonda.getContext('webgl')) !== null;
+  } catch {
+    return false;
+  }
+}
+
+function memoriaDoAparelho(): number | null {
+  return 'deviceMemory' in navigator && typeof navigator.deviceMemory === 'number' ? navigator.deviceMemory : null;
+}
+
+function economizaDados(): boolean {
+  if (!('connection' in navigator)) return false;
+  const conexao = navigator.connection;
+  return typeof conexao === 'object' && conexao !== null && 'saveData' in conexao && conexao.saveData === true;
+}
+
+function lerSinais(): SinaisDoAparelho {
+  return {
+    webgl: temWebgl(),
+    reduzirMovimento: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+    economizarDados: economizaDados(),
+    memoriaGb: memoriaDoAparelho(),
+    nucleos: navigator.hardwareConcurrency || null,
+    larguraCss: window.innerWidth,
+  };
+}
+
+function carregar(): void {
+  const nivel = escolherNivel(lerSinais());
+  document.documentElement.dataset.nivel = nivel;
+  if (nivel === 'estatico') return;
+  import('./iniciar')
+    .then((modulo) => modulo.iniciar(nivel))
+    .catch(() => {
+      document.documentElement.dataset.nivel = 'estatico';
+    });
+}
+
+function aoOciar(): void {
+  if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(carregar, { timeout: 3000 });
+  else window.setTimeout(carregar, 300);
+}
+
+if (document.readyState === 'complete') aoOciar();
+else window.addEventListener('load', aoOciar, { once: true });
