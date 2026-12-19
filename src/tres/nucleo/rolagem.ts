@@ -13,6 +13,8 @@ export interface Estagio {
   posicao: number;
   fracao: number;
   indice: number;
+  /** Fração bruta (0 a 1) da seção `indice` sob a referência, sem o patamar de leitura. */
+  dentro: number;
 }
 
 const LIMITE_ABERTURA = 0.42;
@@ -48,7 +50,7 @@ export function referenciaDaRolagem(rolagem: number, alturaJanela: number, altur
  */
 export function estagioDaRolagem(geometria: GeometriaDaPagina, rolagem: number, alturaJanela: number): Estagio {
   const total = geometria.topos.length;
-  if (total === 0) return { posicao: 0, fracao: 0, indice: 0 };
+  if (total === 0) return { posicao: 0, fracao: 0, indice: 0, dentro: 0 };
   const ultimo = total - 1;
   const referencia = referenciaDaRolagem(rolagem, alturaJanela, geometria.alturaDocumento);
   for (let i = 0; i <= ultimo; i++) {
@@ -58,10 +60,10 @@ export function estagioDaRolagem(geometria: GeometriaDaPagina, rolagem: number, 
     const dentro = altura > 0 ? limitar((referencia - topo) / altura, 0, 1) : 1;
     const limite = limiteDeLeitura(i);
     const fracao = Math.min(1, dentro / limite);
-    if (i === ultimo) return { posicao: i, fracao, indice: i };
-    return { posicao: i + suavizarTransicao(Math.max(0, (dentro - limite) / (1 - limite))), fracao, indice: i };
+    if (i === ultimo) return { posicao: i, fracao, indice: i, dentro };
+    return { posicao: i + suavizarTransicao(Math.max(0, (dentro - limite) / (1 - limite))), fracao, indice: i, dentro };
   }
-  return { posicao: ultimo, fracao: 1, indice: ultimo };
+  return { posicao: ultimo, fracao: 1, indice: ultimo, dentro: 1 };
 }
 
 /** Peso de cada seção: `max(0, 1 - |posicao - k|)`, com a posição presa entre 0 e total-1. */

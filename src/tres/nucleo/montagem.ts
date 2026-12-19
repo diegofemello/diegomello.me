@@ -26,8 +26,8 @@ export function registrarFalha(estado: EstadoDeMontagem | undefined, agora: numb
 }
 
 /** Aproxima `atual` de `alvo` de forma exponencial, independente da taxa de quadros. */
-export function suavizar(atual: number, alvo: number, dt: number): number {
-  return atual + (alvo - atual) * (1 - Math.exp(-dt * SUAVIDADE));
+export function suavizar(atual: number, alvo: number, dt: number, taxa: number = SUAVIDADE): number {
+  return atual + (alvo - atual) * (1 - Math.exp(-dt * taxa));
 }
 
 /**

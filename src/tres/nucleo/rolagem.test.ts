@@ -105,6 +105,13 @@ describe.each(JANELAS)('estagioDaRolagem em $nome', ({ janela, alturas }) => {
     expect(meio).toBeLessThan(3.8);
   });
 
+  it('devolve a fração bruta da seção sob a referência em `dentro`', () => {
+    const topo = g.topos[2] ?? 0;
+    const altura = g.alturas[2] ?? 0;
+    const estagio = estagioDaRolagem(g, rolagemParaReferencia(topo + 0.3 * altura), janela);
+    expect(estagio.dentro).toBeCloseTo(0.3, 2);
+  });
+
   it('a abertura segura o patamar até 42% e as demais até 62%', () => {
     const abertura = estagioDaRolagem(g, rolagemParaReferencia(0.4 * (g.alturas[0] ?? 0)), janela);
     expect(abertura.posicao).toBe(0);

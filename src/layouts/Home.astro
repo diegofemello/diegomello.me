@@ -41,7 +41,7 @@ const caso = (id: CasoId) => rotaEquivalente(`/${id}`, idioma);
       {conteudo.trajetoria.certificacoes.join(' · ')}
     </p>
   </Capitulo>
-  <Capitulo id="mergulho" capitulo={conteudo.capitulos.mergulho} tom="#7ea6ff" />
+  <Capitulo id="mergulho" capitulo={conteudo.capitulos.mergulho} tom="#7ea6ff" painel={false} />
   <Sala capitulo={conteudo.capitulos.sala} sala={conteudo.sala} />
   <Contato capitulo={conteudo.capitulos.contato} contato={conteudo.contato} chat={conteudo.chat} />
 </Base>
@@ -65,6 +65,75 @@ const caso = (id: CasoId) => rotaEquivalente(`/${id}`, idioma);
     width: 100%;
     height: 100%;
     pointer-events: none;
+  }
+  @media (max-width: 760px) {
+    html[data-painel='on'] .abertura {
+      height: 210vh;
+      min-height: 0;
+      padding: 0;
+      grid-template-rows: calc(100svh - 11rem - 1.68 * max(3.5rem, 15vw)) auto auto;
+      align-content: start;
+    }
+    html[data-painel='on'] .abertura h1 {
+      grid-row: 2;
+      opacity: var(--op, 1);
+    }
+    html[data-painel='on'] .abertura .cargo {
+      grid-row: 3;
+      opacity: var(--op, 1);
+    }
+    html[data-painel='on'] .capitulo:not(#mergulho) {
+      display: block;
+      height: 210vh;
+      padding: 0;
+      border-top: 0;
+    }
+    html[data-painel='on'] .painel {
+      position: fixed;
+      z-index: 3;
+      inset: auto 0 0 0;
+      display: grid;
+      gap: 22px;
+      max-height: 72svh;
+      margin: 0;
+      padding: 22px 20px calc(24px + env(safe-area-inset-bottom));
+      overflow-y: auto;
+      background: #070912;
+      border-top: 1px solid #1a1f30;
+      border-radius: 20px 20px 0 0;
+      box-shadow: 0 -30px 60px #05060ccc;
+      transform: translate3d(0, 104%, 0);
+      will-change: transform;
+    }
+    html[data-painel='on'] .painel {
+      gap: 14px;
+    }
+    html[data-painel='on'] .painel h2 {
+      font-size: clamp(28px, 8.2vw, 38px);
+    }
+    html[data-painel='on'] .painel .texto p {
+      margin-top: 12px;
+      font-size: 14.5px;
+      line-height: 1.5;
+    }
+    html[data-painel='on'] .painel .numeros {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      column-gap: 14px;
+    }
+    html[data-painel='on'] .painel .numeros div {
+      padding: 10px 0 12px;
+    }
+    html[data-painel='on'] .painel dd {
+      font-size: 21px;
+    }
+    html[data-painel='on'] .painel dt {
+      font-size: 10px;
+    }
+    html[data-painel='on'] .contato {
+      margin-inline: calc(var(--pad) * -1);
+      padding-inline: var(--pad);
+      background: var(--bg);
+    }
   }
 </style>
 
