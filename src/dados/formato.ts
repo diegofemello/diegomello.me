@@ -1,4 +1,10 @@
 import type { IdiomaDaApi } from './api';
+import type { Numero } from '../conteudo/tipos';
+
+/** Texto do número no build: o valor vivo passa por `numeroCurto` (igual ao que o navegador mostra depois); o fixo segue como escrito. */
+export function textoDoNumero(item: Numero, idioma: IdiomaDaApi): string {
+  return typeof item.valor === 'number' ? numeroCurto(item.valor, idioma) : item.valor;
+}
 
 function agrupar(n: number, separador: string): string {
   return String(Math.floor(n)).replace(/\B(?=(\d{3})+(?!\d))/g, separador);

@@ -1,3 +1,4 @@
+import { LIMITE_DA_PERGUNTA_NA_TELA } from '../dados/api';
 import type { Conteudo } from './tipos';
 
 export const conteudo: Conteudo = {
@@ -89,12 +90,12 @@ export const conteudo: Conteudo = {
   },
   numeros: {
     bit: [
-      { chave: 'lancamentosEconomia', valor: '1 milhão', rotulo: 'lançamentos na economia' },
-      { chave: 'itensColecionados', valor: '324 mil', rotulo: 'itens já colecionados' },
+      { chave: 'lancamentosEconomia', valor: 1_038_759, rotulo: 'lançamentos na economia' },
+      { chave: 'itensColecionados', valor: 324_000, rotulo: 'itens já colecionados' },
       { valor: '+ de mil', rotulo: 'usuários ativos' },
-      { chave: 'comandos', valor: '367', rotulo: 'comandos no ar' },
-      { chave: 'grupos', valor: '49', rotulo: 'grupos com o Bit hoje' },
-      { chave: 'sugestoes', valor: '4.377', rotulo: 'sugestões da comunidade' },
+      { chave: 'comandos', valor: 367, rotulo: 'comandos no ar' },
+      { chave: 'grupos', valor: 49, rotulo: 'grupos com o Bit hoje' },
+      { chave: 'sugestoes', valor: 4377, rotulo: 'sugestões da comunidade' },
     ],
     github: [
       { valor: '13,5 mil', rotulo: 'contribuições desde 2014' },
@@ -184,9 +185,10 @@ export const conteudo: Conteudo = {
     aviso: 'Sua pergunta vai à Anthropic só para gerar a resposta; este site não guarda o texto.',
     campo: 'Pergunte sobre a minha carreira',
     enviar: 'Perguntar',
+    enviando: 'Respondendo',
     indisponivel: 'O chat está fora do ar agora. O e-mail continua funcionando.',
     limite: 'Muitas perguntas em pouco tempo. Tente de novo daqui a alguns minutos ou escreva por e-mail.',
-    invalida: 'Não consegui enviar essa pergunta. Tente reescrever, com até 300 caracteres.',
+    invalida: `Não consegui enviar essa pergunta. Tente reescrever, com até ${LIMITE_DA_PERGUNTA_NA_TELA} caracteres.`,
   },
   naoEncontrada: {
     titulo: 'Página não encontrada',

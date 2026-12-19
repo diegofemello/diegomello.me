@@ -1,5 +1,6 @@
 ---
 import type { Capitulo, Conteudo } from '../conteudo/tipos';
+import { LIMITE_DA_PERGUNTA_NA_TELA } from '../dados/api';
 
 interface Props {
   capitulo: Capitulo;
@@ -18,17 +19,17 @@ const { capitulo, contato, chat } = Astro.props;
     <li><a class="botao" href={contato.github} rel="me">GitHub</a></li>
     <li><a class="botao" href={contato.curriculo} download>{contato.curriculoRotulo}</a></li>
   </ul>
-  <form class="chat" hidden data-chat data-limite={chat.limite} data-invalida={chat.invalida}>
+  <form class="chat" hidden data-chat data-limite={chat.limite} data-invalida={chat.invalida} data-enviar={chat.enviar} data-enviando={chat.enviando}>
     <label for="chat-pergunta">{chat.campo}</label>
     <div class="conversa" aria-live="polite" data-chat-conversa></div>
     <div class="campo">
-      <input id="chat-pergunta" name="pergunta" type="text" maxlength="300" autocomplete="off" />
+      <input id="chat-pergunta" name="pergunta" type="text" maxlength={LIMITE_DA_PERGUNTA_NA_TELA} autocomplete="off" />
       <button class="botao" type="submit">{chat.enviar}</button>
     </div>
     <p class="alerta" role="alert" hidden data-chat-aviso></p>
     <p class="aviso">{chat.aviso}</p>
   </form>
-  <p class="indisponivel" hidden data-chat-indisponivel>{chat.indisponivel}</p>
+  <p class="indisponivel" role="status" tabindex="-1" hidden data-chat-indisponivel>{chat.indisponivel}</p>
 </section>
 
 <style>

@@ -1,7 +1,7 @@
 import {
   MAX_CARACTERES_DO_TURNO,
   MAX_TURNOS,
-  PRAZO_MS,
+  PRAZO_PERGUNTA_MS,
   type EntradaDaPergunta,
   type ResultadoDaPergunta,
   type TurnoDoHistorico,
@@ -29,11 +29,11 @@ function textoDaResposta(corpo: unknown): string | null {
 
 /**
  * `POST /portfolio/perguntas`. 200 vira `resposta`; 429 vira `limite`; 400 vira `invalida`; 503, erro de rede,
- * prazo de 4 s e corpo sem `resposta` viram `indisponivel`. O texto da pergunta não vai a log nenhum.
+ * prazo de 35 s (`PRAZO_PERGUNTA_MS`) e corpo sem `resposta` viram `indisponivel`. O texto da pergunta não vai a log nenhum.
  */
 export async function perguntar(base: string, entrada: EntradaDaPergunta): Promise<ResultadoDaPergunta> {
   const controle = new AbortController();
-  const relogio = setTimeout(() => controle.abort(), PRAZO_MS * 5);
+  const relogio = setTimeout(() => controle.abort(), PRAZO_PERGUNTA_MS);
   try {
     const resposta = await fetch(`${base}/portfolio/perguntas`, {
       method: 'POST',

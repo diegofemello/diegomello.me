@@ -1,3 +1,4 @@
+import { LIMITE_DA_PERGUNTA_NA_TELA } from '../dados/api';
 import type { Conteudo } from './tipos';
 
 export const conteudo: Conteudo = {
@@ -89,12 +90,12 @@ export const conteudo: Conteudo = {
   },
   numeros: {
     bit: [
-      { chave: 'lancamentosEconomia', valor: '1 million', rotulo: 'ledger entries' },
-      { chave: 'itensColecionados', valor: '324,000', rotulo: 'items already collected' },
+      { chave: 'lancamentosEconomia', valor: 1_038_759, rotulo: 'ledger entries' },
+      { chave: 'itensColecionados', valor: 324_000, rotulo: 'items already collected' },
       { valor: '1,000+', rotulo: 'active users' },
-      { chave: 'comandos', valor: '367', rotulo: 'commands live' },
-      { chave: 'grupos', valor: '49', rotulo: 'groups with Bit today' },
-      { chave: 'sugestoes', valor: '4,377', rotulo: 'community suggestions' },
+      { chave: 'comandos', valor: 367, rotulo: 'commands live' },
+      { chave: 'grupos', valor: 49, rotulo: 'groups with Bit today' },
+      { chave: 'sugestoes', valor: 4377, rotulo: 'community suggestions' },
     ],
     github: [
       { valor: '13,500', rotulo: 'contributions since 2014' },
@@ -183,9 +184,10 @@ export const conteudo: Conteudo = {
     aviso: 'Your question goes to Anthropic only to generate the answer; this site does not keep the text.',
     campo: 'Ask about my career',
     enviar: 'Ask',
+    enviando: 'Answering',
     indisponivel: 'The chat is down right now. Email still works.',
     limite: 'Too many questions in a short time. Try again in a few minutes or send an email.',
-    invalida: 'I could not send that question. Try rewording it, up to 300 characters.',
+    invalida: `I could not send that question. Try rewording it, up to ${LIMITE_DA_PERGUNTA_NA_TELA} characters.`,
   },
   naoEncontrada: {
     titulo: 'Page not found',

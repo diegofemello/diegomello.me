@@ -32,8 +32,13 @@ describe('buscarNumeros', () => {
     expect(fetchFalso.mock.calls[0]?.[0]).toBe(`${BASE}/portfolio/numeros`);
   });
 
-  it('devolve null em 500', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => resposta(500, { erro: 'x' })));
+  it('devolve null em 500 mesmo com as 6 chaves válidas', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => resposta(500, NUMEROS)));
+    expect(await buscarNumeros(BASE)).toBeNull();
+  });
+
+  it('devolve null quando atualizadoEm não é texto', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => resposta(200, { ...NUMEROS, atualizadoEm: 20261218 })));
     expect(await buscarNumeros(BASE)).toBeNull();
   });
 
@@ -109,9 +114,47 @@ describe('perguntar', () => {
     expect(await perguntar(BASE, entrada)).toEqual({ tipo: 'limite' });
   });
 
-  it('devolve indisponivel em 503', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => resposta(503, { motivo: 'indisponivel' })));
+  it('devolve indisponivel em 503 mesmo com o campo resposta no corpo', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => resposta(503, { resposta: 'x' })));
     expect(await perguntar(BASE, entrada)).toEqual({ tipo: 'indisponivel' });
+  });
+
+  it('envia o histórico preparado: sem turno do site no começo e com cada texto cortado', async () => {
+    const fetchFalso = vi.fn(async (_url: string, _init?: RequestInit) => resposta(200, { resposta: 'ok' }));
+    vi.stubGlobal('fetch', fetchFalso);
+    const historico: TurnoDoHistorico[] = [
+      { papel: 'site', texto: 'a' },
+      { papel: 'visitante', texto: 'b' },
+      { papel: 'site', texto: 'c'.repeat(2_000) },
+    ];
+    await perguntar(BASE, { ...entrada, historico });
+    const corpo = JSON.parse(String(fetchFalso.mock.calls[0]?.[1]?.body));
+    expect(corpo.historico).toEqual([
+      { papel: 'visitante', texto: 'b' },
+      { papel: 'site', texto: 'c'.repeat(1_500) },
+    ]);
+  });
+
+  it('espera além do pior caso do servidor (30 s) e aborta aos 35 s', async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        (_url: string, init?: RequestInit) =>
+          new Promise<Response>((_ok, falha) => {
+            init?.signal?.addEventListener('abort', () => falha(new DOMException('abortado', 'AbortError')));
+          }),
+      ),
+    );
+    let resolvido = false;
+    const pendente = perguntar(BASE, entrada).then((resultado) => {
+      resolvido = true;
+      return resultado;
+    });
+    await vi.advanceTimersByTimeAsync(30_001);
+    expect(resolvido).toBe(false);
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(await pendente).toEqual({ tipo: 'indisponivel' });
   });
 
   it('devolve indisponivel em erro de rede', async () => {
@@ -149,11 +192,15 @@ describe('prepararHistorico', () => {
 
   it('o corte dos 6 que cai num turno do site recua até o visitante seguinte', () => {
     const todos: TurnoDoHistorico[] = [];
-    for (let i = 0; i < 4; i++) todos.push(turno('visitante', `p${i}`), turno('site', `r${i}`));
-    todos.shift();
-    const saida = prepararHistorico(todos);
-    expect(saida[0]?.papel).toBe('visitante');
-    expect(saida.length).toBeLessThanOrEqual(6);
+    for (let i = 0; i < 3; i++) todos.push(turno('visitante', `p${i}`), turno('site', `r${i}`));
+    todos.push(turno('visitante', 'p3'));
+    expect(prepararHistorico(todos)).toEqual([
+      turno('visitante', 'p1'),
+      turno('site', 'r1'),
+      turno('visitante', 'p2'),
+      turno('site', 'r2'),
+      turno('visitante', 'p3'),
+    ]);
   });
 
   it('corta as respostas do site em 1.500 caracteres', () => {
@@ -171,6 +218,9 @@ describe('numeroCurto', () => {
   it.each([
     [1_034_567, 'pt', '1 milhão'],
     [1_999_999, 'pt', '1 milhão'],
+    [1_999_999, 'en', '1 million'],
+    [320_999, 'pt', '320 mil'],
+    [320_999, 'en', '320K'],
     [2_500_000, 'pt', '2 milhões'],
     [320_412, 'pt', '320 mil'],
     [4288, 'pt', '4.288'],

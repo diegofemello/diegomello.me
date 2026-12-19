@@ -28,12 +28,12 @@ const caso = (id: CasoId) => rotaEquivalente(`/${id}`, idioma);
   </script>
   <Abertura abertura={conteudo.abertura} curriculo={conteudo.contato.curriculo} />
   <Capitulo id="bit" capitulo={conteudo.capitulos.bit} href={caso('bit')} tom="#ffd27a" extraAbaixo>
-    <Numeros itens={conteudo.numeros.bit} />
+    <Numeros itens={conteudo.numeros.bit} idioma={idioma} />
   </Capitulo>
   <Capitulo id="harness" capitulo={conteudo.capitulos.harness} href={caso('harness')} tom="#b592ff" />
   <Capitulo id="firjan" capitulo={conteudo.capitulos.firjan} href={caso('firjan')} tom="#7ea6ff" />
   <Capitulo id="numeros" capitulo={conteudo.capitulos.numeros} tom="#5ee0c1">
-    <Numeros itens={conteudo.numeros.github} />
+    <Numeros itens={conteudo.numeros.github} idioma={idioma} />
   </Capitulo>
   <Capitulo id="trajetoria" capitulo={conteudo.capitulos.trajetoria} href={caso('trajetoria')} tom="#ffd27a">
     <ol class="marcos">
@@ -163,7 +163,7 @@ const caso = (id: CasoId) => rotaEquivalente(`/${id}`, idioma);
       padding: 10px 0 12px;
     }
     html[data-painel='on'] .painel dd {
-      font-size: 21px;
+      font-size: min(21px, calc((100vw - 72px) / 15.8));
     }
     html[data-painel='on'] .painel dt {
       font-size: 10px;
@@ -192,7 +192,7 @@ const caso = (id: CasoId) => rotaEquivalente(`/${id}`, idioma);
       padding: 6px 0 8px;
     }
     html[data-painel='on'] .painel dd {
-      font-size: 18px;
+      font-size: min(18px, calc((100vw - 72px) / 15.8));
     }
     html[data-painel='on'] .painel .ver-tudo {
       padding: 4px 0 2px;

@@ -1,17 +1,20 @@
 ---
 import type { Numero } from '../conteudo/tipos';
+import type { Idioma } from '../conteudo/ids';
+import { textoDoNumero } from '../dados/formato';
 
 interface Props {
   itens: readonly Numero[];
+  idioma: Idioma;
 }
 
-const { itens } = Astro.props;
+const { itens, idioma } = Astro.props;
 ---
 <dl class="numeros">
   {itens.map((item) => (
     <div>
       <dt>{item.rotulo}</dt>
-      <dd data-numero={item.chave}>{item.valor}</dd>
+      <dd data-numero={'chave' in item ? item.chave : undefined}>{textoDoNumero(item, idioma)}</dd>
     </div>
   ))}
 </dl>
@@ -33,12 +36,13 @@ const { itens } = Astro.props;
   }
   dd {
     margin: 0;
-    font-size: clamp(26px, 2.6vw, 40px);
+    font-size: min(26px, 6.6vw);
     font-weight: 800;
     font-stretch: 112%;
     line-height: 1;
     letter-spacing: -0.02em;
     font-variant-numeric: tabular-nums;
+    white-space: nowrap;
     color: var(--ink);
   }
   dt {
@@ -48,6 +52,9 @@ const { itens } = Astro.props;
   @media (min-width: 640px) {
     .numeros {
       grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    dd {
+      font-size: clamp(26px, 2.6vw, 40px);
     }
   }
 </style>

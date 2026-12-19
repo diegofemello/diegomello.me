@@ -14,15 +14,23 @@ export interface Capitulo {
   verTudo?: string;
 }
 
-/**
- * Número exibido. `chave` liga o valor do build ao vivo (`NumerosDoPortfolio` do db);
- * sem `chave`, o valor é fixo (ex.: usuários ativos, que nunca vem da API).
- */
-export interface Numero {
+/** Número fixo: o texto é escrito à mão (ex.: usuários ativos, que nunca vem da API). */
+export interface NumeroFixo {
   valor: string;
   rotulo: string;
-  chave?: 'lancamentosEconomia' | 'itensColecionados' | 'comandos' | 'grupos' | 'sugestoes';
 }
+
+/**
+ * Número vivo: `chave` liga ao `NumerosDoPortfolio` do db e `valor` é o número do build; o texto sai de `numeroCurto`,
+ * o mesmo que o navegador usa ao atualizar, então build e vivo não divergem.
+ */
+export interface NumeroVivo {
+  valor: number;
+  rotulo: string;
+  chave: 'lancamentosEconomia' | 'itensColecionados' | 'comandos' | 'grupos' | 'sugestoes';
+}
+
+export type Numero = NumeroFixo | NumeroVivo;
 
 export interface Marco {
   ano: string;
@@ -77,7 +85,7 @@ export interface Conteudo {
     curriculo: string;
     curriculoRotulo: string;
   };
-  chat: { aviso: string; campo: string; enviar: string; indisponivel: string; limite: string; invalida: string };
+  chat: { aviso: string; campo: string; enviar: string; enviando: string; indisponivel: string; limite: string; invalida: string };
   naoEncontrada: { titulo: string; texto: string; voltar: string };
   revisao: { dono: boolean };
 }

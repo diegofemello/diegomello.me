@@ -18,7 +18,12 @@ export function iniciarChat(raiz: ParentNode, idioma: IdiomaDaApi): void {
   const indisponivel = elemento(raiz, '[data-chat-indisponivel]', HTMLElement);
   const botao = form ? elemento(form, 'button[type="submit"]', HTMLButtonElement) : null;
   if (!form || !campo || !conversa || !aviso || !indisponivel || !botao) return;
-  const textos = { limite: form.dataset.limite ?? '', invalida: form.dataset.invalida ?? '' };
+  const textos = {
+    limite: form.dataset.limite ?? '',
+    invalida: form.dataset.invalida ?? '',
+    enviar: form.dataset.enviar ?? botao.textContent ?? '',
+    enviando: form.dataset.enviando ?? '',
+  };
 
   const historico: TurnoDoHistorico[] = [];
   let enviando = false;
@@ -33,6 +38,21 @@ export function iniciarChat(raiz: ParentNode, idioma: IdiomaDaApi): void {
   const trocarPeloEmail = (): void => {
     form.hidden = true;
     indisponivel.hidden = false;
+    indisponivel.focus();
+  };
+
+  const esperar = (): void => {
+    enviando = true;
+    botao.disabled = true;
+    botao.textContent = textos.enviando;
+    form.setAttribute('aria-busy', 'true');
+  };
+
+  const liberar = (): void => {
+    enviando = false;
+    botao.disabled = false;
+    botao.textContent = textos.enviar;
+    form.removeAttribute('aria-busy');
   };
 
   form.hidden = false;
@@ -40,29 +60,23 @@ export function iniciarChat(raiz: ParentNode, idioma: IdiomaDaApi): void {
     evento.preventDefault();
     const pergunta = campo.value.trim();
     if (enviando || pergunta.length === 0) return;
-    enviando = true;
-    botao.disabled = true;
+    esperar();
     aviso.hidden = true;
     acrescentar('visitante', pergunta);
     campo.value = '';
     void perguntar(BASE_API, { pergunta, idioma, historico }).then((resultado) => {
-      enviando = false;
+      liberar();
       if (resultado.tipo === 'resposta') {
         historico.push({ papel: 'visitante', texto: pergunta }, { papel: 'site', texto: resultado.texto });
         acrescentar('site', resultado.texto);
-        botao.disabled = false;
         campo.focus();
         return;
       }
-      if (resultado.tipo === 'limite') {
-        aviso.textContent = textos.limite;
+      if (resultado.tipo === 'limite' || resultado.tipo === 'invalida') {
+        aviso.textContent = resultado.tipo === 'limite' ? textos.limite : textos.invalida;
         aviso.hidden = false;
-        return;
-      }
-      if (resultado.tipo === 'invalida') {
-        aviso.textContent = textos.invalida;
-        aviso.hidden = false;
-        botao.disabled = false;
+        campo.value = pergunta;
+        campo.focus();
         return;
       }
       trocarPeloEmail();

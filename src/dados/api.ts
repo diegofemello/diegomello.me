@@ -9,8 +9,14 @@
 
 export const BASE_API = 'https://api.bitinho.com';
 
-/** Prazo de qualquer chamada à API; estourou, o site segue com os valores do build. */
+/** Prazo do `GET /portfolio/numeros`; estourou, o site segue com os valores do build. */
 export const PRAZO_MS = 4_000;
+
+/**
+ * Prazo do `POST /portfolio/perguntas`. O servidor espera 15 s pelo Claude e repete uma vez, então o pior caso passa
+ * de 30 s; o cliente só desiste depois disso (35 s) para não cortar uma resposta que ainda vem.
+ */
+export const PRAZO_PERGUNTA_MS = 35_000;
 
 /**
  * Chave única do chat "pergunte sobre mim". Fica `false` até o dono validar o aviso de privacidade (`chat.aviso`, PT e
@@ -48,4 +54,7 @@ export type ResultadoDaPergunta =
 
 export const MAX_TURNOS = 6;
 export const MAX_CARACTERES_DO_TURNO = 1_500;
+/** Limite que o servidor aceita; o campo da tela é mais curto (`LIMITE_DA_PERGUNTA_NA_TELA`). */
 export const MAX_CARACTERES_DA_PERGUNTA = 500;
+/** Único número do limite na interface: `maxlength` do campo e o texto de pergunta inválida. */
+export const LIMITE_DA_PERGUNTA_NA_TELA = 300;
