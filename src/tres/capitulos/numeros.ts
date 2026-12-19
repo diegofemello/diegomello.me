@@ -298,6 +298,7 @@ async function precompilar(palco: Palco, grupo: THREE.Object3D): Promise<void> {
 /**
  * Marca fixa do gráfico (mês, recorde, hoje): ponto no desktop e no celular; `aDireita` = alinhada pela direita no
  * celular. `espelho`: se a marca não couber no ponto, tenta este, alinhada pela direita (o recorde perto da borda).
+ * `dia`: índice do dia que a marca nomeia (-1 = nenhum); com a dica aberta nesse dia, a marca se apaga.
  */
 interface Marca {
   rotulo: Rotulo;
@@ -305,6 +306,7 @@ interface Marca {
   celular: Vetor;
   aDireita: boolean;
   espelho: Vetor | null;
+  dia: number;
 }
 
 /**
@@ -387,7 +389,7 @@ function criarMarcas(
     const elemento = criarRotulo(camada, rotulo, 'marco', [0, 0], COR_DOS_MESES);
     elemento.elemento.style.textTransform = 'uppercase';
     const ponto: Vetor = [(disposicao.xs[indice] ?? 0) - 0.12, frente, disposicao.z1 + 0.3];
-    marcas.push({ rotulo: elemento, desktop: ponto, celular: ponto, aDireita: false, espelho: null });
+    marcas.push({ rotulo: elemento, desktop: ponto, celular: ponto, aDireita: false, espelho: null, dia: -1 });
   }
   const pico = recorde(dias);
   const indiceDoPico = dias.indexOf(pico);
@@ -402,6 +404,7 @@ function criarMarcas(
     celular: topoDoPico,
     aDireita: false,
     espelho: [xDoPico + 0.35, yDoPico, zDoPico],
+    dia: indiceDoPico,
   });
   const hoje = criarRotulo(camada, idioma === 'en' ? 'today' : 'hoje', 'marco', [0, 0], TOM);
   hoje.elemento.style.textTransform = 'uppercase';
@@ -412,6 +415,7 @@ function criarMarcas(
     celular: [ultimo + 0.15, frente, disposicao.z1 + 1.25],
     aDireita: true,
     espelho: null,
+    dia: -1,
   });
   return marcas;
 }
@@ -776,6 +780,19 @@ export const capitulo: Capitulo = {
         janela.altura = window.innerHeight;
         if (opacidade > 0 || responde) medirTexto(palcoAtual.celular);
         else texto.length = 0;
+        let dia = -1;
+        if (responde) {
+          if (toque.pendente) {
+            toque.pendente = false;
+            diaDoToque = dentroDoTexto(toque.x, toque.y) ? -1 : diaSob(toque.x, toque.y, palcoAtual.camera);
+          }
+          if (ponteiro.mouse) {
+            dia = ponteiro.livre && !dentroDoTexto(ponteiro.x, ponteiro.y) ? diaSob(ponteiro.x, ponteiro.y, palcoAtual.camera) : -1;
+          } else dia = diaDoToque;
+        } else {
+          diaDoToque = -1;
+          toque.pendente = false;
+        }
         marcasAcesas = false;
         for (const marca of marcas) {
           const rotulo = marca.rotulo;
@@ -789,21 +806,8 @@ export const capitulo: Capitulo = {
             projetar(marca.espelho, palcoAtual.camera, tela, matrizDaParalaxe);
             x = tela.x - rotulo.largura;
           }
-          posicionar(rotulo, x, tela.y, tela.ok ? opacidade : 0, texto);
+          posicionar(rotulo, x, tela.y, tela.ok && (marca.dia < 0 || marca.dia !== dia) ? opacidade : 0, texto);
           if (rotulo.opacidade !== '0') marcasAcesas = true;
-        }
-        let dia = -1;
-        if (responde) {
-          if (toque.pendente) {
-            toque.pendente = false;
-            diaDoToque = dentroDoTexto(toque.x, toque.y) ? -1 : diaSob(toque.x, toque.y, palcoAtual.camera);
-          }
-          if (ponteiro.mouse) {
-            dia = ponteiro.livre && !dentroDoTexto(ponteiro.x, ponteiro.y) ? diaSob(ponteiro.x, ponteiro.y, palcoAtual.camera) : -1;
-          } else dia = diaDoToque;
-        } else {
-          diaDoToque = -1;
-          toque.pendente = false;
         }
         realcar(dia);
         posicionarDica(palcoAtual.camera, palcoAtual.celular);
