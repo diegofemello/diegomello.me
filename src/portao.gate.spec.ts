@@ -63,5 +63,11 @@ describe('portão de itens do site', () => {
   it('robots.txt libera os buscadores (sem Disallow: /)', () => {
     const robots = ler('public', 'robots.txt');
     expect(robots).not.toMatch(/^\s*Disallow:\s*\/\s*$/m);
+    expect(robots).toMatch(/^Sitemap:\s*https:\/\/diegomello\.me\/sitemap-index\.xml\s*$/m);
+  });
+
+  it('nenhum cabeçalho global manda os buscadores não indexar', () => {
+    const config = ler('public', 'staticwebapp.config.json');
+    expect(config).not.toMatch(/X-Robots-Tag/i);
   });
 });
