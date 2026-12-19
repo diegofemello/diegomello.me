@@ -10,6 +10,7 @@ export const REGISTRO: Partial<Record<CapituloId, () => Promise<Capitulo>>> = {
   numeros: async () => (await import('./numeros')).capitulo,
   trajetoria: async () => (await import('./trajetoria')).capitulo,
   mergulho: async () => (await import('./mergulho')).capitulo,
+  sala: async () => (await import('./sala')).capitulo,
 };
 
 /** Preparo opcional por id: baixa o que pesa (texturas) a um capítulo de distância, sem tocar no palco. */

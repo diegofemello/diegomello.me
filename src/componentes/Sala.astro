@@ -22,6 +22,7 @@ const ENQUADRE: Record<FichaId, string> = {
     <h2 id="sala-titulo">{capitulo.titulo}</h2>
     <p>{capitulo.texto}</p>
   </div>
+  <div class="vista" aria-hidden="true"></div>
   <ul class="fichas">
     {FICHAS.map((id) => {
       const ficha = sala.fichas[id];
@@ -69,6 +70,25 @@ const ENQUADRE: Record<FichaId, string> = {
     padding: clamp(72px, 12vh, 140px) var(--pad) clamp(64px, 10vh, 120px);
     background: linear-gradient(var(--bg), var(--quente) 18%, var(--quente) 82%, var(--bg));
     color: var(--quente-tinta);
+  }
+  .vista {
+    display: none;
+  }
+  :global(html[data-nivel='alto']) .sala,
+  :global(html[data-nivel='medio']) .sala {
+    background: none;
+  }
+  :global(html[data-nivel='alto']) .vista,
+  :global(html[data-nivel='medio']) .vista {
+    display: block;
+    min-height: 320svh;
+  }
+  :global(html[data-nivel='alto']) .texto,
+  :global(html[data-nivel='medio']) .texto {
+    justify-self: start;
+    padding: 18px 20px 20px;
+    border-radius: 14px;
+    background: linear-gradient(90deg, rgb(18 11 8 / 0.94), rgb(18 11 8 / 0.78));
   }
   h2 {
     max-width: 15ch;
@@ -203,7 +223,18 @@ const ENQUADRE: Record<FichaId, string> = {
     }
   }
   @media (min-width: 900px) {
+    .sala {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      column-gap: clamp(48px, 6vw, 112px);
+      align-items: start;
+    }
+    :global(html[data-nivel='alto']) .vista,
+    :global(html[data-nivel='medio']) .vista {
+      min-height: 82svh;
+    }
     .fichas {
+      grid-column: 1 / -1;
       grid-template-columns: repeat(5, minmax(0, 1fr));
       gap: 14px;
     }

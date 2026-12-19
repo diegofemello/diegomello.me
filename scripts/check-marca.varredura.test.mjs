@@ -110,6 +110,16 @@ describe('CLI varre tudo que o git publicaria', () => {
     expect(r.saida).toMatch(/: 1 arquivos varridos/);
   });
 
+  it('chunk js do dist: aceita a constante 2^32 do three e barra telefone de verdade', () => {
+    const constante = `export const f=(t)=>(t>>>0)/${2 ** 32};`;
+    const ok = rodar(criarProjeto({ 'dist/_astro/tres.js': constante }));
+    expect(ok.saida).toContain('nenhuma violação');
+    expect(ok.status).toBe(0);
+    const ruim = rodar(criarProjeto({ 'dist/_astro/tres.js': `${constante} const t="21 98765-4321";` }));
+    expect(ruim.status).toBe(1);
+    expect(ruim.saida).toContain('possível telefone');
+  });
+
   it('barra imagem com metadados em qualquer pasta e aceita a limpa', async () => {
     const base = sharp({ create: { width: 8, height: 8, channels: 3, background: '#123456' } });
     const com = await base.clone().withMetadata().jpeg().toBuffer();
