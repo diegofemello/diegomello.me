@@ -6,7 +6,7 @@ import type { Capitulo, CenaDoCapitulo, Palco, VisaoDaCamera } from '../nucleo/t
 import { criarAleatorio, SEMENTE } from '../particulas/formas';
 import { MASCARA } from '../particulas/shaders';
 
-/** Texturas hospedadas pelo site (NASA, domínio público; origem e licença em `docs/licencas.md`). */
+/** Texturas hospedadas pelo site (NASA; origem e licença em `docs/licencas.md`). */
 const TEXTURAS = {
   dia: '/texturas/terra-dia-v1.webp',
   noite: '/texturas/terra-noite-v1.webp',
@@ -76,6 +76,11 @@ export function preparar(): Promise<ImagensDaTerra> {
     });
   }
   return imagens;
+}
+
+/** Solta o cache das texturas preparadas (a queda do 3D entre o preparo e a montagem as deixaria presas). */
+export function soltarImagens(): void {
+  imagens = null;
 }
 
 const BICUBICA = `

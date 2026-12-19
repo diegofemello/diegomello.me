@@ -20,6 +20,7 @@ const temExtra = Astro.slots.has('default');
     <div class="texto">
       <h2 id={`${id}-titulo`}>{capitulo.titulo}</h2>
       <p>{capitulo.texto}</p>
+      {capitulo.credito && <p class="credito">{capitulo.credito}</p>}
     </div>
     {temExtra && <div class="extra"><slot /></div>}
     {capitulo.verTudo && href && (
@@ -52,6 +53,12 @@ const temExtra = Astro.slots.has('default');
     max-width: 38rem;
     font-size: clamp(16px, 1.15vw, 18px);
     line-height: 1.6;
+  }
+  .texto .credito {
+    margin: 14px 0 0;
+    font: 400 11px/1.4 var(--mono);
+    letter-spacing: 0.02em;
+    color: var(--ink-3);
   }
   .ver-tudo {
     justify-self: start;

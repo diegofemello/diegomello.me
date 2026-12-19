@@ -20,5 +20,12 @@ export const PREPAROS: Partial<Record<CapituloId, () => Promise<void>>> = {
   },
 };
 
+/** Solta o que o preparo reteve, quando o 3D cai antes (ou sem) a montagem do capítulo. */
+export const SOLTAMENTOS: Partial<Record<CapituloId, () => Promise<void>>> = {
+  mergulho: async () => {
+    (await import('./mergulho')).soltarImagens();
+  },
+};
+
 /** Camada global opcional, montada uma vez antes dos capítulos: a nebulosa de partículas. */
 export const CAMADA: (() => Promise<DefinicaoDaCamada>) | null = async () => (await import('../particulas/nebulosa')).camada;

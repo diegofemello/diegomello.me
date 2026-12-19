@@ -12,6 +12,7 @@ export interface Capitulo {
   titulo: string;
   texto: string;
   verTudo?: string;
+  credito?: string;
 }
 
 /** Número fixo: o texto é escrito à mão (ex.: usuários ativos, que nunca vem da API). */

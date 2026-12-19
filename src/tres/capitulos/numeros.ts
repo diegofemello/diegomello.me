@@ -4,6 +4,7 @@ import { carregarContribuicoes, type DiaDeContribuicao, partesDoDia, recorde, ro
 import urlDaCopia from '../../dados/snapshot/contribuicoes.json?url&no-inline';
 import { suavizar } from '../nucleo/montagem';
 import { estadoDosPaineis } from '../nucleo/paineis';
+import { precompilar } from '../nucleo/precompilar';
 import { suavizarDegrau } from '../nucleo/rolagem';
 import type { Capitulo, CenaDoCapitulo, Palco, VisaoDaCamera } from '../nucleo/tipos';
 import { criarAleatorio, SEMENTE, type Vetor } from '../particulas/formas';
@@ -273,26 +274,6 @@ function gerarFormaDasColunas(
     cores[k * 3 + 2] = (bl + (0.7 - bl) * b) * brilho;
   }
   return { posicoes, cores };
-}
-
-function compilarNoAlvo(palco: Palco, objeto: THREE.Object3D, alvo: THREE.WebGLRenderTarget | null): Promise<unknown> {
-  const anterior = palco.renderer.getRenderTarget();
-  palco.renderer.setRenderTarget(alvo);
-  try {
-    return palco.renderer.compileAsync(objeto, palco.camera, palco.cena);
-  } finally {
-    palco.renderer.setRenderTarget(anterior);
-  }
-}
-
-/** Compila os shaders na montagem, sem travar, na variante em que vão desenhar (alvo do composer no `alto`). */
-async function precompilar(palco: Palco, grupo: THREE.Object3D): Promise<void> {
-  const alvo = palco.nivel === 'alto' ? new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType }) : null;
-  try {
-    await compilarNoAlvo(palco, grupo, alvo);
-  } finally {
-    alvo?.dispose();
-  }
 }
 
 /**

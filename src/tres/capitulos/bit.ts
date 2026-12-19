@@ -9,6 +9,7 @@ import {
   LIG,
 } from '../../dados/arquitetura-bit';
 import { suavizar } from '../nucleo/montagem';
+import { precompilar } from '../nucleo/precompilar';
 import { suavizarDegrau } from '../nucleo/rolagem';
 import type { Capitulo, CenaDoCapitulo, Palco, VisaoDaCamera } from '../nucleo/tipos';
 import { corLinear, criarAleatorio, DURACAO_DA_CHEGADA, gerarBit, SEMENTE, type Vetor } from '../particulas/formas';
@@ -355,29 +356,6 @@ function criarPlaca(camada: HTMLElement, i: number, ingles: boolean): Placa | nu
     livreDesde: -1,
     folgaAnterior: -1,
   };
-}
-
-function compilarNoAlvo(palco: Palco, objeto: THREE.Object3D, alvo: THREE.WebGLRenderTarget | null): Promise<unknown> {
-  const anterior = palco.renderer.getRenderTarget();
-  palco.renderer.setRenderTarget(alvo);
-  try {
-    return palco.renderer.compileAsync(objeto, palco.camera, palco.cena);
-  } finally {
-    palco.renderer.setRenderTarget(anterior);
-  }
-}
-
-/**
- * Compila os shaders do capítulo na montagem, sem travar (`compileAsync`), na variante em que vão desenhar: no
- * `alto`, a de um alvo fora da tela (o do composer); no `medio`, a da tela.
- */
-async function precompilar(palco: Palco, grupo: THREE.Object3D): Promise<void> {
-  const alvo = palco.nivel === 'alto' ? new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType }) : null;
-  try {
-    await compilarNoAlvo(palco, grupo, alvo);
-  } finally {
-    alvo?.dispose();
-  }
 }
 
 /** Opacidade (texto CSS) das placas no aquecimento: pinta, mas não se vê sobre o fundo. */

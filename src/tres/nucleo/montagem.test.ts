@@ -208,8 +208,13 @@ describe('devePreparar: baixa o pesado a um capítulo de distância', () => {
     expect(devePreparar(6, pesosDasSecoes(4, TOTAL), montagem(4))).toBe(false);
   });
 
-  it('saindo para o capítulo anterior (posição 4,3) e lendo ele (5), já prepara', () => {
-    expect(devePreparar(6, pesosDasSecoes(4.3, TOTAL), montagem(4.3))).toBe(true);
+  it('saindo dos números para o capítulo anterior (4,3 e 4,6), ainda não prepara: os números não pagam o mergulho', () => {
+    expect(devePreparar(6, pesosDasSecoes(4.3, TOTAL), montagem(4.3))).toBe(false);
+    expect(devePreparar(6, pesosDasSecoes(4.6, TOTAL), montagem(4.6))).toBe(false);
+  });
+
+  it('chegando ao capítulo anterior (4,99) e lendo ele (5), prepara', () => {
+    expect(devePreparar(6, pesosDasSecoes(4.99, TOTAL), montagem(4.99))).toBe(true);
     expect(devePreparar(6, pesosDasSecoes(5, TOTAL), montagem(5))).toBe(true);
   });
 

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { CAPITULOS_3D, type CapituloId } from '../../conteudo/ids';
-import { CAMADA, PREPAROS, REGISTRO } from '../capitulos/registro';
+import { CAMADA, PREPAROS, REGISTRO, SOLTAMENTOS } from '../capitulos/registro';
 import {
   acumularPermanencia,
   desistiu,
@@ -32,6 +32,7 @@ import {
 import { criarPalco } from './palco';
 import { estadoDosPaineis } from './paineis';
 import { ajustarPorQuadros } from './qualidade';
+import { recolherParaEstatico } from './recolher';
 import { estagioDaRolagem, type GeometriaDaPagina, pesosDasSecoes, suavizarDegrau } from './rolagem';
 import type { CamadaGlobal, CenaDoCapitulo, ContextoDoQuadro, Nivel, VisaoDaCamera } from './tipos';
 
@@ -156,7 +157,8 @@ export async function iniciar(nivelInicial: Nivel): Promise<void> {
     camada?.descartar();
     camada = null;
     palco.encerrar();
-    raiz.dataset.nivel = 'estatico';
+    for (const id of preparados) SOLTAMENTOS[id]?.().catch(() => undefined);
+    recolherParaEstatico(raiz);
   };
 
   const rebaixar = (proximo: Nivel) => {

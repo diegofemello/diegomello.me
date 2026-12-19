@@ -76,33 +76,37 @@ const caso = (id: CasoId) => rotaEquivalente(`/${id}`, idioma);
     height: 100%;
     pointer-events: none;
   }
-  html[data-tres='on'] #mergulho {
-    height: 340vh;
-    align-content: start;
+  @media screen {
+    html[data-tres='on']:not([data-nivel='estatico']) #mergulho {
+      height: 340vh;
+      align-content: start;
+    }
   }
-  @media (min-width: 761px) {
-    html[data-tres='on'] #numeros {
+  @media screen and (min-width: 761px) {
+    html[data-tres='on']:not([data-nivel='estatico']) #numeros {
       display: block;
       min-height: max(760px, 160vh);
     }
-    html[data-tres='on'] #numeros > .conteudo {
+    html[data-tres='on']:not([data-nivel='estatico']) #numeros > .conteudo {
       position: sticky;
       top: clamp(72px, 12vh, 140px);
       display: grid;
       gap: 32px;
     }
   }
-  @media (min-width: 1000px) {
-    html[data-tres='on'] #numeros > .conteudo {
+  @media screen and (min-width: 1000px) {
+    html[data-tres='on']:not([data-nivel='estatico']) #numeros > .conteudo {
       grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
       column-gap: clamp(48px, 6vw, 112px);
       align-items: start;
     }
   }
-  @media (max-width: 760px) {
-    html[data-tres='on'] #mergulho {
+  @media screen and (max-width: 760px) {
+    html[data-tres='on']:not([data-nivel='estatico']) #mergulho {
       height: 320vh;
     }
+  }
+  @media (max-width: 760px) {
     html[data-painel='on'] body > header {
       position: fixed;
       inset: 0 0 auto 0;

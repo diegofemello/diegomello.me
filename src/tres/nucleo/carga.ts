@@ -1,4 +1,5 @@
 import { escolherNivel } from './qualidade';
+import { recolherParaEstatico } from './recolher';
 import type { SinaisDoAparelho } from './tipos';
 
 function temWebgl(): boolean {
@@ -38,12 +39,16 @@ function lerSinais(): SinaisDoAparelho {
 
 function carregar(): void {
   const nivel = escolherNivel(lerSinais());
-  document.documentElement.dataset.nivel = nivel;
-  if (nivel === 'estatico') return;
+  const raiz = document.documentElement;
+  if (nivel === 'estatico') {
+    recolherParaEstatico(raiz);
+    return;
+  }
+  raiz.dataset.nivel = nivel;
   import('./iniciar')
     .then((modulo) => modulo.iniciar(nivel))
     .catch(() => {
-      document.documentElement.dataset.nivel = 'estatico';
+      recolherParaEstatico(raiz);
     });
 }
 

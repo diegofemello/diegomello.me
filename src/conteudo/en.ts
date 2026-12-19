@@ -76,6 +76,7 @@ export const conteudo: Conteudo = {
       rotulo: 'The way back',
       titulo: 'Back home.',
       texto: 'Leaving the constellation, the path ends in Rio de Janeiro, where I live.',
+      credito: 'Earth imagery: NASA',
     },
     sala: {
       rotulo: 'At home',
