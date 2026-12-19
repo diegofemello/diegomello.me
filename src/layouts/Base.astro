@@ -1,6 +1,8 @@
 ---
+import { conteudo as en } from '../conteudo/en';
 import type { Idioma } from '../conteudo/ids';
-import { TEXTOS } from '../conteudo/provisorio';
+import { conteudo as pt } from '../conteudo/pt';
+import type { Conteudo } from '../conteudo/tipos';
 import { rotaEquivalente } from '../i18n/rotas';
 
 interface Props {
@@ -11,7 +13,8 @@ interface Props {
 }
 
 const { idioma, titulo, descricao, semAlternativas = false } = Astro.props;
-const textos = TEXTOS[idioma];
+const CONTEUDOS: Record<Idioma, Conteudo> = { pt, en };
+const textos = CONTEUDOS[idioma];
 const caminho = Astro.url.pathname;
 const site = Astro.site ?? new URL('https://diegomello.me');
 const canonical = new URL(caminho, site).href;
@@ -20,8 +23,8 @@ const urlEn = new URL(rotaEquivalente(caminho, 'en'), site).href;
 const outro: Idioma = idioma === 'pt' ? 'en' : 'pt';
 const linkTroca = rotaEquivalente(caminho, outro);
 const imagem = new URL('/og.png', site).href;
-const resumo = descricao ?? textos.descricao;
-const tituloCompleto = `${titulo} · ${textos.nome}`;
+const resumo = descricao ?? textos.meta.descricao;
+const tituloCompleto = `${titulo} · ${textos.abertura.nome}`;
 const pessoa = {
   '@context': 'https://schema.org',
   '@type': 'Person',
@@ -56,8 +59,8 @@ const inicio = idioma === 'pt' ? '/' : '/en/';
   </head>
   <body>
     <header>
-      <a class="marca" href={inicio}>{textos.nome}</a>
-      {!semAlternativas && <a class="troca" href={linkTroca} hreflang={outro === 'pt' ? 'pt-BR' : 'en'} lang={outro === 'pt' ? 'pt-BR' : 'en'}>{textos.idiomaAlvo}</a>}
+      <a class="marca" href={inicio}>{textos.abertura.nome}</a>
+      <a class="troca" href={linkTroca} hreflang={outro === 'pt' ? 'pt-BR' : 'en'} lang={outro === 'pt' ? 'pt-BR' : 'en'}>{CONTEUDOS[outro].meta.idioma}</a>
     </header>
     <main>
       <slot />

@@ -1,23 +1,31 @@
 ---
-import { NAO_ENCONTRADA_EN } from '../conteudo/provisorio';
-import { conteudo } from '../conteudo/pt';
+import { conteudo as en } from '../conteudo/en';
+import type { Idioma } from '../conteudo/ids';
+import { conteudo as pt } from '../conteudo/pt';
 import Base from './Base.astro';
 
-const pt = conteudo.naoEncontrada;
-const en = NAO_ENCONTRADA_EN;
+interface Props {
+  idioma: Idioma;
+}
+
+const { idioma } = Astro.props;
+const PT = { lang: 'pt-BR', textos: pt.naoEncontrada, inicio: '/' };
+const EN = { lang: 'en', textos: en.naoEncontrada, inicio: '/en/' };
+const primeira = idioma === 'pt' ? PT : EN;
+const segunda = idioma === 'pt' ? EN : PT;
 ---
-<Base idioma="pt" titulo={`${pt.titulo} · ${en.titulo}`} semAlternativas>
+<Base idioma={idioma} titulo={`${primeira.textos.titulo} · ${segunda.textos.titulo}`} semAlternativas>
   <div class="nao-encontrada">
     <p class="codigo" aria-hidden="true">404</p>
-    <section lang="pt-BR" aria-labelledby="nao-encontrada-pt">
-      <h1 id="nao-encontrada-pt">{pt.titulo}</h1>
-      <p>{pt.texto}</p>
-      <a class="botao primario" href="/">{pt.voltar}</a>
+    <section lang={primeira.lang} aria-labelledby="nao-encontrada-1">
+      <h1 id="nao-encontrada-1">{primeira.textos.titulo}</h1>
+      <p>{primeira.textos.texto}</p>
+      <a class="botao primario" href={primeira.inicio}>{primeira.textos.voltar}</a>
     </section>
-    <section lang="en" aria-labelledby="nao-encontrada-en">
-      <h2 id="nao-encontrada-en">{en.titulo}</h2>
-      <p>{en.texto}</p>
-      <a class="botao" href="/en/" hreflang="en">{en.voltar}</a>
+    <section lang={segunda.lang} aria-labelledby="nao-encontrada-2">
+      <h2 id="nao-encontrada-2">{segunda.textos.titulo}</h2>
+      <p>{segunda.textos.texto}</p>
+      <a class="botao" href={segunda.inicio} hreflang={segunda.lang}>{segunda.textos.voltar}</a>
     </section>
   </div>
 </Base>

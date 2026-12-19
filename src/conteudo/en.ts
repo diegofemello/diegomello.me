@@ -1,0 +1,193 @@
+import type { Conteudo } from './tipos';
+
+export const conteudo: Conteudo = {
+  meta: {
+    titulo: 'Tech Lead',
+    descricao:
+      'Diego Mello, Tech Lead and full-stack developer in Rio de Janeiro. He built and runs Bit on his own: a community with games, a virtual economy and 1,000+ active users.',
+    idioma: 'English',
+  },
+  abertura: {
+    nome: 'Diego Mello',
+    cargo: 'Tech Lead and full-stack developer',
+    local: 'Rio de Janeiro, Brazil',
+    resumo:
+      'Tech Lead in the advanced development unit at Firjan since 2021. Outside of it, I built and run Bit on my own: a community with games and a virtual economy on WhatsApp, Discord and the web.',
+    provas: [
+      {
+        destaque: 'Tech Lead at Firjan',
+        texto: 'since 2021: architecture, code review and a design system with 137 components',
+      },
+      {
+        destaque: 'Bit, built and run solo',
+        texto: '1,000+ active users and 1 million ledger entries',
+      },
+      {
+        destaque: 'In tech since 2015',
+        texto: 'MBA in Data Science from USP/Esalq and a postgraduate degree in Cloud Computing',
+      },
+    ],
+    curriculo: 'Download résumé (PDF, in Portuguese)',
+    contato: 'Get in touch',
+  },
+  capitulos: {
+    abertura: {
+      rotulo: 'Home',
+      titulo: 'Diego Mello',
+      texto: 'Tech Lead and full-stack developer in Rio de Janeiro.',
+    },
+    bit: {
+      rotulo: 'Bit',
+      titulo: 'A real product, live, built solo.',
+      texto:
+        'Bit started in 2022 as a bot in WhatsApp groups, got a website in 2024 and now runs on Discord too. Members collect cards and items, complete missions, join raids, bid in auctions and play dozens of minigames, with the same currency and the same inventory in the group and on the site. Each message goes from the gateway straight to the NestJS API, which decides; the reply travels back to the group through RabbitMQ queues and, when it is an image, the media service draws it.',
+      verTudo: 'Full case study',
+    },
+    harness: {
+      rotulo: 'Harness',
+      titulo: 'Recurring mistakes become machine-enforced guards.',
+      texto:
+        'Bit started out written by hand. Once the project grew large, I built an agent workflow on top of Claude Code so I could keep evolving it alone without losing quality: rules in a single source, hooks that block what must not get through, skills for each domain and subagents that implement, review and check the screen. Nothing counts as done without the test output or proof in the browser. The setup became harness-claude, a public template under the MIT license.',
+      verTudo: 'Inside the harness',
+    },
+    firjan: {
+      rotulo: 'Firjan',
+      titulo: 'Technical leadership, from design to deploy.',
+      texto:
+        'Tech Lead in the advanced development unit since 2021: architecture, quality and security guidelines, code review, and microservices in Node and .NET 8 with Angular front ends. I created the Firjan design system, with 137 components, from Figma tokens to Storybook. The pipeline runs on Azure DevOps, with Terraform and Kubernetes on AKS. The Firjan AI platform, with Claude and MCP, was a joint effort.',
+      verTudo: 'The work at Firjan',
+    },
+    numeros: {
+      rotulo: 'Numbers',
+      titulo: 'A year, day by day.',
+      texto:
+        'Everything that went into GitHub since 2014, private repositories included, and the last year counted day by day.',
+    },
+    trajetoria: {
+      rotulo: 'Career',
+      titulo: 'From infrastructure support to Tech Lead.',
+      texto:
+        'I started in 2015 in infrastructure support, working with airport systems. I earned a degree in Systems Analysis and Development, moved into software development, and have been at Firjan since July 2021 as Tech Lead and full-stack developer.',
+      verTudo: 'The full career path',
+    },
+    mergulho: {
+      rotulo: 'The way back',
+      titulo: 'Back home.',
+      texto: 'Leaving the constellation, the path ends in Rio de Janeiro, where I live.',
+    },
+    sala: {
+      rotulo: 'At home',
+      titulo: 'On the other side of the screen.',
+      texto: 'Rio de Janeiro, at night. I share the house with Luelen and three cats; pick someone to meet.',
+    },
+    contato: {
+      rotulo: 'Contact',
+      titulo: 'Let’s talk.',
+      texto: 'I answer by email and on LinkedIn. The full résumé is a PDF, in Portuguese.',
+    },
+  },
+  numeros: {
+    bit: [
+      { chave: 'lancamentosEconomia', valor: '1 million', rotulo: 'ledger entries' },
+      { chave: 'itensColecionados', valor: '324,000', rotulo: 'items already collected' },
+      { valor: '1,000+', rotulo: 'active users' },
+      { chave: 'comandos', valor: '367', rotulo: 'commands live' },
+      { chave: 'grupos', valor: '49', rotulo: 'groups with Bit today' },
+      { chave: 'sugestoes', valor: '4,377', rotulo: 'community suggestions' },
+    ],
+    github: [
+      { valor: '13,500', rotulo: 'contributions since 2014' },
+      { valor: '5,400', rotulo: 'in the last 12 months' },
+      { valor: '340', rotulo: 'days with contributions in the last year' },
+      { valor: '72', rotulo: 'repositories, private ones included' },
+      { valor: '96', rotulo: 'days in a row, the longest streak' },
+    ],
+  },
+  trajetoria: {
+    marcos: [
+      { ano: '2015', texto: 'Support and infrastructure at Randstad, with airport systems' },
+      { ano: '2018', texto: 'Degree in Systems Analysis and Development, Estácio' },
+      { ano: '2021', texto: 'Postgraduate degree in Cloud Computing; analyst at Eco Sistemas and Tech Lead at Firjan' },
+      { ano: '2022', texto: 'Bit is born, in WhatsApp groups' },
+      { ano: '2023', texto: 'MBA in Data Science and Analytics, USP/Esalq' },
+      { ano: '2024', texto: 'The Bit website, with the same economy as the bot' },
+      { ano: '2025', texto: 'Community suggestions assessed and prioritized with AI' },
+      { ano: '2026', texto: 'Bit arrives on Discord and harness-claude goes public' },
+    ],
+    certificacoesRotulo: 'Certifications',
+    certificacoes: [
+      'Microsoft Azure Fundamentals (AZ-900)',
+      'ITIL 4 Foundation',
+      'Scrum Foundation Professional',
+      'Claude 101 (Anthropic)',
+      'Web Designer Developer',
+    ],
+  },
+  sala: {
+    abrir: 'view larger photo',
+    fechar: 'Close',
+    fichas: {
+      diego: {
+        nome: 'Diego',
+        papel: 'me',
+        frase: 'Tech Lead at Firjan by day, Bit by night, almost always with Olaf asleep on the desk.',
+        foto: '/fotos/diego.webp',
+        alt: 'Diego smiling, leaning against a white wall with the pixel dinosaur from the browser’s offline game.',
+        revisadaPeloDono: false,
+      },
+      luelen: {
+        nome: 'Luelen',
+        papel: 'my fiancée',
+        frase: 'Shares the house, the couch and the three cats with me.',
+        foto: '/fotos/luelen.webp',
+        alt: 'Luelen smiling on a beach at night, with the sea behind her.',
+        revisadaPeloDono: false,
+      },
+      olaf: {
+        nome: 'Olaf',
+        papel: 'the light Siamese · 9 years old',
+        frase:
+          'My companion and the oldest in the house. Very affectionate, always competing with the keyboard for my attention.',
+        foto: '/fotos/olaf.webp',
+        alt: 'Olaf, a light-coated Siamese cat with a dark face, lying on a striped blanket.',
+        revisadaPeloDono: false,
+      },
+      sol: {
+        nome: 'Sol',
+        papel: 'the dark Siamese · 2 years old',
+        frase: 'My little princess, though she is closer to Xena, the warrior princess: strong-willed, and nobody holds her back.',
+        foto: '/fotos/sol.webp',
+        alt: 'Sol, a dark-coated Siamese cat with blue eyes, lying on a blanket and looking at the camera.',
+        revisadaPeloDono: false,
+      },
+      sunny: {
+        nome: 'Sunny',
+        papel: 'the orange one · 2 years old',
+        frase:
+          'Playful and very sociable. Loves having people around to play and cuddle, and never loses sight of the ball.',
+        foto: '/fotos/sunny.webp',
+        alt: 'Sunny, an orange and white cat, lying on a blanket and looking at the camera.',
+        revisadaPeloDono: false,
+      },
+    },
+  },
+  contato: {
+    email: 'diegofemello@hotmail.com',
+    linkedin: 'https://www.linkedin.com/in/diegofemello/',
+    github: 'https://github.com/diegofemello',
+    curriculo: '/curriculo-diego-mello.pdf',
+    curriculoRotulo: 'Résumé (PDF, in Portuguese)',
+  },
+  chat: {
+    aviso: 'Your question goes to Anthropic only to generate the answer; this site does not keep the text.',
+    campo: 'Ask about my career',
+    enviar: 'Ask',
+    indisponivel: 'The chat is down right now. Email still works.',
+  },
+  naoEncontrada: {
+    titulo: 'Page not found',
+    texto: 'This address does not exist or has moved.',
+    voltar: 'Go to the English home page',
+  },
+  revisao: { dono: false },
+};

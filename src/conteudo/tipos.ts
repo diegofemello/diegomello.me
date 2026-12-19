@@ -39,9 +39,12 @@ export interface Ficha {
   revisadaPeloDono: boolean;
 }
 
-/** Todo o texto da home e da página 404 num idioma. `pt.ts` e `en.ts` exportam `conteudo: Conteudo`. */
+/**
+ * Todo o texto da home e da página 404 num idioma. `pt.ts` e `en.ts` exportam `conteudo: Conteudo`.
+ * `meta.idioma` é o nome do idioma escrito nele mesmo; rotula o link de troca na página do outro idioma.
+ */
 export interface Conteudo {
-  meta: { titulo: string; descricao: string };
+  meta: { titulo: string; descricao: string; idioma: string };
   abertura: {
     nome: string;
     cargo: string;
