@@ -77,6 +77,7 @@ export const conteudo: Conteudo = {
       titulo: 'De volta para casa.',
       texto: 'Saindo da constelação, o caminho termina no Rio de Janeiro, onde eu moro.',
       credito: 'Imagens da Terra: NASA',
+      leitura: { local: 'Rio de Janeiro', coordenadas: '−22,91° / −43,17°', altitude: 'altitude', unidade: 'km' },
     },
     sala: {
       rotulo: 'Casa',

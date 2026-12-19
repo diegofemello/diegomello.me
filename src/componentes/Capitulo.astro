@@ -32,6 +32,12 @@ const temExtra = Astro.slots.has('default');
       </a>
     )}
   </div>
+  {capitulo.leitura && (
+    <p class="leitura" aria-hidden="true">
+      <span>{capitulo.leitura.local} · {capitulo.leitura.coordenadas}</span>
+      <span class="altitude">{capitulo.leitura.altitude} <b data-km>0</b> {capitulo.leitura.unidade}</span>
+    </p>
+  )}
 </section>
 
 <style>
@@ -59,6 +65,46 @@ const temExtra = Astro.slots.has('default');
     font: 400 11px/1.4 var(--mono);
     letter-spacing: 0.02em;
     color: var(--ink-3);
+  }
+  .leitura {
+    position: fixed;
+    left: 50%;
+    bottom: clamp(30px, 7vh, 70px);
+    z-index: 2;
+    display: none;
+    margin: 0;
+    transform: translateX(-50%);
+    opacity: 0;
+    pointer-events: none;
+    font: 400 12px/1.8 var(--mono);
+    letter-spacing: 0.06em;
+    text-align: center;
+    white-space: nowrap;
+    color: var(--ink);
+    text-shadow: 0 0 10px #000;
+  }
+  .leitura .altitude {
+    display: block;
+    color: var(--ink-2);
+  }
+  .leitura b {
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+  }
+  :global(html[data-nivel='alto']) .leitura,
+  :global(html[data-nivel='medio']) .leitura {
+    display: block;
+  }
+  @media print {
+    .leitura {
+      display: none !important;
+    }
+  }
+  @media (max-width: 760px) {
+    .leitura {
+      bottom: 28px;
+      font-size: 10.5px;
+    }
   }
   .ver-tudo {
     justify-self: start;

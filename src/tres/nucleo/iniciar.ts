@@ -32,6 +32,7 @@ import {
 import { criarPalco } from './palco';
 import { estadoDosPaineis } from './paineis';
 import { ajustarPorQuadros } from './qualidade';
+import { forcaDoClarao } from './clarao';
 import { recolherParaEstatico } from './recolher';
 import { estagioDaRolagem, type GeometriaDaPagina, pesosDasSecoes, suavizarDegrau } from './rolagem';
 import type { CamadaGlobal, CenaDoCapitulo, ContextoDoQuadro, Nivel, VisaoDaCamera } from './tipos';
@@ -99,6 +100,13 @@ export async function iniciar(nivelInicial: Nivel): Promise<void> {
   let topoDoPainel = window.innerHeight;
   let painelLigadoAntes = false;
 
+  const indiceDoMergulho = ids.indexOf('mergulho');
+  const clarao = document.createElement('div');
+  clarao.className = 'clarao-3d';
+  clarao.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(clarao);
+  let forcaDoClaraoAtual = 0;
+
   const medir = () => {
     geometria = {
       topos: secoes.map(({ elemento }) => elemento.getBoundingClientRect().top + window.scrollY),
@@ -157,6 +165,7 @@ export async function iniciar(nivelInicial: Nivel): Promise<void> {
     camada?.descartar();
     camada = null;
     palco.encerrar();
+    clarao.remove();
     for (const id of preparados) SOLTAMENTOS[id]?.().catch(() => undefined);
     recolherParaEstatico(raiz);
   };
@@ -251,6 +260,12 @@ export async function iniciar(nivelInicial: Nivel): Promise<void> {
         pesoDominante = peso;
         dominante = cena;
       }
+    }
+
+    const forcaDoClaraoNova = forcaDoClarao(posicao, indiceDoMergulho);
+    if (Math.abs(forcaDoClaraoNova - forcaDoClaraoAtual) > 0.004 || (forcaDoClaraoNova === 0) !== (forcaDoClaraoAtual === 0)) {
+      forcaDoClaraoAtual = forcaDoClaraoNova;
+      clarao.style.opacity = forcaDoClaraoNova.toFixed(3);
     }
 
     mediaDasVisoes(parcelas, visao, visao);

@@ -76,6 +76,19 @@ const caso = (id: CasoId) => rotaEquivalente(`/${id}`, idioma);
     height: 100%;
     pointer-events: none;
   }
+  .clarao-3d {
+    position: fixed;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    opacity: 0;
+    background: radial-gradient(circle at 50% 55%, #fffaf2 0%, #ffe2b8 35%, #ffb072 70%, #7a3a1c 100%);
+  }
+  @media (prefers-reduced-motion: reduce), print {
+    .clarao-3d {
+      display: none;
+    }
+  }
   @media screen {
     html[data-tres='on']:not([data-nivel='estatico']) #mergulho {
       height: 340vh;

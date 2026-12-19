@@ -54,27 +54,25 @@ function caixaDoTexto(bloco: Element): Caixa | null {
 
 /**
  * Mede o texto corrido da seção lida e das vizinhas, mais os links do cabeçalho, e grava as caixas no `veu`
- * (só quando a rolagem ou a janela mudam). Títulos ficam de fora. No celular o painel já é opaco: nenhuma caixa.
+ * (só quando a rolagem ou a janela mudam). Títulos ficam de fora. No celular o painel e o cabeçalho já são opacos: só
+ * entram os blocos fora de `.painel` (as seções que leem direto sobre o 3D, como o mergulho).
  */
 export function atualizarMascara(veu: VeuDeLeitura, quadro: ContextoDoQuadro, celular: boolean): void {
   const largura = window.innerWidth;
   const altura = window.innerHeight;
   veu.uAspecto.value = largura / altura;
-  if (celular) {
-    veu.uTotalDeMascaras.value = 0;
-    caixas.length = 0;
-    chaveAnterior = '';
-    return;
-  }
-  const chave = `${window.scrollY}|${largura}|${altura}|${quadro.indice}`;
+  const chave = `${window.scrollY}|${largura}|${altura}|${quadro.indice}|${celular}`;
   if (chave === chaveAnterior) return;
   chaveAnterior = chave;
   caixas.length = 0;
-  const blocos: Element[] = [...document.querySelectorAll(CABECALHO)];
+  const blocos: Element[] = celular ? [] : [...document.querySelectorAll(CABECALHO)];
   for (let i = quadro.indice - 1; i <= quadro.indice + 1; i++) {
     const id = quadro.ids[i];
     const secao = id ? document.getElementById(id) : null;
-    if (secao) blocos.push(...secao.querySelectorAll(BLOCOS));
+    if (!secao) continue;
+    for (const bloco of secao.querySelectorAll(BLOCOS)) {
+      if (!celular || !bloco.closest('.painel')) blocos.push(bloco);
+    }
   }
   let total = 0;
   for (const bloco of blocos) {

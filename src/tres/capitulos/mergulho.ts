@@ -21,6 +21,7 @@ interface ImagensDaTerra {
 
 const CENTRO = new THREE.Vector3(0, 0, -260);
 const RAIO = 40;
+const RAIO_DA_TERRA_KM = 6371;
 const RIO: readonly [number, number] = [-22.9068, -43.1729];
 const SOL = new THREE.Vector3(-0.85, 0.25, -0.1).normalize();
 /** Quanto a Terra e a dobra apagam sob o texto (véu do palco), no próprio material, como no bit. */
@@ -366,6 +367,12 @@ export const capitulo: Capitulo = {
     }
 
     const visao: VisaoDaCamera = { posicao: new THREE.Vector3(0, 1.6, 13.2), alvo: new THREE.Vector3() };
+    const leitura = document.querySelector('#mergulho .leitura');
+    const leituraKm = leitura?.querySelector('[data-km]') ?? null;
+    const formatoDoKm = new Intl.NumberFormat(document.documentElement.lang || 'pt-BR');
+    const naAltitude = new THREE.Vector3();
+    let kmEscrito = -1;
+    let opacidadeDaLeitura = 0;
     let fracaoDoQuadro = 0;
     let pesoAtual = 0;
     let descida = 0;
@@ -388,13 +395,35 @@ export const capitulo: Capitulo = {
         descida = peso > 0 && pesoAtual > 0 ? suavizar(descida, alvo, dt) : alvo;
         pesoAtual = peso;
         grupo.visible = peso > 0.001;
-        if (!grupo.visible) return;
+        if (!grupo.visible) {
+          if (opacidadeDaLeitura !== 0 && leitura instanceof HTMLElement) {
+            opacidadeDaLeitura = 0;
+            leitura.style.opacity = '0';
+          }
+          return;
+        }
         u.peso.value = suavizarDegrau(0, 0.35, peso);
         u.opacidade.value = suavizarDegrau(0.1, 0.2, descida) * (1 - suavizarDegrau(0.36, 0.5, descida)) * 0.85 * peso;
         dobra.visible = u.opacidade.value > 0.001;
         nuvens.rotation.y = tempo * 0.004;
+        if (leitura instanceof HTMLElement && leituraKm) {
+          const opacidade = suavizarDegrau(0.42, 0.5, descida) * (1 - suavizarDegrau(0.84, 0.9, descida)) * suavizarDegrau(0.6, 1, peso);
+          if (Math.abs(opacidade - opacidadeDaLeitura) > 0.01 || (opacidade === 0) !== (opacidadeDaLeitura === 0)) {
+            opacidadeDaLeitura = opacidade;
+            leitura.style.opacity = opacidade.toFixed(2);
+          }
+          if (opacidade > 0) {
+            curvaDaPosicao.getPoint(parametroDaDescida(descida), naAltitude);
+            const km = Math.round((naAltitude.distanceTo(rio) * RAIO_DA_TERRA_KM) / RAIO);
+            if (km !== kmEscrito) {
+              kmEscrito = km;
+              leituraKm.textContent = formatoDoKm.format(km);
+            }
+          }
+        }
       },
       descartar() {
+        if (leitura instanceof HTMLElement) leitura.style.opacity = '';
         palco.cena.remove(grupo);
         liberar();
         imagens = null;

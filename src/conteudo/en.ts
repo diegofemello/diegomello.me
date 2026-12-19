@@ -77,6 +77,7 @@ export const conteudo: Conteudo = {
       titulo: 'Back home.',
       texto: 'Leaving the constellation, the path ends in Rio de Janeiro, where I live.',
       credito: 'Earth imagery: NASA',
+      leitura: { local: 'Rio de Janeiro', coordenadas: '−22.91° / −43.17°', altitude: 'altitude', unidade: 'km' },
     },
     sala: {
       rotulo: 'At home',

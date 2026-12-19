@@ -13,6 +13,15 @@ export interface Capitulo {
   texto: string;
   verTudo?: string;
   credito?: string;
+  leitura?: LeituraDaDescida;
+}
+
+/** Texto decorativo da descida (coordenadas fixas do centro da cidade, altitude viva): rótulos por idioma. */
+export interface LeituraDaDescida {
+  local: string;
+  coordenadas: string;
+  altitude: string;
+  unidade: string;
 }
 
 /** Número fixo: o texto é escrito à mão (ex.: usuários ativos, que nunca vem da API). */
