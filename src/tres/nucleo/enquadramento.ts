@@ -13,7 +13,7 @@ export interface Enquadre {
  */
 export const ENQUADRAMENTO_DESKTOP: Readonly<Record<CapituloId, Enquadre>> = {
   abertura: { deslocamento: [0.19, 0.1], zoom: 0.9 },
-  bit: { deslocamento: [0.25, -0.02], zoom: 2.9 },
+  bit: { deslocamento: [0.26, -0.02], zoom: 3.03 },
   harness: { deslocamento: [0.22, 0], zoom: 1 },
   firjan: { deslocamento: [0.235, 0], zoom: 0.88 },
   numeros: { deslocamento: [-0.04, -0.17], zoom: 1 },

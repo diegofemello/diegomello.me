@@ -27,7 +27,7 @@ const caso = (id: CasoId) => rotaEquivalente(`/${id}`, idioma);
     (function(){try{var d=document.documentElement,c=navigator.connection;if(matchMedia('(max-width: 760px)').matches&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&!(c&&c.saveData))d.dataset.painel='on'}catch(e){}})();
   </script>
   <Abertura abertura={conteudo.abertura} curriculo={conteudo.contato.curriculo} />
-  <Capitulo id="bit" capitulo={conteudo.capitulos.bit} href={caso('bit')} tom="#ffd27a">
+  <Capitulo id="bit" capitulo={conteudo.capitulos.bit} href={caso('bit')} tom="#ffd27a" extraAbaixo>
     <Numeros itens={conteudo.numeros.bit} />
   </Capitulo>
   <Capitulo id="harness" capitulo={conteudo.capitulos.harness} href={caso('harness')} tom="#b592ff" />

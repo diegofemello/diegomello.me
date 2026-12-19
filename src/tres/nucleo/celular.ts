@@ -10,7 +10,11 @@ export const ehCelular = (largura: number) => largura <= LARGURA_MAXIMA_DO_CELUL
 /** Mesma consulta do `@media` do CSS: o JS decide celular por ela, nunca por `innerWidth`. */
 export const consultaDoCelular = () => window.matchMedia(`(max-width: ${LARGURA_MAXIMA_DO_CELULAR}px)`);
 
-/** Quanto o palco encolhe para caber acima do painel, por capítulo (1 = encolhe tudo; menor = mantém mais do zoom). */
+/**
+ * Quanto o palco encolhe para caber acima do painel, por capítulo (1 = encolhe tudo; menor = mantém mais do zoom).
+ * É peso, não zoom de câmera: a visão do capítulo pode trazer o próprio zoom (o `ZOOM_NO_CELULAR` do bit), e o
+ * zoom final é o dela × `1/(1+(ampliação-1)·Σ pesoDaSeção·este)` (`enquadramentoNoCelular`).
+ */
 export const ZOOM_DO_ENQUADRAMENTO: Record<CapituloId, number> = {
   abertura: 1,
   bit: 0.4,

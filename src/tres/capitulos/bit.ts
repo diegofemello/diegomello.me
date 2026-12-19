@@ -32,7 +32,14 @@ const DISTANCIA = 45;
  * a câmera recua na mesma razão: o diagrama ocupa a mesma fração da largura e não sai pela direita.
  */
 const ASPECTO_DE_REFERENCIA = 1.6;
-const ZOOM_NO_CELULAR = 3.25;
+/**
+ * Zoom da câmera do bit no celular, antes de o núcleo encolher o palco para caber acima do painel. O
+ * `ZOOM_DO_ENQUADRAMENTO.bit` de `nucleo/celular.ts` é outra grandeza (peso desse encolhimento, não zoom): o zoom
+ * final é este × `1/(1+(ampliação-1)·peso)`; a 390×844 a ampliação está no teto (2,3) e o fator é 0,658.
+ */
+const ZOOM_NO_CELULAR = 2.8;
+/** Altura do alvo no celular: mais alta, a cena desce na tela e as placas de trás ficam longe da barra do topo. */
+const ALTURA_DO_ALVO_NO_CELULAR = 1.3;
 const ISO = new THREE.Vector3(1, 1, 1).normalize();
 const EIXO_Y = new THREE.Vector3(0, 1, 0);
 const ALVO_DESKTOP = new THREE.Vector3(0.4, 0.9, 0);
@@ -490,6 +497,9 @@ export const capitulo: Capitulo = {
     let celularDasPlacas = palco.celular;
     for (const placa of placas) estiloDaPlaca(placa, celularDasPlacas);
     const secao = document.getElementById('bit');
+    const cabecalho = document.querySelector('body > header');
+    const barra: CaixaNaTela = { left: 0, top: 0, right: 0, bottom: 0 };
+    let chaveDaBarra = '';
     const tela = { x: 0, y: 0, ok: false };
     const texto: CaixaNaTela[] = [];
 
@@ -528,7 +538,7 @@ export const capitulo: Capitulo = {
         const visao = palco.celular ? noCelular : noDesktop;
         if (palco.celular) {
           const t = 0.15 + 0.7 * f;
-          visao.alvo.set(discord[0] + (pwa[0] - discord[0]) * t, 0.8, discord[2] + (pwa[2] - discord[2]) * t);
+          visao.alvo.set(discord[0] + (pwa[0] - discord[0]) * t, ALTURA_DO_ALVO_NO_CELULAR, discord[2] + (pwa[2] - discord[2]) * t);
         } else visao.alvo.copy(ALVO_DESKTOP);
         const recuo = palco.celular ? 1 : Math.max(1, ASPECTO_DE_REFERENCIA / palco.camera.aspect);
         visao.posicao
@@ -576,6 +586,15 @@ export const capitulo: Capitulo = {
         if (opacidade > 0) {
           for (const r of retangulosDoTexto(secao)) texto.push(r);
           for (const c of caixasDeLeitura()) texto.push(c);
+          if (palcoAtual.celular && cabecalho instanceof HTMLElement) {
+            const chave = `${window.innerWidth}|${window.innerHeight}|${document.documentElement.dataset.painel}`;
+            if (chave !== chaveDaBarra) {
+              chaveDaBarra = chave;
+              barra.right = window.innerWidth;
+              barra.bottom = getComputedStyle(cabecalho).position === 'fixed' ? cabecalho.getBoundingClientRect().bottom : 0;
+            }
+            if (barra.bottom > 0) texto.push(barra);
+          }
         }
         for (const placa of placas) {
           if (placa.largura === 0 && opacidade > 0) {

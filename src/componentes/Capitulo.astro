@@ -8,12 +8,14 @@ interface Props {
   href?: string;
   tom: string;
   painel?: boolean;
+  /** No desktop de duas colunas, o conteúdo extra fica embaixo do texto e a segunda coluna fica livre para o 3D. */
+  extraAbaixo?: boolean;
 }
 
-const { id, capitulo, href, tom, painel = true } = Astro.props;
+const { id, capitulo, href, tom, painel = true, extraAbaixo = false } = Astro.props;
 const temExtra = Astro.slots.has('default');
 ---
-<section id={id} class="capitulo" aria-labelledby={`${id}-titulo`} style={`--c: ${tom}`}>
+<section id={id} class:list={['capitulo', { 'extra-abaixo': extraAbaixo }]} aria-labelledby={`${id}-titulo`} style={`--c: ${tom}`}>
   <div class={painel ? 'conteudo painel' : 'conteudo'}>
     <div class="texto">
       <h2 id={`${id}-titulo`}>{capitulo.titulo}</h2>
@@ -79,7 +81,8 @@ const temExtra = Astro.slots.has('default');
       column-gap: clamp(48px, 6vw, 112px);
       align-items: start;
     }
-    .ver-tudo {
+    .ver-tudo,
+    .extra-abaixo .extra {
       grid-column: 1;
     }
   }
