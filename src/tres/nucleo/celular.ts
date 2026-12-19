@@ -7,6 +7,9 @@ export const BARRA_DO_TOPO = 56;
 
 export const ehCelular = (largura: number) => largura <= LARGURA_MAXIMA_DO_CELULAR;
 
+/** Mesma consulta do `@media` do CSS: o JS decide celular por ela, nunca por `innerWidth`. */
+export const consultaDoCelular = () => window.matchMedia(`(max-width: ${LARGURA_MAXIMA_DO_CELULAR}px)`);
+
 /** Quanto o palco encolhe para caber acima do painel, por capítulo (1 = encolhe tudo; menor = mantém mais do zoom). */
 export const ZOOM_DO_ENQUADRAMENTO: Record<CapituloId, number> = {
   abertura: 1,

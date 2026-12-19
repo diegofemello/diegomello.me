@@ -3,7 +3,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { ehCelular } from './celular';
+import { consultaDoCelular } from './celular';
 import type { Nivel, Palco } from './tipos';
 
 export interface PalcoVivo extends Palco {
@@ -35,7 +35,7 @@ const razaoDePixel =(nivel: Nivel, celular: boolean) =>
 
 /** Monta renderer, cena, câmera e pós-processamento (bloom). Lança se o WebGL não existir. */
 export function criarPalco(nivel: Nivel, hospedeiro: HTMLElement): PalcoVivo {
-  const celular = ehCelular(window.innerWidth);
+  const celular = consultaDoCelular().matches;
   const renderer = new THREE.WebGLRenderer({ antialias: false, alpha: false, powerPreference: 'high-performance' });
   const aplicarFundo = (comComposer: boolean) => {
     renderer.setClearColor(comComposer ? FUNDO_PARA_COMPOSER : FUNDO_NA_TELA, 1);
@@ -81,7 +81,7 @@ export function criarPalco(nivel: Nivel, hospedeiro: HTMLElement): PalcoVivo {
     redimensionar(forcar = false) {
       const largura = window.innerWidth;
       const altura = window.innerHeight;
-      const celularAgora = ehCelular(largura);
+      const celularAgora = consultaDoCelular().matches;
       const mudouDeClasse = celularAgora !== palco.celular;
       if (mudouDeClasse) {
         palco.celular = celularAgora;

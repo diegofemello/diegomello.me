@@ -13,13 +13,13 @@ import {
 } from './montagem';
 import {
   BARRA_DO_TOPO,
+  consultaDoCelular,
   enquadramentoNoCelular,
-  rolagemParaLeitura,
   topoDoPalco,
-  visibilidadeDoPainel,
   ZOOM_DO_ENQUADRAMENTO,
 } from './celular';
 import { criarPalco } from './palco';
+import { estadoDosPaineis } from './paineis';
 import { ajustarPorQuadros } from './qualidade';
 import { estagioDaRolagem, type GeometriaDaPagina, pesosDasSecoes, suavizarDegrau } from './rolagem';
 import type { CamadaGlobal, CenaDoCapitulo, ContextoDoQuadro, Nivel } from './tipos';
@@ -79,16 +79,11 @@ export async function iniciar(nivelInicial: Nivel): Promise<void> {
   const somaPosicao = new THREE.Vector3();
   const somaAlvo = new THREE.Vector3();
 
-  const paineis = secoes.map(({ elemento }) => {
-    const el = elemento.querySelector(':scope > .painel');
-    return el instanceof HTMLElement ? { el, altura: 0, v: -1 } : null;
-  });
   const titulo = secoes[0]?.id === 'abertura' ? secoes[0].elemento.querySelector('h1') : null;
   const contato = document.getElementById('contato');
   const cabecalho = document.querySelector('body > header');
-  let painelAtivo = false;
   let topoDoPainel = window.innerHeight;
-  let opacidadeDoTitulo = -1;
+  let painelLigadoAntes = false;
 
   const medir = () => {
     geometria = {
@@ -96,28 +91,6 @@ export async function iniciar(nivelInicial: Nivel): Promise<void> {
       alturas: secoes.map(({ elemento }) => elemento.getBoundingClientRect().height),
       alturaDocumento: document.documentElement.scrollHeight,
     };
-    for (const painel of paineis) if (painel) painel.altura = painel.el.offsetHeight;
-  };
-
-  const limparPaineis = () => {
-    for (const painel of paineis) {
-      if (!painel) continue;
-      painel.el.style.removeProperty('transform');
-      painel.v = -1;
-    }
-    secoes[0]?.elemento.style.removeProperty('--op');
-    opacidadeDoTitulo = -1;
-  };
-
-  const sincronizarPainel = () => {
-    painelAtivo = palco.celular;
-    if (painelAtivo) raiz.dataset.painel = 'on';
-    else {
-      delete raiz.dataset.painel;
-      limparPaineis();
-    }
-    topoDoPainel = window.innerHeight;
-    medir();
   };
 
   const reiniciarAmostragem = () => {
@@ -154,7 +127,7 @@ export async function iniciar(nivelInicial: Nivel): Promise<void> {
     cancelAnimationFrame(quadroId);
     document.removeEventListener('visibilitychange', aoMudarVisibilidade);
     document.removeEventListener('click', aoClicar, true);
-    document.removeEventListener('focusin', aoFocar);
+    consultaDoCelular().removeEventListener('change', aoMudarDeLimiar);
     for (const tipo of ['wheel', 'touchstart', 'keydown']) window.removeEventListener(tipo, aoInterromper);
     window.removeEventListener('resize', aoRedimensionar);
     observador.disconnect();
@@ -163,8 +136,6 @@ export async function iniciar(nivelInicial: Nivel): Promise<void> {
     camada?.descartar();
     camada = null;
     palco.encerrar();
-    delete raiz.dataset.painel;
-    limparPaineis();
     raiz.dataset.nivel = 'estatico';
   };
 
@@ -257,26 +228,20 @@ export async function iniciar(nivelInicial: Nivel): Promise<void> {
     const zoomFinal = somaPesos > 0 ? zoom / somaPesos : 1;
     let sy = 0;
     let zoomDoPalco = 1;
-    if (painelAtivo) {
+    const painelLigado = estadoDosPaineis.ligado;
+    if (painelLigado !== painelLigadoAntes) {
+      painelLigadoAntes = painelLigado;
+      topoDoPainel = window.innerHeight;
+    }
+    if (painelLigado) {
       const alturaJanela = window.innerHeight;
-      const visibilidades = paineis.map((painel, k) => {
-        if (!painel) return 0;
-        const v = k === estagio.indice ? visibilidadeDoPainel(estagio.dentro, k === 0) : 0;
-        if (Math.abs(v - painel.v) > 0.0005) {
-          painel.v = v;
-          painel.el.style.transform = `translate3d(0, ${((1 - v) * 104).toFixed(2)}%, 0)`;
-        }
-        return v;
-      });
-      const opacidade = 1 - suavizarDegrau(0.05, 0.3, window.scrollY / alturaJanela);
-      if (Math.abs(opacidade - opacidadeDoTitulo) > 0.002) {
-        opacidadeDoTitulo = opacidade;
-        secoes[0]?.elemento.style.setProperty('--op', opacidade.toFixed(3));
-      }
       const alvoDoTopo = topoDoPalco({
         alturaJanela,
-        paineis: paineis.map((painel, k) => ({ visibilidade: visibilidades[k] ?? 0, altura: painel?.altura ?? 0 })),
-        titulo: titulo ? { opacidade, topo: titulo.getBoundingClientRect().top } : null,
+        paineis: estadoDosPaineis.visibilidades.map((visibilidade, k) => ({
+          visibilidade,
+          altura: estadoDosPaineis.alturas[k] ?? 0,
+        })),
+        titulo: titulo ? { opacidade: estadoDosPaineis.opacidadeDoTitulo, topo: titulo.getBoundingClientRect().top } : null,
         contato: contato ? { topo: contato.getBoundingClientRect().top } : null,
       });
       topoDoPainel = suavizar(topoDoPainel, alvoDoTopo, dt, TAXA_DO_PALCO);
@@ -346,20 +311,13 @@ export async function iniciar(nivelInicial: Nivel): Promise<void> {
     if (document.hidden) cancelAnimationFrame(quadroId);
     else retomar();
   }
-  function aoFocar(evento: FocusEvent) {
-    if (!painelAtivo || !(evento.target instanceof Element)) return;
-    const dono = evento.target.closest('.painel');
-    const k = paineis.findIndex((painel) => painel?.el === dono);
-    const painel = paineis[k];
-    if (!painel || painel.v > 0.6) return;
-    window.scrollTo({
-      top: rolagemParaLeitura(geometria.topos[k] ?? 0, geometria.alturas[k] ?? 0, window.innerHeight, k === 0 ? 0.46 : 0.3),
-    });
+  function aoMudarDeLimiar() {
+    palco.redimensionar();
+    medir();
   }
   function aoRedimensionar() {
     palco.redimensionar();
-    if (palco.celular !== painelAtivo) sincronizarPainel();
-    else medir();
+    medir();
   }
   const observador = new ResizeObserver(medir);
 
@@ -371,10 +329,9 @@ export async function iniciar(nivelInicial: Nivel): Promise<void> {
   document.addEventListener('click', aoClicar, true);
   for (const tipo of ['wheel', 'touchstart', 'keydown']) window.addEventListener(tipo, aoInterromper, { passive: true });
   window.addEventListener('resize', aoRedimensionar);
-  document.addEventListener('focusin', aoFocar);
+  consultaDoCelular().addEventListener('change', aoMudarDeLimiar);
   observador.observe(document.body);
-  for (const painel of paineis) if (painel) observador.observe(painel.el);
-  sincronizarPainel();
+  medir();
   posicao = estagioDaRolagem(geometria, window.scrollY, window.innerHeight).posicao;
   raiz.dataset.nivel = palco.nivel;
 

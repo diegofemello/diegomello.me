@@ -37,8 +37,25 @@ describe('layout de painel desde a primeira pintura', () => {
     expect(base).toContain('<slot name="head" />');
   });
 
-  it('o carregador desliga o painel quando o 3D cai para o estático ou falha', () => {
-    expect(carga.match(/delete document\.documentElement\.dataset\.painel/g)?.length ?? 0).toBeGreaterThanOrEqual(2);
+  it('a queda do 3D nunca mexe no data-painel: o layout não reflui depois da primeira pintura', () => {
+    const iniciar = readFileSync(join(process.cwd(), 'src', 'tres', 'nucleo', 'iniciar.ts'), 'utf8');
+    expect(carga).not.toContain('dataset.painel');
+    expect(iniciar).not.toContain('dataset.painel');
+    expect(iniciar).not.toContain('delete raiz');
+  });
+
+  it('a condução dos painéis é um módulo leve, importado de forma estática pela home e sem three', () => {
+    const paineis = readFileSync(join(process.cwd(), 'src', 'tres', 'nucleo', 'paineis.ts'), 'utf8');
+    expect(home).toContain("import '../tres/nucleo/paineis';");
+    expect(paineis).not.toMatch(/from 'three/);
+    expect(paineis).toContain(':focus-visible');
+    expect(paineis).toContain("addEventListener('scroll'");
+  });
+
+  it('o palco decide celular por matchMedia, a mesma consulta do CSS', () => {
+    const palco = readFileSync(join(process.cwd(), 'src', 'tres', 'nucleo', 'palco.ts'), 'utf8');
+    expect(palco).toContain('consultaDoCelular()');
+    expect(palco).not.toContain('ehCelular(');
   });
 });
 

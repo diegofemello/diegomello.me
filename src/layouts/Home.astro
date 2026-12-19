@@ -55,6 +55,7 @@ const caso = (id: CasoId) => rotaEquivalente(`/${id}`, idioma);
 </Base>
 
 <script>
+  import '../tres/nucleo/paineis';
   import '../tres/nucleo/carga';
 </script>
 
@@ -75,11 +76,20 @@ const caso = (id: CasoId) => rotaEquivalente(`/${id}`, idioma);
     pointer-events: none;
   }
   @media (max-width: 760px) {
+    html[data-painel='on'] body > header {
+      position: fixed;
+      inset: 0 0 auto 0;
+      z-index: 4;
+      gap: 12px;
+      background: linear-gradient(#05060ce6, #05060c00);
+    }
+    html[data-painel='on'] body > header a {
+      white-space: nowrap;
+    }
     html[data-painel='on'] body > header .curriculo {
       display: inline-flex;
       align-items: center;
       margin-left: auto;
-      margin-right: 16px;
       padding: 8px 14px;
       border: 1px solid #262b3d;
       border-radius: 999px;
@@ -89,7 +99,7 @@ const caso = (id: CasoId) => rotaEquivalente(`/${id}`, idioma);
       height: 210vh;
       min-height: 0;
       padding: 0;
-      grid-template-rows: calc(100svh - 11rem - 1.68 * max(3.5rem, 15vw)) auto auto;
+      grid-template-rows: calc(100svh - 7rem - 1.68 * max(3.5rem, 15vw)) auto auto;
       align-content: start;
     }
     html[data-painel='on'] .abertura h1 {
@@ -116,12 +126,22 @@ const caso = (id: CasoId) => rotaEquivalente(`/${id}`, idioma);
       margin: 0;
       padding: 22px 20px calc(24px + env(safe-area-inset-bottom));
       overflow-y: auto;
-      background: #070912;
+      background:
+        linear-gradient(#070912 30%, #07091200) 0 0 / 100% 32px no-repeat local,
+        linear-gradient(#07091200, #070912 70%) 0 100% / 100% 32px no-repeat local,
+        radial-gradient(farthest-side at 50% 0, #8d93a66b, #8d93a600) 0 0 / 100% 16px no-repeat scroll,
+        radial-gradient(farthest-side at 50% 100%, #8d93a66b, #8d93a600) 0 100% / 100% 16px no-repeat scroll,
+        #070912;
       border-top: 1px solid #1a1f30;
       border-radius: 20px 20px 0 0;
-      box-shadow: 0 -30px 60px #05060ccc;
       transform: translate3d(0, 104%, 0);
+    }
+    html[data-painel='on'] .painel[data-visivel] {
+      box-shadow: 0 -30px 60px #05060ccc;
       will-change: transform;
+    }
+    html[data-painel='on'] .painel:focus-within {
+      box-shadow: 0 -30px 60px #05060ccc;
     }
     html[data-painel='on'] .painel {
       gap: 14px;
@@ -151,6 +171,35 @@ const caso = (id: CasoId) => rotaEquivalente(`/${id}`, idioma);
       margin-inline: calc(var(--pad) * -1);
       padding-inline: var(--pad);
       background: var(--bg);
+    }
+  }
+  @media (max-width: 760px) and (max-height: 700px) {
+    html[data-painel='on'] .painel {
+      gap: 10px;
+      max-height: 76svh;
+      padding: 16px 18px calc(16px + env(safe-area-inset-bottom));
+    }
+    html[data-painel='on'] .painel h2 {
+      font-size: clamp(24px, 7vw, 30px);
+    }
+    html[data-painel='on'] .painel .texto p {
+      margin-top: 8px;
+      font-size: 13.5px;
+      line-height: 1.45;
+    }
+    html[data-painel='on'] .painel .numeros div {
+      padding: 6px 0 8px;
+    }
+    html[data-painel='on'] .painel dd {
+      font-size: 18px;
+    }
+    html[data-painel='on'] .painel .ver-tudo {
+      padding: 4px 0 2px;
+    }
+  }
+  @media (max-width: 760px) and (max-height: 480px) {
+    html[data-painel='on'] .painel {
+      max-height: 82svh;
     }
   }
 </style>
