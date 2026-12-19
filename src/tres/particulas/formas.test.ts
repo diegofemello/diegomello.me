@@ -1,10 +1,22 @@
 import { describe, expect, it } from 'vitest';
 import { conteudo as en } from '../../conteudo/en';
 import { conteudo as pt } from '../../conteudo/pt';
+import { ALTURA_DO_CABO, ARQ, blocoNoEspaco, LIG } from '../../dados/arquitetura-bit';
 import { LIGACOES, NOS } from '../../dados/constelacao';
-import { FIRJAN, formaAbertura, formaFirjan, formaHarness, formaTrajetoria, gradeFirjan, ladoDaCelula } from './formas';
+import {
+  FIRJAN,
+  formaAbertura,
+  formaBit,
+  formaFirjan,
+  formaHarness,
+  formaTrajetoria,
+  gerarBit,
+  gradeFirjan,
+  ladoDaCelula,
+  type Vetor,
+} from './formas';
 
-const GERADORES = { formaAbertura, formaHarness, formaFirjan, formaTrajetoria };
+const GERADORES = { formaAbertura, formaHarness, formaFirjan, formaTrajetoria, formaBit };
 
 describe.each(Object.entries(GERADORES))('%s', (_nome, gerar) => {
   it.each([1, 137, 4000])('devolve 3n valores finitos (n = %i)', (n) => {
@@ -46,6 +58,68 @@ describe('grade da Firjan', () => {
     }
     expect(fora).toEqual([]);
     expect(usadas.size).toBe(137);
+  });
+});
+
+describe('forma do Bit (diagrama de arquitetura)', () => {
+  const caixas = ARQ.map((bloco) => {
+    const { centro, largura, altura, profundidade } = blocoNoEspaco(bloco);
+    return {
+      min: [centro[0] - largura / 2, 0, centro[2] - profundidade / 2],
+      max: [centro[0] + largura / 2, altura, centro[2] + profundidade / 2],
+    };
+  });
+  const centroDe = (id: string): Vetor => {
+    const bloco = ARQ.find((item) => item.id === id);
+    return bloco ? blocoNoEspaco(bloco).centro : [Number.NaN, Number.NaN, Number.NaN];
+  };
+  const cabos = LIG.map(([de, para]) => {
+    const a = centroDe(de);
+    const b = centroDe(para);
+    return { a: [a[0], ALTURA_DO_CABO, a[2]], b: [b[0], ALTURA_DO_CABO, b[2]] };
+  });
+
+  const em = (v: readonly number[], e: number) => v[e] ?? Number.NaN;
+  const EIXOS = [0, 1, 2];
+  const ateAFace = (p: Vetor, caixa: { min: number[]; max: number[] }) => {
+    const fora = EIXOS.map((e) => Math.max(em(caixa.min, e) - em(p, e), 0, em(p, e) - em(caixa.max, e)));
+    if (fora.some((d) => d > 0)) return Math.hypot(...fora);
+    return Math.min(...EIXOS.map((e) => Math.min(em(p, e) - em(caixa.min, e), em(caixa.max, e) - em(p, e))));
+  };
+  const aoSegmento = (p: Vetor, { a, b }: { a: number[]; b: number[] }) => {
+    const d = EIXOS.map((e) => em(b, e) - em(a, e));
+    const quadrado = EIXOS.reduce((s, e) => s + em(d, e) ** 2, 0) || 1;
+    const t = Math.min(1, Math.max(0, EIXOS.reduce((s, e) => s + (em(p, e) - em(a, e)) * em(d, e), 0) / quadrado));
+    return Math.hypot(...EIXOS.map((e) => em(p, e) - (em(a, e) + em(d, e) * t)));
+  };
+
+  it('todo ponto fica a no máximo 0,02 de uma face de bloco ou de um cabo no chão; todo bloco e todo cabo recebem pontos', () => {
+    const n = 6000;
+    const forma = formaBit(n, 7);
+    const longe: number[] = [];
+    const blocosUsados = new Set<number>();
+    const cabosUsados = new Set<number>();
+    for (let k = 0; k < n; k++) {
+      const p: Vetor = [forma[k * 3] ?? Number.NaN, forma[k * 3 + 1] ?? Number.NaN, forma[k * 3 + 2] ?? Number.NaN];
+      const faces = caixas.map((caixa) => ateAFace(p, caixa));
+      const fios = cabos.map((cabo) => aoSegmento(p, cabo));
+      const face = Math.min(...faces);
+      const fio = Math.min(...fios);
+      if (!(Math.min(face, fio) <= 0.02)) longe.push(k);
+      else if (face <= fio) blocosUsados.add(faces.indexOf(face));
+      else cabosUsados.add(fios.indexOf(fio));
+    }
+    expect(longe.slice(0, 5)).toEqual([]);
+    expect(caixas.length).toBe(8);
+    expect(blocosUsados.size).toBe(8);
+    expect(cabosUsados.size).toBe(8);
+  });
+
+  it('cores em RGB linear, 3n valores finitos e não negativos', () => {
+    const { posicoes, cores } = gerarBit(500, 3);
+    expect(cores).toHaveLength(posicoes.length);
+    expect(cores.every((valor) => Number.isFinite(valor) && valor >= 0)).toBe(true);
+    expect(cores.some((valor) => valor > 0.05)).toBe(true);
   });
 });
 

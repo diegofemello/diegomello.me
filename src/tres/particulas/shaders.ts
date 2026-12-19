@@ -2,7 +2,8 @@ import { MAXIMO_DE_CAIXAS } from '../nucleo/veu';
 
 const MAXIMO_DE_MASCARAS = MAXIMO_DE_CAIXAS;
 
-const MASCARA = `
+/** GLSL do véu de leitura: uniforms de `Palco.veu` e `sobTexto(clip)`, 0 a 1, para quem desenha sob o texto. */
+export const MASCARA = `
 uniform vec4 uMascaras[${MAXIMO_DE_MASCARAS}];
 uniform float uTotalDeMascaras;
 uniform float uAspecto;

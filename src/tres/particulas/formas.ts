@@ -1,3 +1,4 @@
+import { ALTURA_DO_CABO, ARQ, blocoNoEspaco, type BlocoNoEspaco, LIG } from '../../dados/arquitetura-bit';
 import { CORES_DAS_FAMILIAS, LIGACOES, NOS, type No } from '../../dados/constelacao';
 
 export type Vetor = [number, number, number];
@@ -384,6 +385,84 @@ export function gerarTrajetoria(n: number, semente: number): { posicoes: Float32
 
 export function formaTrajetoria(n: number, semente: number): Float32Array {
   return gerarTrajetoria(n, semente).posicoes;
+}
+
+/**
+ * Trecho visível (t0, t1) do segmento entre os centros de `a` e `b` no chão: de onde ele sai da base de `a` até
+ * onde entra na de `b`. Bases sobrepostas: o segmento inteiro.
+ */
+function trechoForaDasBases(a: BlocoNoEspaco, b: BlocoNoEspaco): [number, number] {
+  const dx = Math.abs(b.centro[0] - a.centro[0]);
+  const dz = Math.abs(b.centro[2] - a.centro[2]);
+  const saida = (bloco: BlocoNoEspaco) =>
+    Math.min(dx > 0 ? bloco.largura / 2 / dx : Infinity, dz > 0 ? bloco.profundidade / 2 / dz : Infinity);
+  const t0 = saida(a);
+  const t1 = 1 - saida(b);
+  return t0 < t1 ? [t0, t1] : [0, 1];
+}
+
+/**
+ * Diagrama de arquitetura do Bit (forma do capítulo `bit`), como o estágio 1 do protótipo: ~87% das partículas
+ * nas faces dos blocos (na proporção da área; cor do bloco com brilho variado) e o resto nos cabos, rente ao chão
+ * e só fora das bases (cor do cabo, mais fraca). Cores em RGB linear.
+ */
+export function gerarBit(n: number, semente: number): { posicoes: Float32Array; cores: Float32Array } {
+  const rnd = criarAleatorio(semente);
+  const blocos = ARQ.map(blocoNoEspaco);
+  const areas = blocos.map(({ largura, altura, profundidade }) => largura * altura + largura * profundidade + altura * profundidade);
+  const soma = areas.reduce((total, area) => total + area, 0) * 1.15;
+  const coresDosBlocos = ARQ.map((bloco) => corLinear(bloco.cor));
+  const indice = new Map(ARQ.map((bloco, i) => [bloco.id, i]));
+  const cabos = LIG.map(([de, para, cor]) => {
+    const a = blocos[indice.get(de) ?? 0];
+    const b = blocos[indice.get(para) ?? 0];
+    const trecho: [number, number] = a && b ? trechoForaDasBases(a, b) : [0, 1];
+    return { a: a?.centro ?? [0, 0, 0], b: b?.centro ?? [0, 0, 0], trecho, cor: corLinear(cor) };
+  });
+  const posicoes = new Float32Array(n * 3);
+  const cores = new Float32Array(n * 3);
+  for (let k = 0; k < n; k++) {
+    let resto = rnd() * soma;
+    let escolhido = -1;
+    for (let i = 0; i < areas.length; i++) {
+      const area = areas[i] ?? 0;
+      if (resto < area) {
+        escolhido = i;
+        break;
+      }
+      resto -= area;
+    }
+    const bloco = blocos[escolhido];
+    if (bloco) {
+      const medidas: Vetor = [bloco.largura, bloco.altura, bloco.profundidade];
+      const v: Vetor = [(rnd() - 0.5) * medidas[0], (rnd() - 0.5) * medidas[1], (rnd() - 0.5) * medidas[2]];
+      const eixo = Math.floor(rnd() * 3);
+      v[eixo] = (rnd() < 0.5 ? -0.5 : 0.5) * (medidas[eixo] ?? 0);
+      posicoes.set([bloco.centro[0] + v[0], bloco.altura / 2 + v[1], bloco.centro[2] + v[2]], k * 3);
+      const cor = coresDosBlocos[escolhido] ?? [1, 1, 1];
+      const brilho = 0.45 + rnd() * 0.5;
+      cores.set([cor[0] * brilho, cor[1] * brilho, cor[2] * brilho], k * 3);
+      continue;
+    }
+    const cabo = cabos[Math.floor(rnd() * cabos.length)];
+    if (!cabo) continue;
+    const t = cabo.trecho[0] + (cabo.trecho[1] - cabo.trecho[0]) * rnd();
+    posicoes.set(
+      [
+        cabo.a[0] + (cabo.b[0] - cabo.a[0]) * t + (rnd() - 0.5) * 0.02,
+        ALTURA_DO_CABO + rnd() * 0.01,
+        cabo.a[2] + (cabo.b[2] - cabo.a[2]) * t + (rnd() - 0.5) * 0.02,
+      ],
+      k * 3,
+    );
+    const brilho = 0.3 + rnd() * 0.3;
+    cores.set([cabo.cor[0] * brilho, cabo.cor[1] * brilho, cabo.cor[2] * brilho], k * 3);
+  }
+  return { posicoes, cores };
+}
+
+export function formaBit(n: number, semente: number): Float32Array {
+  return gerarBit(n, semente).posicoes;
 }
 
 /** Ponto de partida (longe, atrás) e fase de cada partícula, para a chegada da abertura. */

@@ -4,6 +4,7 @@ import type { Capitulo, DefinicaoDaCamada } from '../nucleo/tipos';
 /** Capítulos 3D por id, carregados sob demanda. Id ausente = a seção fica só com o HTML. */
 export const REGISTRO: Partial<Record<CapituloId, () => Promise<Capitulo>>> = {
   abertura: async () => (await import('./abertura')).capitulo,
+  bit: async () => (await import('./bit')).capitulo,
   harness: async () => (await import('./harness')).capitulo,
   firjan: async () => (await import('./firjan')).capitulo,
   trajetoria: async () => (await import('./trajetoria')).capitulo,
