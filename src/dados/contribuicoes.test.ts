@@ -138,6 +138,7 @@ describe('rotuloDoDia', () => {
 
 describe('carregarContribuicoes', () => {
   const copia = { atualizadoEm: '2026-12-19T09:21:45.705Z', dias: serie('2026-11-01', [1, 2, 3]) };
+  const lerCopia = async () => copia;
   const remoto = { atualizadoEm: '2026-12-20T09:20:00.000Z', dias: serie('2026-11-02', [4, 5, 6]) };
   const resposta = (corpo: string, status = 200) =>
     new Response(corpo, { status, headers: { 'content-type': 'text/plain; charset=utf-8' } });
@@ -150,7 +151,7 @@ describe('carregarContribuicoes', () => {
     const erro = vi.spyOn(console, 'error');
     const aviso = vi.spyOn(console, 'warn');
     const buscar = vi.fn(async () => resposta('{"dias":[{"data":"2026-'));
-    const lido = await carregarContribuicoes(buscar, copia);
+    const lido = await carregarContribuicoes(buscar, lerCopia);
     expect(buscar).toHaveBeenCalledWith(URL_DAS_CONTRIBUICOES, expect.objectContaining({ signal: expect.any(AbortSignal) }));
     expect(lido).toEqual({ dias: copia.dias, origem: 'copia' });
     expect(erro).not.toHaveBeenCalled();
@@ -161,12 +162,12 @@ describe('carregarContribuicoes', () => {
     const falhaDeRede = async () => {
       throw new TypeError('Failed to fetch');
     };
-    expect(await carregarContribuicoes(falhaDeRede, copia)).toEqual({ dias: copia.dias, origem: 'copia' });
-    expect(await carregarContribuicoes(async () => resposta(JSON.stringify(remoto), 503), copia)).toEqual({
+    expect(await carregarContribuicoes(falhaDeRede, lerCopia)).toEqual({ dias: copia.dias, origem: 'copia' });
+    expect(await carregarContribuicoes(async () => resposta(JSON.stringify(remoto), 503), lerCopia)).toEqual({
       dias: copia.dias,
       origem: 'copia',
     });
-    expect(await carregarContribuicoes(async () => resposta('{"dias":[]}'), copia)).toEqual({ dias: copia.dias, origem: 'copia' });
+    expect(await carregarContribuicoes(async () => resposta('{"dias":[]}'), lerCopia)).toEqual({ dias: copia.dias, origem: 'copia' });
   });
 
   it('remoto que não responde no prazo: cai para a cópia', async () => {
@@ -174,17 +175,25 @@ describe('carregarContribuicoes', () => {
       new Promise<Response>((_, rejeitar) => {
         opcoes.signal.addEventListener('abort', () => rejeitar(new DOMException('prazo', 'AbortError')));
       });
-    expect(await carregarContribuicoes(parado, copia, 20)).toEqual({ dias: copia.dias, origem: 'copia' });
+    expect(await carregarContribuicoes(parado, lerCopia, 20)).toEqual({ dias: copia.dias, origem: 'copia' });
   });
 
-  it('remoto válido: usa o remoto', async () => {
-    expect(await carregarContribuicoes(async () => resposta(JSON.stringify(remoto)), copia)).toEqual({
+  it('remoto válido: usa o remoto e nem lê a cópia', async () => {
+    const ler = vi.fn(lerCopia);
+    expect(await carregarContribuicoes(async () => resposta(JSON.stringify(remoto)), ler)).toEqual({
       dias: remoto.dias,
       origem: 'remoto',
     });
+    expect(ler).not.toHaveBeenCalled();
   });
 
-  it('cópia inválida e remoto fora: null', async () => {
-    expect(await carregarContribuicoes(async () => resposta('', 503), {})).toBeNull();
+  it('remoto fora e cópia inválida ou que não carrega: null, sem erro no console', async () => {
+    const erro = vi.spyOn(console, 'error');
+    expect(await carregarContribuicoes(async () => resposta('', 503), async () => ({}))).toBeNull();
+    const naoCarrega = async () => {
+      throw new TypeError('Failed to fetch');
+    };
+    expect(await carregarContribuicoes(async () => resposta('', 503), naoCarrega)).toBeNull();
+    expect(erro).not.toHaveBeenCalled();
   });
 });

@@ -139,16 +139,23 @@ async function buscarRemoto(buscar: Buscar, limiteMs: number): Promise<DiaDeCont
 }
 
 /**
- * Dias do gráfico: os do JSON remoto se ele chegar no prazo, com HTTP ok e no formato; senão, os da `copia` do
- * build, sem escrever no console (a cópia é o caminho previsto, não um erro). Null só se a cópia também for inválida.
+ * Dias do gráfico: os do JSON remoto se ele chegar no prazo, com HTTP ok e no formato; senão, os da cópia do build,
+ * lida só nessa hora por `lerCopia`, sem escrever no console (a cópia é o caminho previsto, não um erro). Null só se
+ * a cópia também falhar ou for inválida.
  */
 export async function carregarContribuicoes(
   buscar: Buscar,
-  copia: unknown,
+  lerCopia: () => Promise<unknown>,
   limiteMs = PRAZO_DA_BUSCA_MS,
 ): Promise<{ dias: DiaDeContribuicao[]; origem: 'remoto' | 'copia' } | null> {
   const remoto = await buscarRemoto(buscar, limiteMs);
   if (remoto) return { dias: remoto, origem: 'remoto' };
+  let copia: unknown = null;
+  try {
+    copia = await lerCopia();
+  } catch {
+    return null;
+  }
   const reserva = normalizarContribuicoes(copia);
   return reserva ? { dias: reserva, origem: 'copia' } : null;
 }

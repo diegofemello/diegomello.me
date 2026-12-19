@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Idioma } from '../../conteudo/ids';
 import { carregarContribuicoes, type DiaDeContribuicao, partesDoDia, recorde, rotulosDeMes } from '../../dados/contribuicoes';
-import copia from '../../dados/snapshot/contribuicoes.json';
+import urlDaCopia from '../../dados/snapshot/contribuicoes.json?url&no-inline';
 import { suavizar } from '../nucleo/montagem';
 import { estadoDosPaineis } from '../nucleo/paineis';
 import { suavizarDegrau } from '../nucleo/rolagem';
@@ -441,14 +441,18 @@ function montarRotulos(
  * Números: o último ano de contribuições do GitHub, uma coluna sólida por dia (semana em x, dia da semana em z),
  * sobre um pedestal com divisórias e rótulos de mês, o recorde e "hoje" (a última data do JSON). As colunas sobem
  * em sequência pelo peso do capítulo (degrau de 0,82 a 0,99); as partículas pousam nelas antes (forma registrada) e
- * apagam. Os dados vêm do JSON do perfil, com a cópia do build como reserva. Com as colunas de pé, o mouse parado
+ * apagam. Os dados vêm do JSON do perfil, com a cópia do build como reserva (asset do build, baixado só quando o
+ * remoto falha: fora do JS do capítulo). Com as colunas de pé, o mouse parado
  * sobre uma (ou um toque curto, no celular) mostra o valor do dia numa dica HTML `aria-hidden`; os ouvintes são
  * passivos na janela e nunca cancelam o evento, então a rolagem por toque segue intacta.
  */
 export const capitulo: Capitulo = {
   id: 'numeros',
   async montar(palco: Palco): Promise<CenaDoCapitulo> {
-    const lido = await carregarContribuicoes((url, opcoes) => fetch(url, opcoes), copia);
+    const lido = await carregarContribuicoes(
+      (url, opcoes) => fetch(url, opcoes),
+      async () => (await fetch(urlDaCopia)).json(),
+    );
     if (!lido) throw new Error('3D numeros: nem o JSON remoto nem a cópia do build trouxeram dias válidos.');
     const { dias, origem } = lido;
     const idioma: Idioma = document.documentElement.lang.startsWith('en') ? 'en' : 'pt';
