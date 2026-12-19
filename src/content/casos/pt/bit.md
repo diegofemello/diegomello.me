@@ -1,6 +1,6 @@
 ---
 titulo: 'Bit: um produto no ar, feito e operado sozinho'
-resumo: 'Como o Bit funciona: gateway, fila no RabbitMQ, API em NestJS e MongoDB, economia em razão imutável e + de mil usuários ativos.'
+resumo: 'Como o Bit funciona: gateway, API em NestJS, filas no RabbitMQ, MongoDB, livro-razão imutável e + de mil usuários ativos.'
 capitulo: bit
 ficha:
   - rotulo: Papel
@@ -28,26 +28,26 @@ Um bot de grupo parece simples até ganhar uma economia. Quando um item vale moe
 
 <figure>
   <a href="/diagramas/bit-arquitetura.svg">
-    <img src="/diagramas/bit-arquitetura.svg" width="880" height="520" loading="lazy" decoding="async" alt="Diagrama isométrico da arquitetura do Bit. WhatsApp, com 49 grupos, e Discord entram pelo gateway, em NestJS, que guarda as sessões. O gateway publica no RabbitMQ, com filas e fila de mensagens mortas. A API, com 367 comandos, usa o MongoDB, em 3 bancos, pede as imagens ao media, que desenha em canvas, e atualiza o PWA, em Angular e Ionic." />
+    <img src="/diagramas/bit-arquitetura.svg" width="880" height="520" loading="lazy" decoding="async" alt="Diagrama isométrico da arquitetura do Bit. WhatsApp, com 49 grupos, e Discord entram pelo gateway, em NestJS, que guarda as sessões e entrega cada mensagem direto à API. A API, com 367 comandos, usa o MongoDB, em 3 bancos, pede as imagens ao media, que desenha em canvas, atualiza ao vivo o PWA, em Angular e Ionic, e manda as respostas de volta ao gateway pelas filas do RabbitMQ, com fila de mensagens mortas." />
   </a>
 </figure>
 
-Uma mensagem no grupo atravessa quatro serviços:
+O Bit é feito de quatro serviços:
 
-- **gateway**, em NestJS com Baileys: mantém as sessões do WhatsApp e do Discord e publica cada mensagem como evento no RabbitMQ.
+- **gateway**, em NestJS com Baileys: mantém as sessões do WhatsApp e do Discord, entrega cada mensagem à API e executa o que a API manda de volta pelo RabbitMQ.
 - **API**, em NestJS com MongoDB: o domínio, a economia, os jogos e os 367 comandos do bot; atende o site por REST e WebSocket.
 - **media**, em NestJS com node-canvas: desenha as imagens que o bot manda, como cards, rankings e perfis.
 - **PWA**, em Angular 22 sem Zone.js e Ionic: o site, com jogos, coleção, loja, leilões, raids e perfil.
 
-A fila no meio é a decisão que sustenta o resto. O gateway só recebe e publica; quem decide é a API. Com filas duráveis, a API pode reiniciar sem perder mensagem: ela espera na fila até o serviço voltar. O que falha de vez vai para uma fila de mensagens mortas, de onde pode ser reprocessado. E o desenho das imagens fica num serviço à parte, isolado do domínio.
+Quem decide é a API; o gateway faz a ponte com o WhatsApp e o Discord e entrega cada mensagem à API direto, por TCP. O que a API manda fazer de volta, como responder no grupo, vai por filas duráveis no RabbitMQ e espera lá se o gateway reiniciar. O que falha de vez vai para uma fila de mensagens mortas, de onde pode ser reprocessado. E o desenho das imagens fica num serviço à parte, isolado do domínio.
 
 Os dados ficam em três bancos MongoDB: o principal, um de runtime e um só para as sessões de jogo.
 
 ## Decisões que o membro não vê
 
-**A economia é um razão imutável.** Saldo nenhum muda sem um lançamento que explique de onde veio e para onde foi o valor.
+**A economia tem um livro-razão imutável.** Cada lançamento guarda o valor, o motivo e a origem, e nenhum é apagado.
 
-**A trava contra pagamento em dobro é durável.** Ela sobrevive a uma queda do processo no meio do pagamento, então nem um clique duplo nem um reinício pagam o mesmo prêmio duas vezes.
+**A trava dos prêmios é durável.** Ela sobrevive a uma queda do processo no meio do pagamento, então nem um clique duplo nem um reinício pagam o mesmo prêmio duas vezes.
 
 **As camadas só importam para baixo.** Uma catraca barra qualquer import novo na direção errada. Os quatro repositórios estão com zero ciclo de import, e outra catraca impede que voltem a ter.
 
@@ -75,6 +75,6 @@ Em dezembro de 2026, o Bit estava em 49 grupos, com + de mil usuários ativos e 
 
 ## O que aprendi
 
-Num produto com economia, o trabalho que mais pesa não aparece em tela nenhuma. O razão imutável, a trava durável e a fila no meio são o que permite a um membro confiar que o ₿BC dele continua lá amanhã.
+Num produto com economia, o trabalho que mais pesa não aparece em tela nenhuma. O razão imutável e a trava durável são o que permite a um membro confiar que o ₿BC dele continua lá amanhã.
 
 Operar sozinho também muda o que conta como pronto. Log que explica a falha, deploy em ordem fixa e tela conferida no celular são o que deixa uma pessoa manter quatro serviços no ar e ainda ter tempo de ouvir a comunidade.

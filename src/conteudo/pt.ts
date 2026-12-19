@@ -39,7 +39,7 @@ export const conteudo: Conteudo = {
       rotulo: 'Bit',
       titulo: 'Um produto real, no ar, feito sozinho.',
       texto:
-        'O Bit nasceu em 2022 como bot em grupos de WhatsApp, ganhou um site em 2024 e hoje também atende no Discord. Os membros colecionam cards e itens, cumprem missões, entram em raids, disputam leilões e jogam dezenas de minigames, com a mesma moeda e o mesmo inventário no grupo e no site. Cada mensagem passa pelo gateway, pela fila do RabbitMQ e pela API em NestJS; quando a resposta é uma imagem, o serviço de media a desenha.',
+        'O Bit nasceu em 2022 como bot em grupos de WhatsApp, ganhou um site em 2024 e hoje também atende no Discord. Os membros colecionam cards e itens, cumprem missões, entram em raids, disputam leilões e jogam dezenas de minigames, com a mesma moeda e o mesmo inventário no grupo e no site. Cada mensagem vai do gateway direto à API em NestJS, que decide; a resposta volta ao grupo pelas filas do RabbitMQ e, quando é imagem, o serviço de media a desenha.',
       verTudo: 'Estudo de caso completo',
     },
     harness: {

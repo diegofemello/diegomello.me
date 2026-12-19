@@ -42,4 +42,4 @@ No GitHub, a conta reúne 13,5 mil contribuições desde 2014, contando os repos
 
 ## O que liga as pontas
 
-O caminho não foi em linha reta da faculdade ao código. Passou por anos de infraestrutura, pela nuvem e pelos dados antes de chegar à liderança técnica. O Bit junta tudo isso num lugar só: escrevo o código, faço o deploy, leio o log, cuido da economia e ouço a comunidade.
+Antes do código vieram quase seis anos de infraestrutura; a nuvem e os dados vieram em paralelo ao trabalho, a pós antes da Firjan e o MBA já como Tech Lead. O Bit junta tudo isso num lugar só: escrevo o código, faço o deploy, leio o log, cuido da economia e ouço a comunidade.

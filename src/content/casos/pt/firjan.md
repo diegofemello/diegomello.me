@@ -27,7 +27,7 @@ Segurança e performance fazem parte das diretrizes: autenticação com JWT e OA
 
 Criei a biblioteca de componentes da Firjan: 137 componentes organizados em atomic design. Com essa organização, cada peça maior é composta das menores, e uma mudança num componente básico chega a tudo que o usa.
 
-Os tokens de design são sincronizados com o Figma, então o design e o código partem da mesma fonte. A documentação mora no Storybook, onde cada componente pode ser visto isolado, fora de qualquer tela. E a entrega é dupla: em Angular, para as aplicações do núcleo, e em Web Components, que funcionam em qualquer página, com ou sem framework.
+Os tokens de design são sincronizados com o Figma, então o design e o código partem da mesma fonte. A documentação mora no Storybook, onde cada componente pode ser visto isolado, fora de qualquer tela. E a entrega é dupla: em Angular e em Web Components, que funcionam em qualquer página, com ou sem framework.
 
 ## A esteira e a infraestrutura
 
@@ -37,7 +37,7 @@ Descrever a infraestrutura em Terraform faz dela código: versionada, revisável
 
 ## IA no time
 
-Levo IA para o dia a dia do time: Claude no desenvolvimento, agentes e servidores MCP, OCR de documentos e a adoção de harness de IA, a mesma ideia que publiquei no [harness-claude](/harness). A plataforma de IA da Firjan, com Claude e MCP, foi trabalho conjunto do time.
+Levo IA para o dia a dia do time: Claude no desenvolvimento, agentes e servidores MCP, OCR de documentos e a adoção de harness de IA. A plataforma de IA da Firjan, com Claude e MCP, foi trabalho conjunto do time.
 
 ## O que liga as partes
 

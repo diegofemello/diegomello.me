@@ -1,6 +1,6 @@
 ---
 titulo: 'harness-claude: erro recorrente vira trava de máquina'
-resumo: 'Template público e MIT de harness de agentes para o Claude Code: hooks que barram o proibido, skills, subagentes e portões que exigem evidência.'
+resumo: 'Template aberto, com licença MIT, de harness de agentes para o Claude Code: hooks que barram o proibido, skills, subagentes e portões de evidência.'
 capitulo: harness
 ficha:
   - rotulo: Papel
@@ -61,4 +61,4 @@ Quando publiquei o template, o harness do projeto original tinha 11 hooks, 19 sk
 
 Regra escrita no prompt é pedido. O que muda o comportamento do agente é a máquina barrando, e a prova de que uma trava funciona é a mesma de qualquer teste: vermelho antes, verde depois.
 
-O agente afirma "verde" do mesmo jeito quando rodou o teste e quando não rodou. Por isso a evidência é a saída do comando, e o hook olha o que foi executado na conversa, não o que foi dito na resposta.
+O agente afirma "verde" do mesmo jeito quando rodou o teste e quando não rodou. Por isso a evidência é a saída do comando colada, e o hook confronta o que a resposta afirma com o que foi executado na conversa: afirmou verde sem nenhum comando, a resposta volta.

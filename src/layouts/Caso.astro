@@ -19,14 +19,15 @@ const TONS: Record<CasoId, string> = {
   trajetoria: '#ffd27a',
 };
 const doIdioma = await getCollection('casos', (entrada) => entrada.id.startsWith(`${idioma}/`));
-const entrada = doIdioma.find((item) => item.data.capitulo === caso);
+const porId = (id: CasoId) => doIdioma.find((item) => item.id === `${idioma}/${id}`);
+const entrada = porId(caso);
 if (entrada === undefined) {
   throw new Error(`Estudo de caso ausente: src/content/casos/${idioma}/${caso}.md`);
 }
 const { Content } = await render(entrada);
 const { titulo, resumo, ficha } = entrada.data;
 const outros = CASOS.filter((id) => id !== caso).flatMap((id) => {
-  const outro = doIdioma.find((item) => item.data.capitulo === id);
+  const outro = porId(id);
   return outro ? [{ id, titulo: outro.data.titulo, href: rotaEquivalente(`/${id}`, idioma) }] : [];
 });
 const voltar = `${rotaEquivalente('/', idioma)}#${caso}`;
