@@ -18,7 +18,8 @@ const PASTAS_IGNORADAS = new Set(['node_modules', '.git', '.astro']);
 
 const SEP = '[\\s.\\-\u2013\u2014]';
 const TELEFONE = new RegExp(
-  `(?<!\\w)(?:\\+?\\s?55${SEP}?)?0?\\(?\\d{2}\\)?${SEP}?(?:9${SEP}?)?\\d{4}${SEP}?\\d{4}(?!\\w)`,
+  `(?<!\\w|(?<!\\p{L})\\.)(?:\\+?\\s?55${SEP}?)?0?\\(?\\d{2}\\)?${SEP}?(?:9${SEP}?)?\\d{4}${SEP}?\\d{4}(?![\\w]|[.,]\\d)`,
+  'u',
 );
 const INVISIVEIS = /[\u00AD\u200B-\u200D\u2060\uFEFF]/g;
 const CORROMPIDO =

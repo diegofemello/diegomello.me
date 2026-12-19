@@ -1,9 +1,11 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 
 export const TETOS = { primeiraTela: 100_000, jsInicial: 30_000, pacote3d: 200_000 };
+export const HOMES = ['index.html', 'en/index.html'];
+const FONTES = /\.(?:woff2?|ttf|otf)$/i;
 
 /** Devolve uma linha por teto estourado (bytes gzip). Lista vazia = dentro do orçamento. */
 export function avaliarOrcamento(medidas, tetos = TETOS) {
@@ -13,7 +15,15 @@ export function avaliarOrcamento(medidas, tetos = TETOS) {
 }
 
 const gzip = (buffer) => gzipSync(buffer, { level: 9 }).length;
-const nomeLocal = (referencia) => referencia.split(/[?#]/)[0].replace(/^\.?\//, '');
+
+const ehLocal = (referencia) =>
+  referencia !== '' && !referencia.startsWith('#') && !referencia.startsWith('//') && !/^[a-z][a-z0-9+.-]*:/i.test(referencia);
+
+function resolver(origem, referencia) {
+  const limpa = referencia.split(/[?#]/)[0];
+  if (limpa.startsWith('/')) return limpa.slice(1);
+  return posix.normalize(posix.join(posix.dirname(origem), limpa));
+}
 
 function importacoesEstaticas(codigo) {
   const achados = [];
@@ -22,49 +32,82 @@ function importacoesEstaticas(codigo) {
   return achados;
 }
 
-/** Mede o `dist/` da home: primeira tela, JS inicial (sem 3D) e pacote 3D, em bytes gzip. */
-export function medir(dist) {
-  const html = readFileSync(join(dist, 'index.html'), 'utf8');
-  const arquivos = new Map();
-  const ler = (relativo) => {
+function urlsDoCss(css) {
+  return [...css.matchAll(/url\(\s*(['"]?)([^'")]+)\1\s*\)/g)].map((m) => m[2]);
+}
+
+/**
+ * Mede uma página do `dist/` em bytes gzip. `primeiraTela` = HTML + CSS + fontes dos `@font-face`;
+ * `jsInicial` = scripts da página e seus imports estáticos; `pacote3d` = todo o resto do JS (import dinâmico).
+ * Lança se uma referência local do HTML, do CSS ou de um import estático não existir no `dist`.
+ */
+export function medir(dist, pagina = 'index.html') {
+  const html = readFileSync(join(dist, pagina), 'utf8');
+  const cache = new Map();
+  const ler = (relativo, origem) => {
     const caminho = join(dist, relativo);
-    if (!existsSync(caminho)) return null;
-    if (!arquivos.has(relativo)) arquivos.set(relativo, readFileSync(caminho));
-    return arquivos.get(relativo);
+    if (!existsSync(caminho)) throw new Error(`referência inexistente: ${relativo} (citada em ${origem})`);
+    if (!cache.has(relativo)) cache.set(relativo, readFileSync(caminho));
+    return cache.get(relativo);
   };
 
   const iniciaisJs = new Set();
-  const visitar = (relativo) => {
+  const visitarJs = (relativo, origem) => {
     if (iniciaisJs.has(relativo)) return;
-    const conteudo = ler(relativo);
-    if (!conteudo) return;
+    const conteudo = ler(relativo, origem);
     iniciaisJs.add(relativo);
-    const pasta = relativo.includes('/') ? relativo.slice(0, relativo.lastIndexOf('/') + 1) : '';
-    for (const alvo of importacoesEstaticas(conteudo.toString('utf8'))) {
-      visitar(alvo.startsWith('/') ? nomeLocal(alvo) : `${pasta}${nomeLocal(alvo)}`.replace(/[^/]+\/\.\.\//g, ''));
-    }
+    for (const alvo of importacoesEstaticas(conteudo.toString('utf8'))) visitarJs(resolver(relativo, alvo), relativo);
   };
 
   let jsInline = 0;
   for (const m of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)) {
     const src = /\bsrc="([^"]+)"/.exec(m[1]);
-    if (src) visitar(nomeLocal(src[1]));
-    else if (!/type="application\/ld\+json"/.test(m[1])) {
+    if (src) {
+      if (ehLocal(src[1])) visitarJs(resolver(pagina, src[1]), pagina);
+    } else if (!/type="application\/ld\+json"/.test(m[1])) {
       jsInline += gzip(Buffer.from(m[2]));
-      for (const alvo of importacoesEstaticas(m[2])) visitar(nomeLocal(alvo));
+      for (const alvo of importacoesEstaticas(m[2])) visitarJs(resolver(pagina, alvo), pagina);
     }
   }
-  for (const m of html.matchAll(/<link\b[^>]*rel="modulepreload"[^>]*href="([^"]+)"/g)) visitar(nomeLocal(m[1]));
-
-  const jsInicial = jsInline + [...iniciaisJs].reduce((soma, f) => soma + gzip(ler(f)), 0);
-
-  let recursos = 0;
-  for (const m of html.matchAll(/<link\b[^>]*rel="(?:stylesheet|preload)"[^>]*>/g)) {
-    const href = /href="([^"]+)"/.exec(m[0]);
-    const dados = href ? ler(nomeLocal(href[1])) : null;
-    if (dados) recursos += gzip(dados);
+  for (const m of html.matchAll(/<link\b([^>]*)>/g)) {
+    const rel = /\brel="([^"]+)"/.exec(m[1])?.[1] ?? '';
+    const href = /\bhref="([^"]+)"/.exec(m[1])?.[1];
+    if (href && ehLocal(href) && /modulepreload/.test(rel)) visitarJs(resolver(pagina, href), pagina);
   }
-  const primeiraTela = gzip(Buffer.from(html)) + recursos + jsInicial;
+  const jsInicial = jsInline + [...iniciaisJs].reduce((soma, f) => soma + gzip(ler(f, pagina)), 0);
+
+  const fontes = {};
+  let recursos = 0;
+  const lerCss = (css, origem) => {
+    for (const url of urlsDoCss(css)) {
+      if (!ehLocal(url)) continue;
+      const relativo = resolver(origem, url);
+      const dados = ler(relativo, origem);
+      if (FONTES.test(relativo) && !(relativo in fontes)) {
+        fontes[relativo] = gzip(dados);
+        recursos += fontes[relativo];
+      }
+    }
+  };
+  for (const m of html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)) lerCss(m[1], pagina);
+  for (const m of html.matchAll(/<link\b([^>]*)>/g)) {
+    const rel = /\brel="([^"]+)"/.exec(m[1])?.[1] ?? '';
+    const href = /\bhref="([^"]+)"/.exec(m[1])?.[1];
+    if (!href || !ehLocal(href) || !/stylesheet|preload|icon/.test(rel)) continue;
+    const relativo = resolver(pagina, href);
+    const dados = ler(relativo, pagina);
+    if (/stylesheet/.test(rel)) {
+      recursos += gzip(dados);
+      lerCss(dados.toString('utf8'), relativo);
+    } else if (FONTES.test(relativo) && !(relativo in fontes)) {
+      fontes[relativo] = gzip(dados);
+      recursos += fontes[relativo];
+    }
+  }
+  for (const m of html.matchAll(/<img\b[^>]*\bsrc="([^"]+)"/g)) {
+    if (ehLocal(m[1])) ler(resolver(pagina, m[1]), pagina);
+  }
+  const primeiraTela = gzip(Buffer.from(html)) + recursos;
 
   const pasta3d = join(dist, '_astro');
   let pacote3d = 0;
@@ -73,7 +116,23 @@ export function medir(dist) {
       if (nome.endsWith('.js') && !iniciaisJs.has(`_astro/${nome}`)) pacote3d += gzip(readFileSync(join(pasta3d, nome)));
     }
   }
-  return { primeiraTela, jsInicial, pacote3d };
+  return { primeiraTela, jsInicial, pacote3d, fontes };
+}
+
+/** Mede as homes PT e EN; cada medida vale a maior das duas. */
+export function medirHomes(dist) {
+  const paginas = {};
+  for (const pagina of HOMES) paginas[pagina] = medir(dist, pagina);
+  const todas = Object.values(paginas);
+  const maior = (chave) => Math.max(...todas.map((m) => m[chave]));
+  const fontes = Object.assign({}, ...todas.map((m) => m.fontes));
+  return {
+    primeiraTela: maior('primeiraTela'),
+    jsInicial: maior('jsInicial'),
+    pacote3d: maior('pacote3d'),
+    paginas,
+    fontes,
+  };
 }
 
 function tetosDoAmbiente() {
@@ -85,8 +144,19 @@ function tetosDoAmbiente() {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const raiz = join(fileURLToPath(new URL('..', import.meta.url)), 'dist');
   const tetos = tetosDoAmbiente();
-  const medidas = medir(raiz);
-  console.log('orçamento (bytes gzip)');
+  let medidas;
+  try {
+    medidas = medirHomes(raiz);
+  } catch (erro) {
+    console.error(`orçamento: ${erro.message}`);
+    process.exit(1);
+  }
+  console.log('orçamento (bytes gzip; vale a maior entre PT e EN)');
+  for (const [pagina, m] of Object.entries(medidas.paginas)) {
+    console.log(`  ${pagina.padEnd(16)} primeiraTela ${String(m.primeiraTela).padStart(7)}  jsInicial ${String(m.jsInicial).padStart(6)}  pacote3d ${String(m.pacote3d).padStart(7)}`);
+  }
+  console.log('  fontes:');
+  for (const [arquivo, bytes] of Object.entries(medidas.fontes)) console.log(`    ${arquivo.padEnd(44)} ${String(bytes).padStart(7)}`);
   for (const chave of Object.keys(TETOS)) {
     console.log(`  ${chave.padEnd(13)} ${String(medidas[chave]).padStart(8)} / ${String(tetos[chave]).padStart(8)}`);
   }

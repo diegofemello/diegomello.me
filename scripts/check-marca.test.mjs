@@ -34,6 +34,22 @@ describe('verificarMarca', () => {
   );
 });
 
+describe('telefone x número decimal de código', () => {
+  it.each(['a*.0773993808+b', 'vec3( 0.0773993808 )', '3.141592653589793'])(
+    'não acusa o decimal %s',
+    (texto) => {
+      expect(achar(['Termo Proibido'], texto).length).toBe(0);
+    },
+  );
+
+  it.each(['(21) 98765-4321', '+55 21 98765 4321', '21987654321', 'fim.21987654321', 'tel: 21 3456-7890.'])(
+    'continua acusando o telefone %s',
+    (telefone) => {
+      expect(achar(['Termo Proibido'], telefone).length).toBe(1);
+    },
+  );
+});
+
 describe('CLI', () => {
   it('lista de termos vazia sai com código 1', () => {
     const r = spawnSync(process.execPath, [script], {

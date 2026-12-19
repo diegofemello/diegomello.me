@@ -7,7 +7,9 @@ import {
   type EstadoDeMontagem,
   permaneceuOBastante,
   podeTentar,
+  posicaoDeMontagem,
   registrarFalha,
+  suavizar,
 } from './montagem';
 import { criarPalco } from './palco';
 import { ajustarPorQuadros } from './qualidade';
@@ -28,7 +30,8 @@ const DESLOCAMENTO_DESKTOP: Record<CapituloId, readonly [number, number]> = {
 const SEM_DESLOCAMENTO: readonly [number, number] = [0, 0];
 
 const QUADROS_DE_AQUECIMENTO = 30;
-const SUAVIDADE = 4.8;
+const TOLERANCIA_DA_ANCORA_PX = 3;
+const VALIDADE_DA_ANCORA_MS = 3000;
 const DT_MAXIMO = 0.1;
 
 const limitar = (valor: number, minimo: number, maximo: number) => Math.min(Math.max(valor, minimo), maximo);
@@ -60,6 +63,7 @@ export async function iniciar(nivelInicial: Nivel): Promise<void> {
   let aquecimento = QUADROS_DE_AQUECIMENTO;
   let amostras: number[] = [];
   let enquadramento = '';
+  let ancora: { posicao: number; rolagem: number; ate: number } | null = null;
 
   const posicaoCamera = new THREE.Vector3(0, 0, 10);
   const alvoCamera = new THREE.Vector3();
@@ -107,6 +111,8 @@ export async function iniciar(nivelInicial: Nivel): Promise<void> {
     ativo = false;
     cancelAnimationFrame(quadroId);
     document.removeEventListener('visibilitychange', aoMudarVisibilidade);
+    document.removeEventListener('click', aoClicar, true);
+    for (const tipo of ['wheel', 'touchstart', 'keydown']) window.removeEventListener(tipo, aoInterromper);
     window.removeEventListener('resize', aoRedimensionar);
     observador.disconnect();
     for (const cena of cenas.values()) cena.descartar();
@@ -145,8 +151,12 @@ export async function iniciar(nivelInicial: Nivel): Promise<void> {
     }
 
     const estagio = estagioDaRolagem(geometria, window.scrollY, window.innerHeight);
-    posicao += (estagio.posicao - posicao) * (1 - Math.exp(-dt * SUAVIDADE));
+    posicao = suavizar(posicao, estagio.posicao, dt);
     const pesos = pesosDasSecoes(posicao, secoes.length);
+    if (ancora && (Math.abs(window.scrollY - ancora.rolagem) <= TOLERANCIA_DA_ANCORA_PX || agora > ancora.ate)) {
+      ancora = null;
+    }
+    const pesosDoAlvo = pesosDasSecoes(posicaoDeMontagem(estagio.posicao, ancora?.posicao ?? null), secoes.length);
     const quadro: ContextoDoQuadro = { posicao, indice: estagio.indice, fracao: estagio.fracao, ids, pesos };
 
     camada?.atualizar(quadro, tempo, dt);
@@ -165,7 +175,7 @@ export async function iniciar(nivelInicial: Nivel): Promise<void> {
       const id = ids[k];
       if (!id) continue;
       const peso = pesos[k] ?? 0;
-      permanencia.set(id, acumularPermanencia(permanencia.get(id) ?? 0, peso, dt));
+      permanencia.set(id, acumularPermanencia(permanencia.get(id) ?? 0, pesosDoAlvo[k] ?? 0, dt));
       if (permaneceuOBastante(permanencia.get(id) ?? 0)) montar(id);
       const cena = cenas.get(id);
       const padrao = palco.celular ? SEM_DESLOCAMENTO : DESLOCAMENTO_DESKTOP[id];
@@ -235,6 +245,22 @@ export async function iniciar(nivelInicial: Nivel): Promise<void> {
     quadroId = requestAnimationFrame(quadro);
   };
 
+  function aoClicar(evento: MouseEvent) {
+    const ligacao = evento.target instanceof Element ? evento.target.closest('a[href^="#"]') : null;
+    const id = ligacao?.getAttribute('href')?.slice(1);
+    const destino = id ? document.getElementById(id) : null;
+    if (!destino) return;
+    const maximo = Math.max(0, geometria.alturaDocumento - window.innerHeight);
+    const rolagem = limitar(destino.getBoundingClientRect().top + window.scrollY, 0, maximo);
+    ancora = {
+      posicao: estagioDaRolagem(geometria, rolagem, window.innerHeight).posicao,
+      rolagem,
+      ate: performance.now() + VALIDADE_DA_ANCORA_MS,
+    };
+  }
+  function aoInterromper() {
+    ancora = null;
+  }
   function aoMudarVisibilidade() {
     if (!ativo) return;
     if (document.hidden) cancelAnimationFrame(quadroId);
@@ -251,6 +277,8 @@ export async function iniciar(nivelInicial: Nivel): Promise<void> {
     encerrar();
   });
   document.addEventListener('visibilitychange', aoMudarVisibilidade);
+  document.addEventListener('click', aoClicar, true);
+  for (const tipo of ['wheel', 'touchstart', 'keydown']) window.addEventListener(tipo, aoInterromper, { passive: true });
   window.addEventListener('resize', aoRedimensionar);
   observador.observe(document.body);
   medir();

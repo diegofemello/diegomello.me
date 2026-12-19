@@ -1,5 +1,87 @@
+import { randomBytes } from 'node:crypto';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { gzipSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
-import { avaliarOrcamento } from './check-orcamento.mjs';
+import { avaliarOrcamento, medir, medirHomes } from './check-orcamento.mjs';
+
+const gz = (conteudo) => gzipSync(conteudo, { level: 9 }).length;
+
+function fixture(arquivos) {
+  const dist = mkdtempSync(join(tmpdir(), 'orcamento-'));
+  for (const [relativo, conteudo] of Object.entries(arquivos)) {
+    mkdirSync(dirname(join(dist, relativo)), { recursive: true });
+    writeFileSync(join(dist, relativo), conteudo);
+  }
+  return dist;
+}
+
+const FONTE = randomBytes(5000);
+const FONTE_EN = randomBytes(9000);
+const HTML = '<!doctype html><html><head><link rel="stylesheet" href="/_astro/a.css"></head><body><p>oi</p><script type="module" src="/_astro/entrada.js"></script></body></html>';
+const CSS = "@font-face{font-family:X;src:url('/fontes/f.woff2') format('woff2')}body{color:red}";
+const ENTRADA = 'import"./a.js";const t=()=>import("./tres.js");t();';
+const BASE = {
+  'index.html': HTML,
+  '_astro/a.css': CSS,
+  'fontes/f.woff2': FONTE,
+  '_astro/entrada.js': ENTRADA,
+  '_astro/a.js': 'export const a=1;'.repeat(50),
+  '_astro/tres.js': randomBytes(8000),
+};
+
+describe('medir', () => {
+  it('primeira tela = HTML + CSS + fonte do @font-face, sem o JS', () => {
+    const m = medir(fixture(BASE));
+    expect(m.primeiraTela).toBe(gz(Buffer.from(HTML)) + gz(Buffer.from(CSS)) + gz(FONTE));
+  });
+
+  it('import() dinâmico vai para pacote3d e o import estático fica no JS inicial', () => {
+    const m = medir(fixture(BASE));
+    expect(m.jsInicial).toBe(gz(Buffer.from(ENTRADA)) + gz(Buffer.from(BASE['_astro/a.js'])));
+    expect(m.pacote3d).toBe(gz(BASE['_astro/tres.js']));
+  });
+
+  it('referência local do HTML que não existe no dist reprova, dizendo qual', () => {
+    const { ['_astro/a.css']: _css, ...semCss } = BASE;
+    expect(() => medir(fixture(semCss))).toThrow(/a\.css/);
+  });
+
+  it('fonte referenciada pelo CSS que sumiu reprova, dizendo qual', () => {
+    const { ['fontes/f.woff2']: _fonte, ...semFonte } = BASE;
+    expect(() => medir(fixture(semFonte))).toThrow(/f\.woff2/);
+  });
+
+  it('import estático de JS que sumiu reprova', () => {
+    const { ['_astro/a.js']: _js, ...semJs } = BASE;
+    expect(() => medir(fixture(semJs))).toThrow(/a\.js/);
+  });
+});
+
+describe('medirHomes', () => {
+  it('mede PT e EN e vale a maior de cada medida', () => {
+    const htmlEn = HTML.replace('/fontes/f.woff2', '/fontes/f.woff2');
+    const cssEn = "@font-face{font-family:X;src:url('/fontes/f-en.woff2') format('woff2')}";
+    const dist = fixture({
+      ...BASE,
+      'en/index.html': htmlEn.replace('/_astro/a.css', '/_astro/en.css'),
+      '_astro/en.css': cssEn,
+      'fontes/f-en.woff2': FONTE_EN,
+    });
+    const m = medirHomes(dist);
+    const pt = medir(dist, 'index.html');
+    const en = medir(dist, 'en/index.html');
+    expect(en.primeiraTela).toBeGreaterThan(pt.primeiraTela);
+    expect(m.primeiraTela).toBe(en.primeiraTela);
+    expect(Object.keys(m.paginas)).toEqual(['index.html', 'en/index.html']);
+  });
+
+  it('lista os bytes gzip de cada fonte', () => {
+    const m = medirHomes(fixture({ ...BASE, 'en/index.html': HTML }));
+    expect(m.fontes['fontes/f.woff2']).toBe(gz(FONTE));
+  });
+});
 
 const dentro = { primeiraTela: 90_000, jsInicial: 12_000, pacote3d: 180_000 };
 
