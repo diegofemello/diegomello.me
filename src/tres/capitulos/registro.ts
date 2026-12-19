@@ -3,8 +3,11 @@ import type { Capitulo, DefinicaoDaCamada } from '../nucleo/tipos';
 
 /** Capítulos 3D por id, carregados sob demanda. Id ausente = a seção fica só com o HTML. */
 export const REGISTRO: Partial<Record<CapituloId, () => Promise<Capitulo>>> = {
-  abertura: async () => (await import('./teste')).capituloDeTeste,
+  abertura: async () => (await import('./abertura')).capitulo,
+  harness: async () => (await import('./harness')).capitulo,
+  firjan: async () => (await import('./firjan')).capitulo,
+  trajetoria: async () => (await import('./trajetoria')).capitulo,
 };
 
-/** Camada global opcional, montada uma vez antes dos capítulos. */
-export const CAMADA: (() => Promise<DefinicaoDaCamada>) | null = null;
+/** Camada global opcional, montada uma vez antes dos capítulos: a nebulosa de partículas. */
+export const CAMADA: (() => Promise<DefinicaoDaCamada>) | null = async () => (await import('../particulas/nebulosa')).camada;
