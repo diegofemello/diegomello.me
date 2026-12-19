@@ -1,12 +1,20 @@
 import * as THREE from 'three';
-import { CAPITULOS, type CapituloId } from '../../conteudo/ids';
-import { REGISTRO } from '../capitulos/registro';
+import { CAPITULOS_3D, type CapituloId } from '../../conteudo/ids';
+import { CAMADA, REGISTRO } from '../capitulos/registro';
+import {
+  acumularPermanencia,
+  desistiu,
+  type EstadoDeMontagem,
+  permaneceuOBastante,
+  podeTentar,
+  registrarFalha,
+} from './montagem';
 import { criarPalco } from './palco';
 import { ajustarPorQuadros } from './qualidade';
-import { pesosDasSecoes, posicaoDaRolagem } from './rolagem';
-import type { CenaDoCapitulo, Nivel } from './tipos';
+import { estagioDaRolagem, type GeometriaDaPagina, pesosDasSecoes, suavizarDegrau } from './rolagem';
+import type { CamadaGlobal, CenaDoCapitulo, ContextoDoQuadro, Nivel } from './tipos';
 
-const DESLOCAMENTO_DESKTOP: Record<CapituloId, [number, number]> = {
+const DESLOCAMENTO_DESKTOP: Record<CapituloId, readonly [number, number]> = {
   abertura: [0.16, 0.07],
   bit: [0.14, 0.05],
   harness: [-0.2, 0],
@@ -17,26 +25,33 @@ const DESLOCAMENTO_DESKTOP: Record<CapituloId, [number, number]> = {
   sala: [0.12, 0.1],
   contato: [0.12, 0.1],
 };
+const SEM_DESLOCAMENTO: readonly [number, number] = [0, 0];
 
 const QUADROS_DE_AQUECIMENTO = 30;
 const SUAVIDADE = 4.8;
+const DT_MAXIMO = 0.1;
 
 const limitar = (valor: number, minimo: number, maximo: number) => Math.min(Math.max(valor, minimo), maximo);
 
 /**
  * Sobe o palco 3D atrás do conteúdo e o conduz pela rolagem. Chamado só pelo carregador, depois do `load`.
- * Lança se o WebGL não existir; o carregador cai para o nível estático.
+ * Lança se o WebGL não existir; o carregador cai para o nível estático. Erro durante um quadro também
+ * encerra o 3D e deixa só o HTML, com um aviso.
  */
 export async function iniciar(nivelInicial: Nivel): Promise<void> {
   const raiz = document.documentElement;
   const palco = criarPalco(nivelInicial, document.body);
-  const secoes = CAPITULOS.flatMap((id) => {
+  const secoes = CAPITULOS_3D.flatMap((id) => {
     const elemento = document.getElementById(id);
     return elemento ? [{ id, elemento }] : [];
   });
+  const ids = secoes.map((secao) => secao.id);
   const cenas = new Map<CapituloId, CenaDoCapitulo>();
   const montando = new Set<CapituloId>();
-  let topos: number[] = [];
+  const montagens = new Map<CapituloId, EstadoDeMontagem>();
+  const permanencia = new Map<CapituloId, number>();
+  let camada: CamadaGlobal | null = null;
+  let geometria: GeometriaDaPagina = { topos: [], alturas: [], alturaDocumento: 0 };
   let posicao = 0;
   let quadroId = 0;
   let ativo = true;
@@ -44,6 +59,7 @@ export async function iniciar(nivelInicial: Nivel): Promise<void> {
   let inicio = 0;
   let aquecimento = QUADROS_DE_AQUECIMENTO;
   let amostras: number[] = [];
+  let enquadramento = '';
 
   const posicaoCamera = new THREE.Vector3(0, 0, 10);
   const alvoCamera = new THREE.Vector3();
@@ -51,20 +67,39 @@ export async function iniciar(nivelInicial: Nivel): Promise<void> {
   const somaAlvo = new THREE.Vector3();
 
   const medir = () => {
-    topos = secoes.map(({ elemento }) => elemento.getBoundingClientRect().top + window.scrollY);
+    geometria = {
+      topos: secoes.map(({ elemento }) => elemento.getBoundingClientRect().top + window.scrollY),
+      alturas: secoes.map(({ elemento }) => elemento.getBoundingClientRect().height),
+      alturaDocumento: document.documentElement.scrollHeight,
+    };
+  };
+
+  const reiniciarAmostragem = () => {
+    amostras = [];
+    aquecimento = QUADROS_DE_AQUECIMENTO;
   };
 
   const montar = (id: CapituloId) => {
     const fabrica = REGISTRO[id];
     if (!fabrica || cenas.has(id) || montando.has(id)) return;
+    const agora = performance.now();
+    if (!podeTentar(montagens.get(id), agora)) return;
     montando.add(id);
     fabrica()
       .then((capitulo) => capitulo.montar(palco))
       .then((cena) => {
-        if (ativo) cenas.set(id, cena);
-        else cena.descartar();
+        montando.delete(id);
+        if (ativo) {
+          cenas.set(id, cena);
+          reiniciarAmostragem();
+        } else cena.descartar();
       })
-      .catch(() => montando.delete(id));
+      .catch(() => {
+        montando.delete(id);
+        const estado = registrarFalha(montagens.get(id), performance.now());
+        montagens.set(id, estado);
+        if (desistiu(estado)) console.warn(`3D: o capítulo "${id}" não montou depois de ${estado.falhas} tentativas.`);
+      });
   };
 
   const encerrar = () => {
@@ -76,6 +111,8 @@ export async function iniciar(nivelInicial: Nivel): Promise<void> {
     observador.disconnect();
     for (const cena of cenas.values()) cena.descartar();
     cenas.clear();
+    camada?.descartar();
+    camada = null;
     palco.encerrar();
     raiz.dataset.nivel = 'estatico';
   };
@@ -89,11 +126,10 @@ export async function iniciar(nivelInicial: Nivel): Promise<void> {
     raiz.dataset.nivel = proximo;
   };
 
-  const quadro = (agora: number) => {
-    if (!ativo) return;
-    const dt = Math.min((agora - anterior) / 1000, 0.1);
-    const tempo = (agora - inicio) / 1000;
+  const corpoDoQuadro = (agora: number) => {
     const bruto = agora - anterior;
+    const dt = limitar(bruto / 1000, 0, DT_MAXIMO);
+    const tempo = (agora - inicio) / 1000;
     anterior = agora;
 
     if (aquecimento > 0) aquecimento -= 1;
@@ -102,59 +138,100 @@ export async function iniciar(nivelInicial: Nivel): Promise<void> {
       if (amostras.length > 120) amostras = amostras.slice(-120);
       const ajustado = ajustarPorQuadros(palco.nivel, amostras);
       if (ajustado !== palco.nivel) {
-        amostras = [];
-        aquecimento = QUADROS_DE_AQUECIMENTO;
+        reiniciarAmostragem();
         rebaixar(ajustado);
         if (!ativo) return;
       }
     }
 
-    const alvo = posicaoDaRolagem(topos, window.scrollY, window.innerHeight);
-    posicao += (alvo - posicao) * (1 - Math.exp(-dt * SUAVIDADE));
+    const estagio = estagioDaRolagem(geometria, window.scrollY, window.innerHeight);
+    posicao += (estagio.posicao - posicao) * (1 - Math.exp(-dt * SUAVIDADE));
     const pesos = pesosDasSecoes(posicao, secoes.length);
+    const quadro: ContextoDoQuadro = { posicao, indice: estagio.indice, fracao: estagio.fracao, ids, pesos };
+
+    camada?.atualizar(quadro, tempo, dt);
 
     let somaPesos = 0;
-    let solida = 0;
+    let zoom = 0;
     let deslocX = 0;
     let deslocY = 0;
+    let solidez = 0;
+    let forcaDoBloom = 1;
+    let dominante: CenaDoCapitulo | null = null;
+    let pesoDominante = 0;
     somaPosicao.set(0, 0, 0);
     somaAlvo.set(0, 0, 0);
-    secoes.forEach(({ id }, k) => {
+    for (let k = 0; k < secoes.length; k++) {
+      const id = ids[k];
+      if (!id) continue;
       const peso = pesos[k] ?? 0;
-      if (peso > 0) montar(id);
-      const deslocamento = DESLOCAMENTO_DESKTOP[id];
-      deslocX += deslocamento[0] * peso;
-      deslocY += deslocamento[1] * peso;
+      permanencia.set(id, acumularPermanencia(permanencia.get(id) ?? 0, peso, dt));
+      if (permaneceuOBastante(permanencia.get(id) ?? 0)) montar(id);
       const cena = cenas.get(id);
-      if (!cena) return;
-      cena.atualizar(peso, tempo, dt);
-      if (peso <= 0) return;
-      const visao = cena.camera(limitar(posicao - k, 0, 1));
+      const padrao = palco.celular ? SEM_DESLOCAMENTO : DESLOCAMENTO_DESKTOP[id];
+      if (!cena) {
+        deslocX += padrao[0] * peso;
+        deslocY += padrao[1] * peso;
+        continue;
+      }
+      cena.atualizar(peso, tempo, dt, quadro);
+      if (peso <= 0) continue;
+      const fracao = k === estagio.indice ? estagio.fracao : k < estagio.indice ? 1 : 0;
+      const visao = cena.camera(fracao);
+      const desloc = visao.deslocamento ?? padrao;
       somaPosicao.addScaledVector(visao.posicao, peso);
       somaAlvo.addScaledVector(visao.alvo, peso);
+      zoom += (visao.zoom ?? 1) * peso;
+      deslocX += desloc[0] * peso;
+      deslocY += desloc[1] * peso;
       somaPesos += peso;
-      if (cena.solida) solida = Math.max(solida, peso);
-    });
+      if (cena.solida) solidez = Math.max(solidez, suavizarDegrau(0.82, 0.99, peso));
+      forcaDoBloom *= cena.forcaDoBloom?.(peso) ?? 1;
+      if (peso > pesoDominante) {
+        pesoDominante = peso;
+        dominante = cena;
+      }
+    }
+
     if (somaPesos > 0) {
       posicaoCamera.copy(somaPosicao).divideScalar(somaPesos);
       alvoCamera.copy(somaAlvo).divideScalar(somaPesos);
     }
     palco.camera.position.copy(posicaoCamera);
     palco.camera.lookAt(alvoCamera);
-    if (palco.celular) palco.enquadrar(0, 0, 1);
-    else palco.enquadrar(deslocX, deslocY, 1);
+    const zoomFinal = somaPesos > 0 ? zoom / somaPesos : 1;
+    const chave = `${deslocX.toFixed(4)}|${deslocY.toFixed(4)}|${zoomFinal.toFixed(4)}|${palco.camera.aspect.toFixed(4)}`;
+    if (chave !== enquadramento) {
+      enquadramento = chave;
+      palco.enquadrar(deslocX, deslocY, zoomFinal);
+    }
+    palco.camera.updateMatrixWorld();
+    for (const cena of cenas.values()) cena.aposCamera?.(palco, quadro);
 
-    palco.bloom.strength = (palco.celular ? 0.95 : 1.15) * (1 - 0.5 * solida);
-    palco.bloom.threshold = 0.06 + 0.72 * solida;
-    palco.desenhar();
-    quadroId = requestAnimationFrame(quadro);
+    if (palco.bloom) {
+      palco.bloom.strength = (palco.celular ? 0.95 : 1.15) * forcaDoBloom * (1 - 0.5 * solidez);
+      palco.bloom.threshold = 0.06 + 0.72 * solidez;
+    }
+    if (dominante?.desenhar) dominante.desenhar(palco);
+    else palco.desenhar();
+  };
+
+  const quadro = (agora: number) => {
+    if (!ativo) return;
+    try {
+      corpoDoQuadro(agora);
+    } catch (erro) {
+      console.warn('3D desligado: erro durante o quadro.', erro instanceof Error ? erro.message : String(erro));
+      encerrar();
+      return;
+    }
+    if (ativo) quadroId = requestAnimationFrame(quadro);
   };
 
   const retomar = () => {
     cancelAnimationFrame(quadroId);
     anterior = performance.now();
-    aquecimento = QUADROS_DE_AQUECIMENTO;
-    amostras = [];
+    reiniciarAmostragem();
     quadroId = requestAnimationFrame(quadro);
   };
 
@@ -177,8 +254,20 @@ export async function iniciar(nivelInicial: Nivel): Promise<void> {
   window.addEventListener('resize', aoRedimensionar);
   observador.observe(document.body);
   medir();
-  posicao = posicaoDaRolagem(topos, window.scrollY, window.innerHeight);
+  posicao = estagioDaRolagem(geometria, window.scrollY, window.innerHeight).posicao;
   raiz.dataset.nivel = palco.nivel;
+
+  if (CAMADA) {
+    try {
+      camada = await (await CAMADA()).montar(palco);
+    } catch {
+      console.warn('3D: a camada global não montou; seguindo sem ela.');
+    }
+    if (!ativo) {
+      camada?.descartar();
+      return;
+    }
+  }
   inicio = performance.now();
   if (!document.hidden) retomar();
 }

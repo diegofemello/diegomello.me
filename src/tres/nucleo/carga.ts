@@ -4,7 +4,10 @@ import type { SinaisDoAparelho } from './tipos';
 function temWebgl(): boolean {
   try {
     const sonda = document.createElement('canvas');
-    return (sonda.getContext('webgl2') ?? sonda.getContext('webgl')) !== null;
+    const contexto = sonda.getContext('webgl2');
+    if (contexto === null) return false;
+    contexto.getExtension('WEBGL_lose_context')?.loseContext();
+    return true;
   } catch {
     return false;
   }
@@ -21,10 +24,12 @@ function economizaDados(): boolean {
 }
 
 function lerSinais(): SinaisDoAparelho {
+  const reduzirMovimento = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const economizarDados = economizaDados();
   return {
-    webgl: temWebgl(),
-    reduzirMovimento: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
-    economizarDados: economizaDados(),
+    webgl: reduzirMovimento || economizarDados ? false : temWebgl(),
+    reduzirMovimento,
+    economizarDados,
     memoriaGb: memoriaDoAparelho(),
     nucleos: navigator.hardwareConcurrency || null,
     larguraCss: window.innerWidth,

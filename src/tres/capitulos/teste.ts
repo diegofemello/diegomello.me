@@ -1,10 +1,7 @@
 import * as THREE from 'three';
 import type { Capitulo, CenaDoCapitulo, Palco } from '../nucleo/tipos';
 
-/**
- * Capítulo de TESTE do núcleo 3D (T6): um icosaedro em arame atrás do conteúdo, só para provar palco,
- * rolagem, câmera e bloom. Não é item do portão; a T7 o substitui pelo capítulo real da abertura.
- */
+/** Capítulo mínimo (icosaedro em arame e núcleo brilhante) que exercita palco, rolagem, câmera e bloom. */
 export const capituloDeTeste: Capitulo = {
   id: 'abertura',
   async montar(palco: Palco): Promise<CenaDoCapitulo> {

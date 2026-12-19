@@ -25,9 +25,12 @@ describe('escolherNivel', () => {
     expect(escolherNivel({ ...bom, memoriaGb: 2 })).toBe('medio');
     expect(escolherNivel({ ...bom, memoriaGb: 0.5 })).toBe('medio');
   });
-  it('devolve medio com 4 nucleos ou menos', () => {
-    expect(escolherNivel({ ...bom, nucleos: 4 })).toBe('medio');
+  it('devolve medio com 2 nucleos ou menos', () => {
     expect(escolherNivel({ ...bom, nucleos: 2 })).toBe('medio');
+    expect(escolherNivel({ ...bom, nucleos: 1 })).toBe('medio');
+  });
+  it('4 nucleos (iPhone) seguem em alto', () => {
+    expect(escolherNivel({ ...bom, nucleos: 4 })).toBe('alto');
   });
   it('devolve alto no resto, inclusive com sinais desconhecidos', () => {
     expect(escolherNivel(bom)).toBe('alto');
@@ -50,6 +53,13 @@ describe('ajustarPorQuadros', () => {
   });
   it('não muda quando a mediana é saudável', () => {
     expect(ajustarPorQuadros('alto', amostras(90, 58))).toBe('alto');
+  });
+  it('30 fps estáveis não rebaixam', () => {
+    expect(ajustarPorQuadros('alto', amostras(90, 30))).toBe('alto');
+    expect(ajustarPorQuadros('alto', amostras(90, 28))).toBe('alto');
+  });
+  it('25 fps rebaixam', () => {
+    expect(ajustarPorQuadros('alto', amostras(90, 25))).toBe('medio');
   });
   it('usa a mediana: poucos picos de queda não rebaixam', () => {
     const lista = amostras(90, 60);
