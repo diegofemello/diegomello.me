@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { FICHAS, type FichaId } from '../../conteudo/ids';
@@ -45,20 +44,15 @@ function caixa(cena: THREE.Object3D, l: number, a: number, p: number, material: 
   return malha;
 }
 
-/** Reflexo do ambiente (PMREM do RoomEnvironment): a etapa mais pesada da montagem, feita sozinha num quadro. */
-function montarReflexo(cena: THREE.Scene, palco: Palco): void {
-  const geradorDeAmbiente = new THREE.PMREMGenerator(palco.renderer);
-  cena.environment = geradorDeAmbiente.fromScene(new RoomEnvironment(), 0.04).texture;
-  cena.environmentIntensity = 0.32;
-  geradorDeAmbiente.dispose();
-}
+/** Intensidade do hemisfério: compensa o antigo mapa de ambiente (PMREM do RoomEnvironment a 0,32), que custava ~400 ms num quadro. */
+const INTENSIDADE_DO_HEMISFERIO = 3.8;
 
 /** Piso, paredes, rodapé, tapete e janela da sala, com a luz do protótipo (sol, abajur, mesa, telas). */
 function montarAmbiente(cena: THREE.Scene, palco: Palco): void {
   const rnd = criarAleatorio(2026);
   const liso = (cor: string, aspereza = 0.85) => new THREE.MeshStandardMaterial({ color: cor, roughness: aspereza });
 
-  cena.add(new THREE.HemisphereLight('#ffe2c8', '#6e4028', 0.95));
+  cena.add(new THREE.HemisphereLight('#ffe2c8', '#6e4028', INTENSIDADE_DO_HEMISFERIO));
   const sol = new THREE.DirectionalLight('#ffd6ac', 1.2);
   sol.position.set(5, 9, 8);
   sol.target.position.set(-0.5, 0, -1.5);
@@ -284,6 +278,35 @@ function texturasDaCena(raiz: THREE.Object3D): THREE.Texture[] {
   return [...texturas];
 }
 
+/**
+ * O `compileAsync` não compila os materiais de profundidade das sombras: sem este desenho, eles compilam no primeiro
+ * quadro em que a sala domina. Desenha a cena uma vez na variante da tela (tone mapping ACES), sem corte por
+ * frustum, recortado a 1 px (as sombras têm alvo próprio e não são recortadas).
+ */
+function aquecerSombras(renderer: THREE.WebGLRenderer, cena: THREE.Scene, camera: THREE.PerspectiveCamera): void {
+  const cortes: [THREE.Object3D, boolean][] = [];
+  cena.traverse((o) => {
+    cortes.push([o, o.frustumCulled]);
+    o.frustumCulled = false;
+  });
+  const tom = renderer.toneMapping;
+  const recorte = renderer.getScissorTest();
+  const area = renderer.getScissor(new THREE.Vector4());
+  camera.position.copy(BASE);
+  camera.lookAt(OLHAR);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.setScissorTest(true);
+  renderer.setScissor(0, 0, 1, 1);
+  try {
+    renderer.render(cena, camera);
+  } finally {
+    renderer.setScissor(area.x, area.y, area.z, area.w);
+    renderer.setScissorTest(recorte);
+    renderer.toneMapping = tom;
+    for (const [o, corte] of cortes) o.frustumCulled = corte;
+  }
+}
+
 function liberar(raiz: THREE.Object3D): void {
   const texturas = new Set<THREE.Texture>();
   raiz.traverse((o) => {
@@ -328,8 +351,6 @@ export const capitulo: Capitulo = {
       baixandoModelos.catch(() => undefined);
       baixandoQuadros.catch(() => undefined);
       await proximoQuadro();
-      montarReflexo(cena, palco);
-      await proximoQuadro();
       montarAmbiente(cena, palco);
       await proximoQuadro();
       modelos = await baixandoModelos;
@@ -370,9 +391,10 @@ export const capitulo: Capitulo = {
         palco.renderer.initTexture(t);
         await proximoQuadro();
       }
+      await proximoQuadro();
+      aquecerSombras(palco.renderer, cena, camera);
     } catch (erro) {
       liberar(cena);
-      cena.environment?.dispose();
       throw erro;
     }
 
@@ -480,7 +502,6 @@ export const capitulo: Capitulo = {
         document.removeEventListener('click', aoClicar);
         document.removeEventListener('pointermove', aoMover);
         liberar(cena);
-        cena.environment?.dispose();
       },
     };
   },
