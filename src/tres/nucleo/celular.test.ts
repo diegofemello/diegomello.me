@@ -27,13 +27,18 @@ describe('layout de painel desde a primeira pintura', () => {
   const base = readFileSync(join(process.cwd(), 'src', 'layouts', 'Base.astro'), 'utf8');
   const carga = readFileSync(join(process.cwd(), 'src', 'tres', 'nucleo', 'carga.ts'), 'utf8');
 
-  it('um script inline no head liga data-painel só com sinais baratos, no mesmo limiar do CSS', () => {
+  it('um script inline no head só liga data-tres e data-painel depois dos sinais baratos e da sonda de WebGL, no mesmo limiar do CSS', () => {
     const script = /<script is:inline slot="head">([\s\S]*?)<\/script>/.exec(home)?.[1] ?? '';
     expect(script).toContain(`(max-width: ${LARGURA_MAXIMA_DO_CELULAR}px)`);
     expect(script).toContain('(prefers-reduced-motion: reduce)');
     expect(script).toContain('saveData');
     expect(script).toContain("dataset.painel='on'");
-    expect(script).not.toMatch(/webgl|getContext/i);
+    const sinais = Math.max(script.indexOf('saveData'), script.indexOf('(prefers-reduced-motion: reduce)'));
+    const sonda = script.indexOf("getContext('webgl2')");
+    expect(sonda).toBeGreaterThan(sinais);
+    expect(script).toContain('loseContext');
+    expect(script.indexOf("dataset.tres='on'")).toBeGreaterThan(sonda);
+    expect(script.indexOf("dataset.painel='on'")).toBeGreaterThan(sonda);
     expect(base).toContain('<slot name="head" />');
   });
 
