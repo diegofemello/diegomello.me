@@ -1,6 +1,12 @@
 import { BASE_API, type IdiomaDaApi, type TurnoDoHistorico } from './api';
 import { perguntar } from './perguntas';
 
+/**
+ * Quadros de animação entre acrescentar a resposta e rolar a página: o 1º vê o ResizeObserver de `paradas-dom.ts`
+ * agendar o refazer, o 2º roda o refazer (que tira `data-paradas`), o 3º religa `data-paradas` e o 4º rola.
+ */
+const QUADROS_ATE_AS_PARADAS = 4;
+
 function elemento<T extends Element>(raiz: ParentNode, seletor: string, tipo: new () => T): T | null {
   const achado = raiz.querySelector(seletor);
   return achado instanceof tipo ? achado : null;
@@ -28,11 +34,35 @@ export function iniciarChat(raiz: ParentNode, idioma: IdiomaDaApi): void {
   const historico: TurnoDoHistorico[] = [];
   let enviando = false;
 
-  const acrescentar = (papel: TurnoDoHistorico['papel'], texto: string): void => {
+  const acrescentar = (papel: TurnoDoHistorico['papel'], texto: string): HTMLParagraphElement => {
     const linha = document.createElement('p');
     linha.dataset.papel = papel;
     linha.textContent = texto;
     conversa.append(linha);
+    return linha;
+  };
+
+  /**
+   * Depois da resposta: o início dela vai ao topo da caixa da conversa (rolagem interna, sem mexer na página) e, se o
+   * fim do formulário ficou abaixo da janela, a página rola até o fim, onde o chat fecha a página e o encaixe aceita
+   * parar. A rolagem da página espera `paradas-dom.ts` refazer as paradas com o novo tamanho (o ResizeObserver agenda
+   * o refazer para o quadro seguinte, e o refazer religa `data-paradas` no outro): rolar antes faria o encaixe devolver
+   * a página.
+   */
+  const mostrarResposta = (linha: HTMLElement): void => {
+    conversa.scrollTop += linha.getBoundingClientRect().top - conversa.getBoundingClientRect().top;
+    let quadros = 0;
+    const passo = (): void => {
+      quadros += 1;
+      if (quadros < QUADROS_ATE_AS_PARADAS) {
+        requestAnimationFrame(passo);
+        return;
+      }
+      if (form.getBoundingClientRect().bottom > window.innerHeight) {
+        window.scrollTo({ top: document.documentElement.scrollHeight - window.innerHeight });
+      }
+    };
+    requestAnimationFrame(passo);
   };
 
   const trocarPeloEmail = (): void => {
@@ -68,8 +98,8 @@ export function iniciarChat(raiz: ParentNode, idioma: IdiomaDaApi): void {
       liberar();
       if (resultado.tipo === 'resposta') {
         historico.push({ papel: 'visitante', texto: pergunta }, { papel: 'site', texto: resultado.texto });
-        acrescentar('site', resultado.texto);
-        campo.focus();
+        mostrarResposta(acrescentar('site', resultado.texto));
+        campo.focus({ preventScroll: true });
         return;
       }
       if (resultado.tipo === 'limite' || resultado.tipo === 'invalida') {
