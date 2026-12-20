@@ -36,6 +36,7 @@ import { forcaDoClarao } from './clarao';
 import { recolherParaEstatico, recolherSecao } from './recolher';
 import { estagioDaRolagem, type GeometriaDaPagina, pesosDasSecoes, suavizarDegrau } from './rolagem';
 import type { CamadaGlobal, CenaDoCapitulo, ContextoDoQuadro, Nivel, VisaoDaCamera } from './tipos';
+import { aplicarVoo, deveVoar, DURACAO_DO_VOO_MS, ESTRELAS, progressoDoVoo } from './voo';
 
 const QUADROS_DE_AQUECIMENTO = 30;
 const TOLERANCIA_DA_ANCORA_PX = 3;
@@ -79,6 +80,9 @@ export async function iniciar(nivelInicial: Nivel): Promise<void> {
   let amostras: number[] = [];
   let enquadramento = '';
   let ancora: { posicao: number; rolagem: number; ate: number } | null = null;
+  let voo: { inicio: number; estrela: THREE.Vector3; href: string } | null = null;
+  let navegou = false;
+  const aDesvanecer = document.querySelectorAll<HTMLElement>('main, body > header');
 
   const visao: VisaoMedia = { posicao: new THREE.Vector3(0, 0, 10), alvo: new THREE.Vector3(), zoom: 1, deslocamento: [0, 0] };
   const parcelas: ParcelaDaVisao[] = secoes.map(() => ({ peso: 0, visao: null, padrao: ENQUADRAMENTO_CELULAR }));
@@ -153,12 +157,28 @@ export async function iniciar(nivelInicial: Nivel): Promise<void> {
     preparo().catch(() => undefined);
   };
 
+  const navegar = (href: string) => {
+    if (navegou) return;
+    navegou = true;
+    window.location.assign(href);
+  };
+
+  const desvanecerPagina = (opacidade: string, transicao: string) => {
+    for (const elemento of aDesvanecer) {
+      elemento.style.transition = transicao;
+      elemento.style.opacity = opacidade;
+    }
+  };
+
   const encerrar = () => {
     if (!ativo) return;
     ativo = false;
     cancelAnimationFrame(quadroId);
+    if (voo) navegar(voo.href);
     document.removeEventListener('visibilitychange', aoMudarVisibilidade);
     document.removeEventListener('click', aoClicar, true);
+    document.removeEventListener('click', aoClicarVerTudo, true);
+    window.removeEventListener('pageshow', aoVoltar);
     consultaDoCelular().removeEventListener('change', aoMudarDeLimiar);
     for (const tipo of ['wheel', 'touchstart', 'keydown']) window.removeEventListener(tipo, aoInterromper);
     window.removeEventListener('resize', aoRedimensionar);
@@ -272,6 +292,11 @@ export async function iniciar(nivelInicial: Nivel): Promise<void> {
     }
 
     mediaDasVisoes(parcelas, visao, visao);
+    if (voo) {
+      const decorrido = agora - voo.inicio;
+      aplicarVoo(visao, voo.estrela, progressoDoVoo(decorrido));
+      if (decorrido >= DURACAO_DO_VOO_MS) navegar(voo.href);
+    }
     palco.camera.position.copy(visao.posicao);
     palco.camera.lookAt(visao.alvo);
     const zoomFinal = visao.zoom;
@@ -354,6 +379,29 @@ export async function iniciar(nivelInicial: Nivel): Promise<void> {
       ate: performance.now() + VALIDADE_DA_ANCORA_MS,
     };
   }
+  function aoClicarVerTudo(evento: MouseEvent) {
+    if (voo || evento.defaultPrevented || evento.detail === 0) return;
+    const ligacao = evento.target instanceof Element ? evento.target.closest('a.ver-tudo') : null;
+    if (!(ligacao instanceof HTMLAnchorElement) || (ligacao.target !== '' && ligacao.target !== '_self') || ligacao.hasAttribute('download')) return;
+    const secao = ligacao.closest('section')?.id;
+    const capitulo = ids.find((id) => id === secao);
+    const estrela = capitulo ? ESTRELAS[capitulo] : undefined;
+    if (!capitulo || !estrela || !cenas.has(capitulo)) return;
+    const reduzir = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const clique = { ctrl: evento.ctrlKey, meta: evento.metaKey, shift: evento.shiftKey, botao: evento.button };
+    if (!deveVoar(palco.nivel, reduzir, clique)) return;
+    evento.preventDefault();
+    const href = ligacao.href;
+    voo = { inicio: performance.now(), estrela, href };
+    desvanecerPagina('0', `opacity ${Math.round(DURACAO_DO_VOO_MS * 0.7)}ms ease-in`);
+    window.setTimeout(() => navegar(href), DURACAO_DO_VOO_MS + 250);
+  }
+  function aoVoltar(evento: PageTransitionEvent) {
+    if (!evento.persisted) return;
+    voo = null;
+    navegou = false;
+    desvanecerPagina('', '');
+  }
   function aoInterromper() {
     ancora = null;
   }
@@ -378,6 +426,8 @@ export async function iniciar(nivelInicial: Nivel): Promise<void> {
   });
   document.addEventListener('visibilitychange', aoMudarVisibilidade);
   document.addEventListener('click', aoClicar, true);
+  document.addEventListener('click', aoClicarVerTudo, true);
+  window.addEventListener('pageshow', aoVoltar);
   for (const tipo of ['wheel', 'touchstart', 'keydown']) window.addEventListener(tipo, aoInterromper, { passive: true });
   window.addEventListener('resize', aoRedimensionar);
   consultaDoCelular().addEventListener('change', aoMudarDeLimiar);

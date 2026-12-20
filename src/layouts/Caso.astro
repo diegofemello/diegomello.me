@@ -35,9 +35,12 @@ const { contato } = conteudo;
 const chamada = conteudo.capitulos.contato;
 ---
 <Base idioma={idioma} titulo={titulo} descricao={resumo}>
+  <script is:inline slot="head">
+    (function(){try{var d=document.documentElement,c=navigator.connection;if(matchMedia('(prefers-reduced-motion: reduce)').matches||(c&&c.saveData))return;var g=document.createElement('canvas').getContext('webgl2');if(!g)return;var e=g.getExtension('WEBGL_lose_context');if(e)e.loseContext();d.dataset.tres='on'}catch(x){}})();
+  </script>
   <article class="caso" style={`--c: ${TONS[caso]}`}>
+    <div class="cena" data-cena={caso} aria-hidden="true"></div>
     <header class="topo" data-capitulo={caso}>
-      <slot name="cena" />
       <a class="voltar" href={voltar}>
         <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false">
           <path d="M14 8H3M7 4 3 8l4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
@@ -86,9 +89,48 @@ const chamada = conteudo.capitulos.contato;
   </article>
 </Base>
 
+<script>
+  import '../tres/nucleo/caso';
+</script>
+
 <style>
   .caso {
     container-type: inline-size;
+  }
+  .cena {
+    display: none;
+  }
+  :global(html[data-tres='on']:not([data-nivel='estatico'])) .cena {
+    display: block;
+    position: relative;
+    height: 280px;
+    margin-top: 8px;
+    overflow: hidden;
+    contain: layout paint;
+    border: 1px solid var(--linha);
+    border-radius: 14px;
+    background: var(--bg);
+  }
+  .cena :global(canvas) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  @media (min-width: 761px) {
+    :global(html[data-tres='on']:not([data-nivel='estatico'])) .cena {
+      height: 380px;
+    }
+  }
+  @media (min-width: 1000px) {
+    :global(html[data-tres='on']:not([data-nivel='estatico'])) .cena {
+      height: 440px;
+    }
+  }
+  @media print {
+    :global(html[data-tres='on']:not([data-nivel='estatico'])) .cena {
+      display: none;
+    }
   }
   .topo {
     display: grid;
