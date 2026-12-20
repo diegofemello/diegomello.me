@@ -16,6 +16,7 @@ import { avisarPortaoDaSala, portaoDaSala } from './portao-da-sala-dom';
 
 const TOLERANCIA_DA_PARADA_PX = 4;
 const FOLGA_PARA_SEGUIR_PX = 48;
+const INSISTENCIAS_DO_SEGUIR = 3;
 const EMPURRAO_DO_TOQUE_PX = 12;
 
 const editavel = (alvo: EventTarget | null, tecla: string): boolean =>
@@ -66,9 +67,12 @@ const conteudoDe = (secao: HTMLElement): Faixa | null => {
  * devolve a ela toque, trackpad e teclado, e a roda não tem passo seguinte). Na reta final (da metade do caminho entre
  * a penúltima e a última parada do mergulho em diante, onde o encaixe já leva à última), a raiz ganha
  * `touch-action: pan-up pinch-zoom` (só a rolagem para cima): o dedo que sobe não arrasta a página além, nem o toque
- * que começa enquanto o encaixe ainda chega à última (o valor vale desde o início do toque), onde o navegador o entende. Ali, roda ou tecla para a frente (a roda também no painel da janela estreita, onde o
- * encaixe é nativo), toque que empurra além (`ultrapassou`) ou dedo que sobe contam como intenção (`avisarPortaoDaSala`). A troca de `data-sala` refaz as paradas na hora (antes da rolagem
- * nativa de um clique em âncora) e, se o portão abriu com `seguir`, a página vai em rolagem suave até a 1ª parada da sala.
+ * que começa enquanto o encaixe ainda chega à última (o valor vale desde o início do toque), onde o navegador o
+ * entende. Ali, roda ou tecla para a frente (a roda também no painel da janela estreita, onde o encaixe é nativo),
+ * toque que empurra além (`ultrapassou`) ou dedo que sobe contam como intenção (`avisarPortaoDaSala`). A troca de
+ * `data-sala` refaz as paradas na hora (antes da rolagem nativa de um clique em âncora) e, se o portão abriu com
+ * `seguir`, a página vai em rolagem suave até a 1ª parada da sala; se o encaixe de uma roda ainda em curso a devolve à
+ * última do mergulho, ela insiste no fim da rolagem (`scrollend`).
  */
 function iniciarParadas(): void {
   const secoes = CAPITULOS_3D.flatMap((id) => {
@@ -102,10 +106,20 @@ function iniciarParadas(): void {
     raiz.style.touchAction = travar ? 'pan-up pinch-zoom' : '';
   };
 
+  let insistencias = 0;
   const seguirParaASala = () => {
     if (!portaoDaSala.seguir || raiz.dataset.sala === 'carregando') return;
-    portaoDaSala.seguir = false;
-    if (!ultima || !primeiraDaSala || Math.abs(window.scrollY - ultima.de) > FOLGA_PARA_SEGUIR_PX) return;
+    const desiste =
+      !ultima ||
+      !primeiraDaSala ||
+      insistencias >= INSISTENCIAS_DO_SEGUIR ||
+      window.scrollY < Math.min(reta, ultima.de - FOLGA_PARA_SEGUIR_PX) ||
+      window.scrollY >= primeiraDaSala.de - TOLERANCIA_DA_PARADA_PX;
+    if (desiste || !primeiraDaSala) {
+      portaoDaSala.seguir = false;
+      return;
+    }
+    insistencias++;
     window.scrollTo({ top: primeiraDaSala.de, behavior: 'smooth' });
   };
 
@@ -198,6 +212,7 @@ function iniciarParadas(): void {
   window.addEventListener('wheel', aoRodar, { passive: false });
   window.addEventListener('keydown', aoTeclar);
   window.addEventListener('scroll', aoRolar, { passive: true });
+  window.addEventListener('scrollend', seguirParaASala);
   window.addEventListener('touchstart', aoTocar, { passive: true });
   window.addEventListener('touchmove', aoArrastar, { passive: true });
   new ResizeObserver(agendar).observe(document.body);
