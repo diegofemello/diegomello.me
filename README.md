@@ -26,6 +26,8 @@ Bit, Harness, Firjan e Trajetória também têm página própria (`/bit`, `/harn
 
 ![Capítulo Bit com o diagrama 3D da arquitetura](docs/readme/capitulo-bit.webp)
 
+![A sala em 3D: mesa de trabalho, sofá e gatos](docs/readme/sala.webp)
+
 ## Engenharia
 
 ### 3D com Three.js

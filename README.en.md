@@ -26,6 +26,8 @@ Bit, Harness, Firjan and Career also have their own pages (`/en/bit`, `/en/harne
 
 ![Bit chapter with the 3D architecture diagram](docs/readme/capitulo-bit.webp)
 
+![The 3D room: work desk, sofa and cats](docs/readme/sala.webp)
+
 ## Engineering
 
 ### 3D with Three.js
