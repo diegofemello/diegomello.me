@@ -73,7 +73,8 @@ ${MASCARA}
 vec2 centroDaCelula(float t, vec3 grade) {
   float linha = floor((t + 0.5) / grade.x);
   float coluna = t - linha * grade.x;
-  return vec2((coluna - (grade.x - 1.0) * 0.5) * grade.z, ((grade.y - 1.0) * 0.5 - linha) * grade.z);
+  float vazias = linha > grade.y - 1.5 ? (grade.x * grade.y - 137.0) * 0.5 : 0.0;
+  return vec2((coluna + vazias - (grade.x - 1.0) * 0.5) * grade.z, ((grade.y - 1.0) * 0.5 - linha) * grade.z);
 }
 void main() {
   float tamanho = aDados.x;

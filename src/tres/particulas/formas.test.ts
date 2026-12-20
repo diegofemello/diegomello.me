@@ -13,6 +13,8 @@ import {
   gerarBit,
   gradeFirjan,
   ladoDaCelula,
+  layoutDaConstelacao,
+  NOS_DA_CONSTELACAO,
   type Vetor,
 } from './formas';
 
@@ -42,6 +44,18 @@ describe('grade da Firjan', () => {
     expect(new Set(grade.map(([x, y]) => `${x.toFixed(3)}|${y.toFixed(3)}`)).size).toBe(137);
   });
 
+  it.each([
+    [FIRJAN.colunas, FIRJAN.espaco],
+    [FIRJAN.colunasNoCelular, FIRJAN.espacoNoCelular],
+  ])('a última linha incompleta fica centralizada na grade (%i colunas)', (colunas, espaco) => {
+    const grade = gradeFirjan(colunas, espaco);
+    const linhas = Math.ceil(137 / colunas);
+    const ultima = grade.slice((linhas - 1) * colunas);
+    expect(ultima.length).toBeLessThan(colunas);
+    const meio = (ultima[0]?.[0] ?? 0) + ((ultima[ultima.length - 1]?.[0] ?? 0) - (ultima[0]?.[0] ?? 0)) / 2;
+    expect(meio).toBeCloseTo(0, 6);
+  });
+
   it('cada partícula cai dentro de uma célula e todas as 137 recebem partículas', () => {
     const n = 137 * 6;
     const forma = formaFirjan(n, 3);
@@ -58,6 +72,16 @@ describe('grade da Firjan', () => {
     }
     expect(fora).toEqual([]);
     expect(usadas.size).toBe(137);
+  });
+});
+
+describe('layout da constelação', () => {
+  it('a folha mais solta (az-900) não pende em cauda longa da ligação com o azure', () => {
+    const layout = layoutDaConstelacao();
+    const posicao = (id: string) => layout[NOS_DA_CONSTELACAO.findIndex((no) => no.id === id)] ?? [0, 0, 0];
+    const a = posicao('az-900');
+    const b = posicao('azure');
+    expect(Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])).toBeLessThanOrEqual(1.6);
   });
 });
 

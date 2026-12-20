@@ -3,7 +3,9 @@ import { suavizar } from '../nucleo/montagem';
 import { precompilar } from '../nucleo/precompilar';
 import { suavizarDegrau } from '../nucleo/rolagem';
 import type { Capitulo, CenaDoCapitulo, Palco, VisaoDaCamera } from '../nucleo/tipos';
-import { criarAleatorio, SEMENTE } from '../particulas/formas';
+import { criarAleatorio, SEMENTE, type Vetor } from '../particulas/formas';
+import { ALTURA_DO_TRACO, posicaoDaLeitura, RECUO_DA_LEITURA, raioNaTelaDaEsfera } from '../particulas/leitura';
+import { projetar } from '../particulas/rotulos';
 import { MASCARA } from '../particulas/shaders';
 
 /** Texturas hospedadas pelo site (NASA; origem e licença em `docs/licencas.md`). */
@@ -33,9 +35,9 @@ const TRECHOS: readonly (readonly [number, number])[] = [
   [0.24, 0.25],
   [0.44, 0.5],
   [0.6, 0.625],
-  [0.75, 0.75],
-  [0.86, 0.875],
-  [0.93, 1],
+  [0.69, 0.75],
+  [0.76, 0.875],
+  [0.82, 1],
   [1, 1],
 ];
 
@@ -202,11 +204,14 @@ void main() {
 
 const FRAGMENTO_DA_DOBRA = `
 uniform float uOpacidade;
+uniform vec3 uDisco;
 varying vec3 vCor;
 varying vec4 vClip;
 ${MASCARA}
 void main() {
-  gl_FragColor = vec4(vCor * uOpacidade * (1.0 - ${APAGAR_SOB_TEXTO} * sobTexto(vClip)), 1.0);
+  vec2 p = vClip.xy / vClip.w;
+  float fora = smoothstep(uDisco.z - 0.012, uDisco.z + 0.012, length(vec2((p.x - uDisco.x) * uAspecto, p.y - uDisco.y)));
+  gl_FragColor = vec4(vCor * uOpacidade * fora * (1.0 - ${APAGAR_SOB_TEXTO} * sobTexto(vClip)), 1.0);
   #include <colorspace_fragment>
 }`;
 
@@ -275,6 +280,7 @@ export const capitulo: Capitulo = {
       peso: { value: 0 },
       opacidade: { value: 0 },
       sol: { value: SOL },
+      disco: { value: new THREE.Vector3(0, 0, 0) },
     };
     const materialDoGlobo = new THREE.ShaderMaterial({
       uniforms: { tDia: { value: texturas.dia }, tNoite: { value: texturas.noite }, uSol: u.sol, uPeso: u.peso, ...palco.veu },
@@ -298,7 +304,7 @@ export const capitulo: Capitulo = {
       blending: THREE.AdditiveBlending,
     });
     const materialDaDobra = new THREE.ShaderMaterial({
-      uniforms: { uOpacidade: u.opacidade, ...palco.veu },
+      uniforms: { uOpacidade: u.opacidade, uDisco: u.disco, ...palco.veu },
       vertexShader: VERTICE_DA_DOBRA,
       fragmentShader: FRAGMENTO_DA_DOBRA,
       transparent: true,
@@ -371,6 +377,17 @@ export const capitulo: Capitulo = {
     const leituraKm = leitura?.querySelector('[data-km]') ?? null;
     const formatoDoKm = new Intl.NumberFormat(document.documentElement.lang || 'pt-BR');
     const naAltitude = new THREE.Vector3();
+    const noClip = new THREE.Vector3();
+    const rioVetor: Vetor = [rio.x, rio.y, rio.z];
+    const tela = { x: 0, y: 0, ok: false };
+    const traco = document.createElement('span');
+    Object.assign(traco.style, { position: 'absolute', background: 'var(--ink-2)' });
+    const caixaDaLeitura = { largura: 0, altura: 0 };
+    let ladoDoTraco = '';
+    if (leitura instanceof HTMLElement) {
+      Object.assign(leitura.style, { left: '0', top: '0', bottom: 'auto' });
+      leitura.appendChild(traco);
+    }
     let kmEscrito = -1;
     let opacidadeDaLeitura = 0;
     let fracaoDoQuadro = 0;
@@ -422,8 +439,48 @@ export const capitulo: Capitulo = {
           }
         }
       },
+      aposCamera(palcoAtual) {
+        const camera = palcoAtual.camera;
+        if (dobra.visible) {
+          noClip.copy(CENTRO).project(camera);
+          const raioNdc = raioNaTelaDaEsfera(camera.position.distanceTo(CENTRO), RAIO * 1.012, camera.projectionMatrix.elements[5] ?? 1);
+          u.disco.value.set(noClip.x, noClip.y, Math.min(raioNdc, 1e4));
+        }
+        if (!(leitura instanceof HTMLElement) || opacidadeDaLeitura <= 0) return;
+        if (caixaDaLeitura.largura === 0) {
+          caixaDaLeitura.largura = leitura.offsetWidth;
+          caixaDaLeitura.altura = leitura.offsetHeight;
+        }
+        projetar(rioVetor, camera, tela, undefined);
+        const janela = { largura: window.innerWidth, altura: window.innerHeight };
+        const pouso = tela.ok ? posicaoDaLeitura(tela, caixaDaLeitura, janela) : null;
+        if (!pouso) {
+          leitura.style.visibility = 'hidden';
+          return;
+        }
+        leitura.style.visibility = '';
+        leitura.style.transform = `translate(${pouso.x.toFixed(1)}px, ${pouso.y.toFixed(1)}px)`;
+        if (pouso.lado === ladoDoTraco) return;
+        ladoDoTraco = pouso.lado;
+        leitura.style.textAlign = pouso.lado === 'direita' ? 'left' : pouso.lado === 'esquerda' ? 'right' : 'center';
+        Object.assign(
+          traco.style,
+          pouso.lado === 'abaixo'
+            ? { left: '50%', right: 'auto', top: `${-RECUO_DA_LEITURA * 0.7}px`, width: '1px', height: `${RECUO_DA_LEITURA * 0.7}px` }
+            : {
+                left: pouso.lado === 'direita' ? `${-RECUO_DA_LEITURA}px` : 'auto',
+                right: pouso.lado === 'esquerda' ? `${-RECUO_DA_LEITURA}px` : 'auto',
+                top: `${ALTURA_DO_TRACO}px`,
+                width: `${RECUO_DA_LEITURA}px`,
+                height: '1px',
+              },
+        );
+      },
       descartar() {
-        if (leitura instanceof HTMLElement) leitura.style.opacity = '';
+        if (leitura instanceof HTMLElement) {
+          leitura.style.cssText = '';
+          traco.remove();
+        }
         palco.cena.remove(grupo);
         liberar();
         imagens = null;

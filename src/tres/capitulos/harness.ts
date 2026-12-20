@@ -22,7 +22,7 @@ export const capitulo = capituloDeNebulosa(
       cor: '#b592ff',
     },
     {
-      ponto: (celular) => (celular ? [1.1, 0.35, 0] : [0.2, 3, 0]),
+      ponto: (celular) => (celular ? [1.1, 1.3, 0] : [0.2, 3, 0]),
       titulo: { pt: 'hooks', en: 'hooks' },
       subtitulo: { pt: 'a trava', en: 'the lock' },
       cor: '#ff7a5c',

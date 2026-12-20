@@ -102,6 +102,11 @@ const ANCORAS: Readonly<Record<string, Vetor>> = {
   'harness-claude': [-0.4, 3.3, -2.4],
 };
 const RAIO_DA_CONSTELACAO = 5.8;
+/**
+ * Distância máxima (unidades do layout) de uma folha ao único vizinho dela: sem isso a cauda do AZ-900 desce até
+ * o texto da abertura. Só encurta a ligação; os dados do grafo não mudam.
+ */
+const ALCANCE_DA_FOLHA: Readonly<Record<string, number>> = { 'az-900': 1.5 };
 
 let layoutEmCache: Vetor[] | null = null;
 
@@ -167,11 +172,23 @@ export function layoutDaConstelacao(): readonly Vetor[] {
   const centro = p.reduce<Vetor>((s, v) => [s[0] + v[0] / p.length, s[1] + v[1] / p.length, s[2] + v[2] / p.length], [0, 0, 0]);
   const centrados = p.map<Vetor>((v) => [v[0] - centro[0], v[1] - centro[1], v[2] - centro[2]]);
   const raio = Math.max(...centrados.map((v) => Math.hypot(v[0], v[1], v[2]))) || 1;
-  layoutEmCache = centrados.map<Vetor>((v) => [
+  const escalados = centrados.map<Vetor>((v) => [
     (v[0] * RAIO_DA_CONSTELACAO) / raio,
     (v[1] * RAIO_DA_CONSTELACAO) / raio,
     (v[2] * RAIO_DA_CONSTELACAO) / raio,
   ]);
+  for (const [id, alcance] of Object.entries(ALCANCE_DA_FOLHA)) {
+    const i = nos.findIndex((item) => item.id === id);
+    const vizinho = PARES.flatMap(([a, b]) => (a === i ? [b] : b === i ? [a] : []))[0];
+    const de = escalados[i];
+    const para = vizinho === undefined ? undefined : escalados[vizinho];
+    if (!de || !para) continue;
+    const d: Vetor = [de[0] - para[0], de[1] - para[1], de[2] - para[2]];
+    const comprimento = Math.hypot(d[0], d[1], d[2]);
+    if (comprimento <= alcance) continue;
+    escalados[i] = [para[0] + (d[0] * alcance) / comprimento, para[1] + (d[1] * alcance) / comprimento, para[2] + (d[2] * alcance) / comprimento];
+  }
+  layoutEmCache = escalados;
   return layoutEmCache;
 }
 
@@ -301,11 +318,15 @@ export function formaHarness(n: number, semente: number): Float32Array {
 
 export const ladoDaCelula = (espaco: number) => espaco * 0.74;
 
-/** Centro de cada uma das 137 células do design system, em linhas de `colunas`, centrada na origem. */
+/**
+ * Centro de cada uma das 137 células do design system, em linhas de `colunas`, centrada na origem; a última linha,
+ * incompleta, fica centralizada (o `centroDaCelula` do shader da nebulosa faz a mesma conta).
+ */
 export function gradeFirjan(colunas: number, espaco: number): [number, number][] {
   const linhas = Math.ceil(FIRJAN.celulas / colunas);
+  const vazias = linhas * colunas - FIRJAN.celulas;
   return Array.from({ length: FIRJAN.celulas }, (_, t) => [
-    ((t % colunas) - (colunas - 1) / 2) * espaco,
+    ((t % colunas) + (Math.floor(t / colunas) === linhas - 1 ? vazias / 2 : 0) - (colunas - 1) / 2) * espaco,
     ((linhas - 1) / 2 - Math.floor(t / colunas)) * espaco,
   ]);
 }

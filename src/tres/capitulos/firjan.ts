@@ -9,9 +9,16 @@ const linhaDaCelula = (t: number, celular: boolean) => {
 };
 const ladoEsquerdo = (celular: boolean) =>
   celular ? -(FIRJAN.colunasNoCelular / 2) * FIRJAN.espacoNoCelular : -(FIRJAN.colunas / 2) * FIRJAN.espaco - 1.35;
+const primeiraLinhaCheia = (primeiraCelula: number, celular: boolean) =>
+  Math.ceil(primeiraCelula / (celular ? FIRJAN.colunasNoCelular : FIRJAN.colunas)) *
+  (celular ? FIRJAN.colunasNoCelular : FIRJAN.colunas);
 const nivel =
   (primeiraCelula: number) =>
-  (celular: boolean): Vetor => [ladoEsquerdo(celular), linhaDaCelula(primeiraCelula, celular) + (celular ? 0.5 : 0.08), 0];
+  (celular: boolean): Vetor => [
+    ladoEsquerdo(celular),
+    linhaDaCelula(primeiraLinhaCheia(primeiraCelula, celular), celular) + (celular ? 0.5 : FIRJAN.espaco / 2),
+    0,
+  ];
 
 /**
  * Firjan: a nebulosa vira a grade de 137 componentes; a câmera sobe por ela. Rótulos com os níveis do atomic

@@ -18,7 +18,7 @@ export const capitulo = capituloDeNebulosa(
   ancoras(
     'trajetoria',
     anosDaTrajetoria().map(({ ano, t }) => ({
-      ponto: (celular: boolean): Vetor => [eixoDaTrajetoria(t)[0] - 0.2, celular ? 0.75 : 1, 0],
+      ponto: (celular: boolean): Vetor => [eixoDaTrajetoria(t)[0] - 0.2, celular ? 0.75 : -0.87, 0],
       titulo: { pt: String(ano), en: String(ano) },
       cor: ano >= 2021 ? '#ffd27a' : '#9aa3bb',
     })),
