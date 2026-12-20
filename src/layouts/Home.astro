@@ -74,6 +74,10 @@ const resumo = resumoDoGrafico(diasDoBuild, idioma, conteudo.numeros.resumoDoGra
     position: relative;
     z-index: 1;
   }
+  html[data-nivel='alto'] main,
+  html[data-nivel='medio'] main {
+    padding-bottom: 0;
+  }
   .palco-3d {
     position: fixed;
     inset: 0;
@@ -155,7 +159,7 @@ const resumo = resumoDoGrafico(diasDoBuild, idioma, conteudo.numeros.resumoDoGra
       height: 210vh;
       min-height: 0;
       padding: 0;
-      grid-template-rows: calc(100svh - 7rem - 1.68 * max(3.5rem, 15vw)) auto auto;
+      grid-template-rows: calc(100svh - 9.5rem - 1.68 * max(3.5rem, 15vw)) auto auto;
       align-content: start;
     }
     html[data-painel='on'] .abertura h1 {
@@ -211,8 +215,14 @@ const resumo = resumoDoGrafico(diasDoBuild, idioma, conteudo.numeros.resumoDoGra
       line-height: 1.5;
     }
     html[data-painel='on'] .painel .numeros {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
       column-gap: 14px;
+    }
+    html[data-painel='on'] .painel .numeros div {
+      grid-column: span 2;
+    }
+    html[data-painel='on'] .painel .numeros div:nth-child(3n + 1):nth-last-child(2),
+    html[data-painel='on'] .painel .numeros div:nth-child(3n + 2):last-child {
+      grid-column: span 3;
     }
     html[data-painel='on'] .painel .numeros div {
       padding: 10px 0 12px;
@@ -224,8 +234,6 @@ const resumo = resumoDoGrafico(diasDoBuild, idioma, conteudo.numeros.resumoDoGra
       font-size: 10px;
     }
     html[data-painel='on'] .contato {
-      margin-inline: calc(var(--pad) * -1);
-      padding-inline: var(--pad);
       background: var(--bg);
     }
   }

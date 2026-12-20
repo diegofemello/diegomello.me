@@ -19,7 +19,7 @@ export const ENQUADRAMENTO_DESKTOP: Readonly<Record<CapituloId, Enquadre>> = {
   numeros: { deslocamento: [-0.04, -0.17], zoom: 1 },
   trajetoria: { deslocamento: [0, -0.31], zoom: 1 },
   mergulho: { deslocamento: [0, 0], zoom: 1 },
-  sala: { deslocamento: [0.17, 0], zoom: 1 },
+  sala: { deslocamento: [0.2, 0], zoom: 0.78 },
   contato: { deslocamento: [0.12, 0.1], zoom: 1 },
 };
 

@@ -34,8 +34,17 @@ const { capitulo, contato, chat } = Astro.props;
 
 <style>
   .contato {
-    padding: clamp(80px, 14vh, 160px) 0 clamp(40px, 7vh, 80px);
+    margin-inline: calc(var(--pad) * -1);
+    padding: clamp(80px, 14vh, 160px) var(--pad) clamp(40px, 7vh, 80px);
     border-top: 1px solid var(--linha);
+  }
+  @media screen and (min-width: 761px) {
+    :global(html[data-nivel='alto']) .contato,
+    :global(html[data-nivel='medio']) .contato {
+      padding-top: clamp(200px, 36vh, 380px);
+      border-top: 0;
+      background: linear-gradient(#02030800, var(--bg) 42%);
+    }
   }
   h2 {
     font-size: clamp(1.6rem, 9.5vw, 9rem);

@@ -13,7 +13,7 @@ const linhas = abertura.nome.split(' ');
 <section id="abertura" class="abertura" aria-labelledby="abertura-titulo">
   <Estatica id="abertura" />
   <h1 id="abertura-titulo">{linhas.map((linha) => <span>{linha}</span>)}</h1>
-  <p class="cargo"><strong>{abertura.cargo}</strong> · {abertura.local}</p>
+  <p class="cargo"><strong>{abertura.cargo}</strong> · <span class="local">{abertura.local}</span></p>
   <div class="base painel">
     <div class="apresentacao">
       <p class="resumo">{abertura.resumo}</p>
@@ -71,6 +71,9 @@ const linhas = abertura.nome.split(' ');
   .cargo strong {
     font-weight: 500;
     color: var(--ink);
+  }
+  .local {
+    white-space: nowrap;
   }
   .base {
     display: grid;
