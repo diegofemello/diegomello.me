@@ -240,7 +240,7 @@ export const conteudo: Conteudo = {
     enviar: 'Ask',
     enviando: 'Answering',
     indisponivel: 'The chat is down right now. Email still works.',
-    limite: 'Too many questions in a short time. Try again in a few minutes or send an email.',
+    limite: "You've reached the question limit for now. Try again later or write to diegofemello@hotmail.com.",
     invalida: `I could not send that question. Try rewording it, up to ${LIMITE_DA_PERGUNTA_NA_TELA} characters.`,
   },
   naoEncontrada: {

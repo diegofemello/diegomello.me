@@ -241,7 +241,7 @@ export const conteudo: Conteudo = {
     enviar: 'Perguntar',
     enviando: 'Respondendo',
     indisponivel: 'O chat está fora do ar agora. O e-mail continua funcionando.',
-    limite: 'Muitas perguntas em pouco tempo. Tente de novo daqui a alguns minutos ou escreva por e-mail.',
+    limite: 'Você chegou ao limite de perguntas por agora. Tente mais tarde ou escreva para diegofemello@hotmail.com.',
     invalida: `Não consegui enviar essa pergunta. Tente reescrever, com até ${LIMITE_DA_PERGUNTA_NA_TELA} caracteres.`,
   },
   naoEncontrada: {
