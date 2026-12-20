@@ -1,5 +1,6 @@
 import type { CasoId } from '../../conteudo/ids';
 import { CAMADA, REGISTRO } from '../capitulos/registro';
+import { digitando, FIM_DA_DIGITACAO } from './digitacao-dom';
 import { ENQUADRAMENTO_CELULAR, ENQUADRAMENTO_DESKTOP } from './enquadramento';
 import { criarPalco } from './palco';
 import { JanelaDeFps } from './qualidade';
@@ -104,6 +105,7 @@ export async function iniciarCaso(hospedeiro: HTMLElement, id: CasoId): Promise<
     cancelAnimationFrame(quadroId);
     document.removeEventListener('visibilitychange', aoMudarVisibilidade);
     window.removeEventListener('resize', aoRedimensionarJanela);
+    window.removeEventListener(FIM_DA_DIGITACAO, redimensionarAdiado);
     window.clearTimeout(adiarRedimensao);
     observadorDeTamanho.disconnect();
     observadorDeVisao.disconnect();
@@ -174,6 +176,10 @@ export async function iniciarCaso(hospedeiro: HTMLElement, id: CasoId): Promise<
   }
 
   function aoRedimensionarJanela() {
+    if (!digitando()) redimensionarAdiado();
+  }
+
+  function redimensionarAdiado() {
     window.clearTimeout(adiarRedimensao);
     adiarRedimensao = window.setTimeout(() => {
       if (!ativo) return;
@@ -194,6 +200,7 @@ export async function iniciarCaso(hospedeiro: HTMLElement, id: CasoId): Promise<
   });
   document.addEventListener('visibilitychange', aoMudarVisibilidade);
   window.addEventListener('resize', aoRedimensionarJanela);
+  window.addEventListener(FIM_DA_DIGITACAO, redimensionarAdiado);
   observadorDeTamanho.observe(hospedeiro);
   observadorDeVisao.observe(hospedeiro);
   ajustar();

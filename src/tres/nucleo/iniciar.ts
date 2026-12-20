@@ -33,6 +33,7 @@ import { criarControleDoVoo } from './controle-do-voo';
 import { criarPalco } from './palco';
 import { estadoDosPaineis } from './paineis';
 import { depoisDoMergulho } from './portao-da-sala';
+import { digitando, ehCampoDeTexto, FIM_DA_DIGITACAO } from './digitacao-dom';
 import { armarPortaoDaSala, avisarPortaoDaSala, portaoDaSala } from './portao-da-sala-dom';
 import { ajustarPorQuadros } from './qualidade';
 import { forcaDoClarao, pesosDeVisao } from './clarao';
@@ -200,6 +201,7 @@ export async function iniciar(nivelInicial: Nivel): Promise<void> {
     consultaDoCelular().removeEventListener('change', aoMudarDeLimiar);
     for (const tipo of ['wheel', 'touchstart', 'keydown']) window.removeEventListener(tipo, aoInterromper);
     window.removeEventListener('resize', aoRedimensionar);
+    window.removeEventListener(FIM_DA_DIGITACAO, aoFimDaDigitacao);
     observador.disconnect();
     for (const cena of cenas.values()) cena.descartar();
     cenas.clear();
@@ -396,10 +398,10 @@ export async function iniciar(nivelInicial: Nivel): Promise<void> {
     const rolagem = limitar(destino.getBoundingClientRect().top + window.scrollY, 0, maximo);
     return { rolagem, posicao: estagioDaRolagem(geometria, rolagem, window.innerHeight).posicao };
   };
-  const abrirParaODestino = (destino: Element, bloco: ScrollLogicalPosition) => {
+  const abrirParaODestino = (destino: Element, bloco: ScrollLogicalPosition | null) => {
     if (!comPortao || portaoDaSala.estado.fase === 'aberto') return;
     avisarPortaoDaSala({ tipo: 'ancora' });
-    requestAnimationFrame(() => requestAnimationFrame(() => destino.scrollIntoView({ block: bloco })));
+    if (bloco) requestAnimationFrame(() => requestAnimationFrame(() => destino.scrollIntoView({ block: bloco })));
   };
   function aoClicar(evento: MouseEvent) {
     const ligacao = evento.target instanceof Element ? evento.target.closest('a[href^="#"]') : null;
@@ -422,7 +424,7 @@ export async function iniciar(nivelInicial: Nivel): Promise<void> {
   }
   function aoFocar(evento: FocusEvent) {
     const alvo = evento.target instanceof Element ? evento.target : null;
-    if (alvo?.closest('#sala, #contato')) abrirParaODestino(alvo, 'nearest');
+    if (alvo?.closest('#sala, #contato')) abrirParaODestino(alvo, ehCampoDeTexto(alvo) ? null : 'nearest');
   }
   function aoClicarVerTudo(evento: MouseEvent) {
     const qualquer = evento.target instanceof Element ? evento.target.closest('a[href]') : null;
@@ -455,10 +457,17 @@ export async function iniciar(nivelInicial: Nivel): Promise<void> {
     medir();
   }
   function aoRedimensionar() {
+    if (digitando()) return;
     palco.redimensionar();
     medir();
   }
-  const observador = new ResizeObserver(medir);
+  function aoFimDaDigitacao() {
+    palco.redimensionar();
+    medir();
+  }
+  const observador = new ResizeObserver(() => {
+    if (!digitando()) medir();
+  });
 
   palco.renderer.domElement.addEventListener('webglcontextlost', (evento) => {
     evento.preventDefault();
@@ -471,6 +480,7 @@ export async function iniciar(nivelInicial: Nivel): Promise<void> {
   window.addEventListener('hashchange', aoMudarHash);
   for (const tipo of ['wheel', 'touchstart', 'keydown']) window.addEventListener(tipo, aoInterromper, { passive: true });
   window.addEventListener('resize', aoRedimensionar);
+  window.addEventListener(FIM_DA_DIGITACAO, aoFimDaDigitacao);
   consultaDoCelular().addEventListener('change', aoMudarDeLimiar);
   observador.observe(document.body);
   medir();

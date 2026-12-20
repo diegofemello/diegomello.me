@@ -1,11 +1,13 @@
 import { CAPITULOS_3D } from '../../conteudo/ids';
 import { consultaDoCelular, rolagemParaLeitura, visibilidadeDoPainel } from './celular';
+import { digitando, FIM_DA_DIGITACAO } from './digitacao-dom';
 import { FRACAO_DA_ABERTURA, FRACAO_DO_CAPITULO } from './paradas';
 import { estagioDaRolagem, type GeometriaDaPagina, suavizarDegrau } from './rolagem';
 
 /**
  * Estado dos painéis do celular, lido pelo núcleo 3D para enquadrar o palco. Os painéis são conduzidos
- * aqui, sem three e sem esperar o 3D: o texto aparece pela rolagem mesmo que o 3D nunca suba.
+ * aqui, sem three e sem esperar o 3D: o texto aparece pela rolagem mesmo que o 3D nunca suba. No modo digitação
+ * (`digitacao-dom.ts`) nada se remede; a medição volta uma vez quando ele desliga.
  */
 export const estadoDosPaineis = {
   ligado: false,
@@ -107,9 +109,12 @@ function iniciarPaineis(): void {
     });
   };
 
-  const remedir = () => {
+  const medirEAplicar = () => {
     medir();
     agendar();
+  };
+  const remedir = () => {
+    if (!digitando()) medirEAplicar();
   };
 
   const aoCruzarOLimiar = () => {
@@ -163,6 +168,7 @@ function iniciarPaineis(): void {
   aplicar();
   window.addEventListener('scroll', agendar, { passive: true });
   window.addEventListener('resize', remedir);
+  window.addEventListener(FIM_DA_DIGITACAO, medirEAplicar);
   celular.addEventListener('change', aoCruzarOLimiar);
   document.addEventListener('focusin', aoFocar);
   const observador = new ResizeObserver(remedir);

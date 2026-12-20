@@ -11,6 +11,7 @@ import {
   RODA_PARADA,
   ultimaDoMergulho,
 } from './paradas';
+import { digitando, FIM_DA_DIGITACAO } from './digitacao-dom';
 import { teclaDeAvanco, ultrapassou } from './portao-da-sala';
 import { avisarPortaoDaSala, portaoDaSala } from './portao-da-sala-dom';
 
@@ -73,6 +74,10 @@ const conteudoDe = (secao: HTMLElement): Faixa | null => {
  * `data-sala` refaz as paradas na hora (antes da rolagem nativa de um clique em âncora) e, se o portão abriu com
  * `seguir`, a página vai em rolagem suave até a 1ª parada da sala; se o encaixe de uma roda ainda em curso a devolve à
  * última do mergulho, ela insiste no fim da rolagem (`scrollend`).
+ *
+ * Modo digitação (`digitacao-dom.ts`): com um campo de texto em foco, nada se refaz (o teclado encolhe a janela e o
+ * navegador rola até o campo); ao sair dele (`FIM_DA_DIGITACAO`, ainda com `data-digitando`), as paradas se refazem
+ * uma vez: o encaixe só volta com os marcadores novos, e a posição atual, válida neles, não salta.
  */
 function iniciarParadas(): void {
   const secoes = CAPITULOS_3D.flatMap((id) => {
@@ -136,7 +141,7 @@ function iniciarParadas(): void {
     conteudos: secoes.map(conteudoDe),
   });
 
-  const refazer = () => {
+  const remontar = () => {
     agendado = false;
     delete raiz.dataset.paradas;
     const emCelular = celular.matches && raiz.dataset.painel === 'on';
@@ -170,8 +175,13 @@ function iniciarParadas(): void {
     }
   };
 
+  const refazer = () => {
+    agendado = false;
+    if (!digitando()) remontar();
+  };
+
   const agendar = () => {
-    if (agendado) return;
+    if (agendado || digitando()) return;
     agendado = true;
     requestAnimationFrame(refazer);
   };
@@ -217,6 +227,7 @@ function iniciarParadas(): void {
   window.addEventListener('touchmove', aoArrastar, { passive: true });
   new ResizeObserver(agendar).observe(document.body);
   window.addEventListener('resize', agendar);
+  window.addEventListener(FIM_DA_DIGITACAO, remontar);
   celular.addEventListener('change', agendar);
   new MutationObserver((registros) => {
     if (registros.some((registro) => registro.attributeName === 'data-sala')) refazer();

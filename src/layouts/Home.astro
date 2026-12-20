@@ -152,12 +152,12 @@ const resumo = resumoDoGrafico(diasDoBuild, idioma, conteudo.numeros.resumoDoGra
     scroll-snap-stop: always;
   }
   @media screen and (max-width: 760px) and (prefers-reduced-motion: no-preference) {
-    html[data-painel='on'][data-paradas]:not([data-nivel='estatico']) {
+    html[data-painel='on'][data-paradas]:not([data-nivel='estatico']):not([data-digitando]) {
       scroll-snap-type: y mandatory;
     }
   }
   @media screen and (min-width: 761px) and (prefers-reduced-motion: no-preference) {
-    html[data-tres='on'][data-paradas]:not([data-nivel='estatico']) {
+    html[data-tres='on'][data-paradas]:not([data-nivel='estatico']):not([data-digitando]) {
       scroll-snap-type: y mandatory;
     }
   }

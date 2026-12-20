@@ -47,7 +47,8 @@ export function iniciarChat(raiz: ParentNode, idioma: IdiomaDaApi): void {
    * fim do formulário ficou abaixo da janela, a página rola até o fim, onde o chat fecha a página e o encaixe aceita
    * parar. A rolagem da página espera `paradas-dom.ts` refazer as paradas com o novo tamanho (o ResizeObserver agenda
    * o refazer para o quadro seguinte, e o refazer religa `data-paradas` no outro): rolar antes faria o encaixe devolver
-   * a página.
+   * a página. Com o teclado aberto (`html[data-digitando]`), a página não vai ao fim: o navegador só traz o campo para a
+   * área visível, se a resposta o empurrou para baixo do teclado.
    */
   const mostrarResposta = (linha: HTMLElement): void => {
     conversa.scrollTop += linha.getBoundingClientRect().top - conversa.getBoundingClientRect().top;
@@ -56,6 +57,10 @@ export function iniciarChat(raiz: ParentNode, idioma: IdiomaDaApi): void {
       quadros += 1;
       if (quadros < QUADROS_ATE_AS_PARADAS) {
         requestAnimationFrame(passo);
+        return;
+      }
+      if (document.documentElement.hasAttribute('data-digitando')) {
+        campo.scrollIntoView({ block: 'nearest' });
         return;
       }
       if (form.getBoundingClientRect().bottom > window.innerHeight) {
