@@ -1,8 +1,12 @@
 import type { IdiomaDaApi } from './api';
 import type { Numero } from '../conteudo/tipos';
 
-/** Texto do número no build: o valor vivo passa por `numeroCurto` (igual ao que o navegador mostra depois); o fixo segue como escrito. */
-export function textoDoNumero(item: Numero, idioma: IdiomaDaApi): string {
+/**
+ * Texto do número no build: o valor vivo passa por `numeroCurto` (igual ao que o navegador mostra depois); o fixo
+ * segue como escrito; o do gráfico sai de `diasDoGrafico` (contados na mesma lista das colunas).
+ */
+export function textoDoNumero(item: Numero, idioma: IdiomaDaApi, diasDoGrafico = 0): string {
+  if ('diasDoGrafico' in item) return numeroCurto(diasDoGrafico, idioma);
   return typeof item.valor === 'number' ? numeroCurto(item.valor, idioma) : item.valor;
 }
 

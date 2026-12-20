@@ -6,6 +6,8 @@ import Numeros from '../componentes/Numeros.astro';
 import Sala from '../componentes/Sala.astro';
 import type { CasoId, Idioma } from '../conteudo/ids';
 import type { Conteudo } from '../conteudo/tipos';
+import { diasComContribuicao, normalizarContribuicoes, resumoDoGrafico } from '../dados/contribuicoes';
+import copia from '../dados/snapshot/contribuicoes.json';
 import { rotaEquivalente } from '../i18n/rotas';
 import Base from './Base.astro';
 
@@ -16,6 +18,9 @@ interface Props {
 
 const { idioma, conteudo } = Astro.props;
 const caso = (id: CasoId) => rotaEquivalente(`/${id}`, idioma);
+const diasDoBuild = normalizarContribuicoes(copia) ?? [];
+const diasDoGrafico = diasComContribuicao(diasDoBuild);
+const resumo = resumoDoGrafico(diasDoBuild, idioma, conteudo.numeros.resumoDoGrafico);
 ---
 <Base
   idioma={idioma}
@@ -33,7 +38,8 @@ const caso = (id: CasoId) => rotaEquivalente(`/${id}`, idioma);
   <Capitulo id="harness" capitulo={conteudo.capitulos.harness} href={caso('harness')} tom="#b592ff" />
   <Capitulo id="firjan" capitulo={conteudo.capitulos.firjan} href={caso('firjan')} tom="#7ea6ff" />
   <Capitulo id="numeros" capitulo={conteudo.capitulos.numeros} tom="#5ee0c1">
-    <Numeros itens={conteudo.numeros.github} idioma={idioma} />
+    <Numeros itens={conteudo.numeros.github} idioma={idioma} diasDoGrafico={diasDoGrafico} />
+    <p class="so-leitor" data-resumo-do-grafico data-modelo={conteudo.numeros.resumoDoGrafico}>{resumo}</p>
   </Capitulo>
   <Capitulo id="trajetoria" capitulo={conteudo.capitulos.trajetoria} href={caso('trajetoria')} tom="#ffd27a">
     <ol class="marcos">
@@ -102,11 +108,11 @@ const caso = (id: CasoId) => rotaEquivalente(`/${id}`, idioma);
     }
   }
   @media screen and (min-width: 761px) and (min-height: 640px) {
-    html[data-tres='on']:not([data-nivel='estatico']) #numeros {
+    html[data-tres='on']:not([data-nivel='estatico']) #numeros:not([data-recolhido]) {
       display: block;
       min-height: max(760px, 160vh);
     }
-    html[data-tres='on']:not([data-nivel='estatico']) #numeros > .conteudo {
+    html[data-tres='on']:not([data-nivel='estatico']) #numeros:not([data-recolhido]) > .conteudo {
       position: sticky;
       top: clamp(72px, 12vh, 140px);
       display: grid;
@@ -114,7 +120,7 @@ const caso = (id: CasoId) => rotaEquivalente(`/${id}`, idioma);
     }
   }
   @media screen and (min-width: 1000px) and (min-height: 640px) {
-    html[data-tres='on']:not([data-nivel='estatico']) #numeros > .conteudo {
+    html[data-tres='on']:not([data-nivel='estatico']) #numeros:not([data-recolhido]) > .conteudo {
       grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
       column-gap: clamp(48px, 6vw, 112px);
       align-items: start;
@@ -255,6 +261,16 @@ const caso = (id: CasoId) => rotaEquivalente(`/${id}`, idioma);
 </style>
 
 <style>
+  .so-leitor {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
   .marcos {
     list-style: none;
     margin: 0;

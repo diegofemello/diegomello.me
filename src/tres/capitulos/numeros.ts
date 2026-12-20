@@ -1,6 +1,17 @@
 import * as THREE from 'three';
 import type { Idioma } from '../../conteudo/ids';
-import { carregarContribuicoes, type DiaDeContribuicao, partesDoDia, recorde, rotulosDeMes } from '../../dados/contribuicoes';
+import {
+  carregarContribuicoes,
+  type DiaDeContribuicao,
+  diasComContribuicao,
+  partesDoDia,
+  PRAZO_DA_BUSCA_MS,
+  recorde,
+  resumoDoGrafico,
+  rotuloDoUltimoDia,
+  rotulosDeMes,
+} from '../../dados/contribuicoes';
+import { numeroCurto } from '../../dados/formato';
 import urlDaCopia from '../../dados/snapshot/contribuicoes.json?url&no-inline';
 import { suavizar } from '../nucleo/montagem';
 import { estadoDosPaineis } from '../nucleo/paineis';
@@ -387,7 +398,9 @@ function criarMarcas(
     espelho: [xDoPico + 0.35, yDoPico, zDoPico],
     dia: indiceDoPico,
   });
-  const hoje = criarRotulo(camada, idioma === 'en' ? 'today' : 'hoje', 'marco', [0, 0], TOM);
+  const ultimoDia = dias[dias.length - 1];
+  const textoDoFim = ultimoDia ? rotuloDoUltimoDia(ultimoDia, idioma, new Date()) : idioma === 'en' ? 'today' : 'hoje';
+  const hoje = criarRotulo(camada, textoDoFim, 'marco', [0, 0], TOM);
   hoje.elemento.style.textTransform = 'uppercase';
   const ultimo = disposicao.xs[disposicao.total - 1] ?? 0;
   marcas.push({
@@ -399,6 +412,18 @@ function criarMarcas(
     dia: -1,
   });
   return marcas;
+}
+
+/**
+ * Põe nos textos da seção (a contagem de dias e a frase de leitor de tela) os mesmos dados do gráfico: o build os
+ * escreveu com a cópia; aqui entram os dados vivos, na mesma lista e janela das colunas.
+ */
+function atualizarTextos(dias: readonly DiaDeContribuicao[], idioma: Idioma): void {
+  const contagem = document.querySelector('#numeros [data-dias-do-grafico]');
+  if (contagem) contagem.textContent = numeroCurto(diasComContribuicao(dias), idioma);
+  const resumo = document.querySelector<HTMLElement>('#numeros [data-resumo-do-grafico]');
+  const modelo = resumo?.dataset.modelo;
+  if (resumo && modelo) resumo.textContent = resumoDoGrafico(dias, idioma, modelo);
 }
 
 /** Camada das marcas (com a origem dos dados em `data-origem`), marcas e dica; se algo falhar, remove as camadas. */
@@ -436,11 +461,12 @@ export const capitulo: Capitulo = {
   async montar(palco: Palco): Promise<CenaDoCapitulo> {
     const lido = await carregarContribuicoes(
       (url, opcoes) => fetch(url, opcoes),
-      async () => (await fetch(urlDaCopia)).json(),
+      async () => (await fetch(urlDaCopia, { signal: AbortSignal.timeout(PRAZO_DA_BUSCA_MS) })).json(),
     );
     if (!lido) throw new Error('3D numeros: nem o JSON remoto nem a cópia do build trouxeram dias válidos.');
     const { dias, origem } = lido;
     const idioma: Idioma = document.documentElement.lang.startsWith('en') ? 'en' : 'pt';
+    atualizarTextos(dias, idioma);
     const pico = recorde(dias);
     const disposicao = dispor(dias, pico.n);
     const rotulosDosMeses = rotulosDeMes(dias, idioma);

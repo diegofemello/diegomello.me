@@ -40,7 +40,16 @@ export interface NumeroVivo {
   chave: 'lancamentosEconomia' | 'itensColecionados' | 'comandos' | 'grupos' | 'sugestoes';
 }
 
-export type Numero = NumeroFixo | NumeroVivo;
+/**
+ * Número que sai dos dias do gráfico de contribuições, na mesma lista e janela das colunas: o build o conta na cópia
+ * do JSON e o navegador o atualiza quando os dados vivos chegam. `diasDoGrafico` marca o item; não há `valor`.
+ */
+export interface NumeroDoGrafico {
+  diasDoGrafico: true;
+  rotulo: string;
+}
+
+export type Numero = NumeroFixo | NumeroVivo | NumeroDoGrafico;
 
 export interface Marco {
   ano: string;
@@ -105,6 +114,11 @@ export interface Conteudo {
   numeros: {
     bit: readonly Numero[];
     github: readonly Numero[];
+    /**
+     * Frase de leitor de tela do gráfico (fora da tela): `{n}` e `{data}` do recorde, `{ultimo}` a data do último dia,
+     * `{dias}` os dias com contribuição. Preenchida pelos mesmos dados das colunas.
+     */
+    resumoDoGrafico: string;
   };
   trajetoria: {
     marcos: readonly Marco[];

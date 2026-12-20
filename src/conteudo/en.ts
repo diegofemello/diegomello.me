@@ -102,10 +102,11 @@ export const conteudo: Conteudo = {
     github: [
       { valor: '13,500', rotulo: 'contributions since 2014' },
       { valor: '5,400', rotulo: 'in the last 12 months' },
-      { valor: '340', rotulo: 'days with contributions in the last year' },
+      { diasDoGrafico: true, rotulo: 'days with contributions in the chart' },
       { valor: '72', rotulo: 'repositories, private ones included' },
       { valor: '96', rotulo: 'days in a row, the longest streak' },
     ],
+    resumoDoGrafico: 'Busiest day in the chart: {n} contributions, on {data}. Latest day recorded: {ultimo}.',
   },
   trajetoria: {
     marcos: [

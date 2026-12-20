@@ -6,15 +6,16 @@ import { textoDoNumero } from '../dados/formato';
 interface Props {
   itens: readonly Numero[];
   idioma: Idioma;
+  diasDoGrafico?: number;
 }
 
-const { itens, idioma } = Astro.props;
+const { itens, idioma, diasDoGrafico = 0 } = Astro.props;
 ---
 <dl class="numeros">
   {itens.map((item) => (
     <div>
       <dt>{item.rotulo}</dt>
-      <dd data-numero={'chave' in item ? item.chave : undefined}>{textoDoNumero(item, idioma)}</dd>
+      <dd data-numero={'chave' in item ? item.chave : undefined} data-dias-do-grafico={'diasDoGrafico' in item ? '' : undefined}>{textoDoNumero(item, idioma, diasDoGrafico)}</dd>
     </div>
   ))}
 </dl>

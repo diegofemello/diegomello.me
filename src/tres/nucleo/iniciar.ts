@@ -33,7 +33,7 @@ import { criarPalco } from './palco';
 import { estadoDosPaineis } from './paineis';
 import { ajustarPorQuadros } from './qualidade';
 import { forcaDoClarao } from './clarao';
-import { recolherParaEstatico } from './recolher';
+import { recolherParaEstatico, recolherSecao } from './recolher';
 import { estagioDaRolagem, type GeometriaDaPagina, pesosDasSecoes, suavizarDegrau } from './rolagem';
 import type { CamadaGlobal, CenaDoCapitulo, ContextoDoQuadro, Nivel, VisaoDaCamera } from './tipos';
 
@@ -139,7 +139,10 @@ export async function iniciar(nivelInicial: Nivel): Promise<void> {
         montando.delete(id);
         const estado = registrarFalha(montagens.get(id), performance.now());
         montagens.set(id, estado);
-        if (desistiu(estado)) console.warn(`3D: o capítulo "${id}" não montou depois de ${estado.falhas} tentativas.`);
+        if (desistiu(estado)) {
+          console.warn(`3D: o capítulo "${id}" não montou depois de ${estado.falhas} tentativas; a seção volta à altura do HTML.`);
+          recolherSecao(id);
+        }
       });
   };
 

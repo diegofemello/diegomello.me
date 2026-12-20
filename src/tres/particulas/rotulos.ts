@@ -132,7 +132,7 @@ export function retangulosDoTexto(secao: Element | null): DOMRect[] {
   for (let no = textos.nextNode(); no; no = textos.nextNode()) {
     if (!no.textContent?.trim()) continue;
     intervalo.selectNodeContents(no);
-    for (const r of intervalo.getClientRects()) if (r.width > 0 && r.height > 0) retangulos.push(r);
+    for (const r of intervalo.getClientRects()) if (r.width > 1 && r.height > 1) retangulos.push(r);
   }
   for (const el of secao.querySelectorAll('a, button, li')) retangulos.push(el.getBoundingClientRect());
   emCache.set(secao, { chave, retangulos });

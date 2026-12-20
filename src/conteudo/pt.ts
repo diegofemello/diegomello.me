@@ -102,10 +102,11 @@ export const conteudo: Conteudo = {
     github: [
       { valor: '13,5 mil', rotulo: 'contribuições desde 2014' },
       { valor: '5,4 mil', rotulo: 'nos últimos 12 meses' },
-      { valor: '340', rotulo: 'dias com contribuição no último ano' },
+      { diasDoGrafico: true, rotulo: 'dias com contribuição no gráfico' },
       { valor: '72', rotulo: 'repositórios, privados incluídos' },
       { valor: '96', rotulo: 'dias seguidos, o recorde' },
     ],
+    resumoDoGrafico: 'Maior dia do gráfico: {n} contribuições, em {data}. Último dia registrado: {ultimo}.',
   },
   trajetoria: {
     marcos: [

@@ -102,18 +102,58 @@ export function recorde(dias: readonly DiaDeContribuicao[]): DiaDeContribuicao {
   return melhor;
 }
 
-/** O valor (`59`) e o resto do rótulo de um dia (`contribuições · dom 29/11`; em inglês, `contributions · Sun, Nov 29`). */
-export function partesDoDia(dia: DiaDeContribuicao, idioma: Idioma): { valor: string; texto: string } {
-  const valor = NUMERO[idioma].format(dia.n);
+/** A data de um dia como no rótulo do gráfico: `dom 29/11`; em inglês, `Sun, Nov 29`. */
+export function dataDoDia(dia: DiaDeContribuicao, idioma: Idioma): string {
   const data = new Date(instanteDaData(dia.data) ?? 0);
   const semana = DIAS_DA_SEMANA[idioma][data.getUTCDay()] ?? '';
   const dd = data.getUTCDate();
   const mes = data.getUTCMonth();
-  if (idioma === 'en') {
-    return { valor, texto: `${dia.n === 1 ? 'contribution' : 'contributions'} · ${semana}, ${MESES.en[mes] ?? ''} ${dd}` };
-  }
+  if (idioma === 'en') return `${semana}, ${MESES.en[mes] ?? ''} ${dd}`;
   const dois = (v: number) => String(v).padStart(2, '0');
-  return { valor, texto: `${dia.n === 1 ? 'contribuição' : 'contribuições'} · ${semana} ${dois(dd)}/${dois(mes + 1)}` };
+  return `${semana} ${dois(dd)}/${dois(mes + 1)}`;
+}
+
+/** O valor (`59`) e o resto do rótulo de um dia (`contribuições · dom 29/11`; em inglês, `contributions · Sun, Nov 29`). */
+export function partesDoDia(dia: DiaDeContribuicao, idioma: Idioma): { valor: string; texto: string } {
+  const valor = NUMERO[idioma].format(dia.n);
+  const palavra =
+    idioma === 'en' ? (dia.n === 1 ? 'contribution' : 'contributions') : dia.n === 1 ? 'contribuição' : 'contribuições';
+  return { valor, texto: `${palavra} · ${dataDoDia(dia, idioma)}` };
+}
+
+/** Quantos dias do gráfico têm ao menos uma contribuição: a mesma lista e a mesma janela das colunas. */
+export function diasComContribuicao(dias: readonly DiaDeContribuicao[]): number {
+  let total = 0;
+  for (const dia of dias) if (dia.n > 0) total++;
+  return total;
+}
+
+/** Folga (dias) entre a última data do JSON e a data UTC do navegador para a marca dizer "hoje". */
+export const DIAS_DE_FOLGA_DO_HOJE = 2;
+
+/** `hoje` (`today`) só se o último dia estiver a até `DIAS_DE_FOLGA_DO_HOJE` dias da data UTC de `agora`; senão, a data dele. */
+export function rotuloDoUltimoDia(ultimo: DiaDeContribuicao, idioma: Idioma, agora: Date): string {
+  const instante = instanteDaData(ultimo.data);
+  const hoje = Date.UTC(agora.getUTCFullYear(), agora.getUTCMonth(), agora.getUTCDate(), 12);
+  if (instante !== null && Math.abs(hoje - instante) <= DIAS_DE_FOLGA_DO_HOJE * DIA_MS) return idioma === 'en' ? 'today' : 'hoje';
+  return dataDoDia(ultimo, idioma);
+}
+
+/**
+ * Preenche o modelo de texto do gráfico com os dados dele. `{n}` = contribuições do recorde, `{data}` = data do
+ * recorde, `{ultimo}` = data do último dia, `{dias}` = dias com contribuição.
+ */
+export function resumoDoGrafico(dias: readonly DiaDeContribuicao[], idioma: Idioma, modelo: string): string {
+  const ultimo = dias[dias.length - 1];
+  if (!ultimo) return modelo;
+  const pico = recorde(dias);
+  const valores: Record<string, string> = {
+    n: NUMERO[idioma].format(pico.n),
+    data: dataDoDia(pico, idioma),
+    ultimo: dataDoDia(ultimo, idioma),
+    dias: NUMERO[idioma].format(diasComContribuicao(dias)),
+  };
+  return modelo.replace(/\{(\w+)\}/g, (marca, chave: string) => valores[chave] ?? marca);
 }
 
 /** Rótulo de um dia, como na dica do gráfico: `59 contribuições · dom 29/11` ou `59 contributions · Sun, Nov 29`. */

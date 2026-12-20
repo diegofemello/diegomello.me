@@ -6,11 +6,13 @@ import { normalizarContribuicoes, URL_DAS_CONTRIBUICOES } from '../src/dados/con
 /**
  * Antes do build: grava em `src/dados/snapshot/contribuicoes.json` a cópia do JSON de contribuições do perfil, a
  * reserva do capítulo Números quando o remoto não chega no navegador. Se a busca falhar (rede, HTTP, corpo que não
- * é JSON ou fora do formato), mantém a cópia anterior, avisa o que falhou e por quê e sai com 0. Sem cópia
- * anterior não há o que manter: sai com 1. `CONTRIBUICOES_URL` troca a origem (para provar a queda).
+ * é JSON ou fora do formato), mantém a cópia anterior, avisa o que falhou e por quê e sai com 0, desde que a cópia
+ * anterior passe por `normalizarContribuicoes`. Sem cópia anterior, ou com uma que não serve (truncada, fora do
+ * formato), não há o que manter: sai com 1. `CONTRIBUICOES_URL` troca a origem e `CONTRIBUICOES_SNAPSHOT` o arquivo
+ * da cópia (para provar a queda).
  */
 const raiz = fileURLToPath(new URL('..', import.meta.url));
-const destino = join(raiz, 'src', 'dados', 'snapshot', 'contribuicoes.json');
+const destino = process.env.CONTRIBUICOES_SNAPSHOT ?? join(raiz, 'src', 'dados', 'snapshot', 'contribuicoes.json');
 const origem = process.env.CONTRIBUICOES_URL ?? URL_DAS_CONTRIBUICOES;
 const PRAZO_MS = 10_000;
 const nome = relative(raiz, destino).replaceAll('\\', '/');
@@ -21,17 +23,28 @@ function formatar(atualizadoEm, dias) {
 }
 
 function descreverAnterior() {
-  if (!existsSync(destino)) return null;
+  if (!existsSync(destino)) return { descricao: null, invalida: null };
+  let anterior;
   try {
-    const anterior = JSON.parse(readFileSync(destino, 'utf8'));
-    return typeof anterior.atualizadoEm === 'string' ? `atualizada em ${anterior.atualizadoEm}` : 'sem data de atualização';
+    anterior = JSON.parse(readFileSync(destino, 'utf8'));
   } catch {
-    return 'ilegível';
+    return { descricao: null, invalida: 'o arquivo não é JSON legível' };
   }
+  if (!normalizarContribuicoes(anterior)) {
+    return { descricao: null, invalida: 'fora do formato { atualizadoEm, dias: [{ data: "AAAA-MM-DD", n: inteiro >= 0 }] } com dias consecutivos' };
+  }
+  return {
+    descricao: typeof anterior.atualizadoEm === 'string' ? `atualizada em ${anterior.atualizadoEm}` : 'sem data de atualização',
+    invalida: null,
+  };
 }
 
 function manter(motivo) {
-  const anterior = descreverAnterior();
+  const { descricao: anterior, invalida } = descreverAnterior();
+  if (invalida !== null) {
+    console.error(`atualizar-snapshot: a cópia anterior em ${nome} não serve (${invalida}) e o JSON de ${origem} não serviu: ${motivo}. O build precisa de uma cópia válida.`);
+    process.exit(1);
+  }
   if (anterior === null) {
     console.error(`atualizar-snapshot: sem cópia anterior em ${nome} e o JSON de ${origem} não serviu: ${motivo}. O build precisa de uma cópia.`);
     process.exit(1);

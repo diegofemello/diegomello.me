@@ -1,11 +1,15 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   carregarContribuicoes,
+  dataDoDia,
   type DiaDeContribuicao,
   DIAS_NO_GRAFICO,
+  diasComContribuicao,
   normalizarContribuicoes,
   recorde,
+  resumoDoGrafico,
   rotuloDoDia,
+  rotuloDoUltimoDia,
   rotulosDeMes,
   URL_DAS_CONTRIBUICOES,
 } from './contribuicoes';
@@ -133,6 +137,60 @@ describe('rotuloDoDia', () => {
   it('em inglês', () => {
     expect(rotuloDoDia({ data: '2026-11-29', n: 59 }, 'en')).toBe('59 contributions · Sun, Nov 29');
     expect(rotuloDoDia({ data: '2026-11-29', n: 1 }, 'en')).toBe('1 contribution · Sun, Nov 29');
+  });
+});
+
+describe('dataDoDia', () => {
+  it('formata a data como no rótulo do gráfico, nos dois idiomas', () => {
+    const dia = { data: '2026-12-13', n: 121 };
+    expect(dataDoDia(dia, 'pt')).toBe('dom 13/12');
+    expect(dataDoDia(dia, 'en')).toBe('Sun, Dec 13');
+  });
+});
+
+describe('diasComContribuicao', () => {
+  it('conta só os dias com n > 0, na janela inteira que o gráfico recebeu', () => {
+    const dias = serie('2026-01-01', [0, 3, 0, 1, 12, 0]);
+    expect(diasComContribuicao(dias)).toBe(3);
+  });
+
+  it('com 371 dias (a janela do gráfico) conta nos 371, não nos últimos 365', () => {
+    const dias = normalizarContribuicoes({ dias: serie('2025-12-01', repetir(400, 1)) }) ?? [];
+    expect(dias).toHaveLength(DIAS_NO_GRAFICO);
+    expect(diasComContribuicao(dias)).toBe(371);
+  });
+
+  it('lista vazia: zero', () => {
+    expect(diasComContribuicao([])).toBe(0);
+  });
+});
+
+describe('rotuloDoUltimoDia', () => {
+  const ultimo = { data: '2026-12-19', n: 4 };
+
+  it('diz hoje quando a última data é a data UTC do navegador ou está a até 2 dias dela', () => {
+    expect(rotuloDoUltimoDia(ultimo, 'pt', new Date('2026-12-19T15:00:00Z'))).toBe('hoje');
+    expect(rotuloDoUltimoDia(ultimo, 'pt', new Date('2026-12-21T00:30:00Z'))).toBe('hoje');
+    expect(rotuloDoUltimoDia(ultimo, 'en', new Date('2026-12-18T23:59:00Z'))).toBe('today');
+  });
+
+  it('com a cópia velha (mais de 2 dias), mostra a data do último dia', () => {
+    expect(rotuloDoUltimoDia(ultimo, 'pt', new Date('2026-12-22T09:00:00Z'))).toBe('sáb 19/12');
+    expect(rotuloDoUltimoDia(ultimo, 'en', new Date('2027-01-30T09:00:00Z'))).toBe('Sat, Dec 19');
+  });
+});
+
+describe('resumoDoGrafico', () => {
+  const dias = serie('2026-12-10', [5, 9, 121, 0, 2, 7, 8, 11]);
+  const modelo = 'Recorde {n}, em {data}. Último dia: {ultimo}. Dias: {dias}.';
+
+  it('sai dos mesmos dados do gráfico: recorde, data do recorde, último dia e dias ativos', () => {
+    expect(resumoDoGrafico(dias, 'pt', modelo)).toBe('Recorde 121, em sáb 12/12. Último dia: qui 17/12. Dias: 7.');
+  });
+
+  it('formata o número e a data no idioma do modelo', () => {
+    const grande = serie('2026-12-10', [1500, 3]);
+    expect(resumoDoGrafico(grande, 'en', 'Peak {n} on {data}; last {ultimo}.')).toBe('Peak 1,500 on Thu, Dec 10; last Fri, Dec 11.');
   });
 });
 
