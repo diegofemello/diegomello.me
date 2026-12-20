@@ -52,9 +52,12 @@ export type ResultadoDaPergunta =
   | { tipo: 'indisponivel' }
   | { tipo: 'invalida' };
 
-export const MAX_TURNOS = 6;
-export const MAX_CARACTERES_DO_TURNO = 1_500;
-/** Limite que o servidor aceita; o campo da tela é mais curto (`LIMITE_DA_PERGUNTA_NA_TELA`). */
-export const MAX_CARACTERES_DA_PERGUNTA = 500;
+/** Turnos do histórico que seguem ao servidor: os últimos. */
+export const MAX_TURNOS = 4;
+/** Teto de cada turno do histórico, por papel; o site corta antes de reenviar. */
+export const MAX_CARACTERES_DO_TURNO: Readonly<Record<TurnoDoHistorico['papel'], number>> = { visitante: 280, site: 700 };
+/** Limite que o servidor aceita para a pergunta (aparada), em no máximo `MAX_LINHAS_DA_PERGUNTA` linhas. */
+export const MAX_CARACTERES_DA_PERGUNTA = 280;
+export const MAX_LINHAS_DA_PERGUNTA = 4;
 /** Único número do limite na interface: `maxlength` do campo e o texto de pergunta inválida. */
-export const LIMITE_DA_PERGUNTA_NA_TELA = 300;
+export const LIMITE_DA_PERGUNTA_NA_TELA = MAX_CARACTERES_DA_PERGUNTA;

@@ -2,7 +2,15 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { numeroCurto } from './formato';
 import { buscarNumeros } from './numeros';
 import { perguntar, prepararHistorico } from './perguntas';
-import type { NumerosDoPortfolio, TurnoDoHistorico } from './api';
+import {
+  LIMITE_DA_PERGUNTA_NA_TELA,
+  MAX_CARACTERES_DA_PERGUNTA,
+  MAX_CARACTERES_DO_TURNO,
+  MAX_LINHAS_DA_PERGUNTA,
+  MAX_TURNOS,
+  type NumerosDoPortfolio,
+  type TurnoDoHistorico,
+} from './api';
 
 const BASE = 'https://api.exemplo.test';
 
@@ -131,7 +139,7 @@ describe('perguntar', () => {
     const corpo = JSON.parse(String(fetchFalso.mock.calls[0]?.[1]?.body));
     expect(corpo.historico).toEqual([
       { papel: 'visitante', texto: 'b' },
-      { papel: 'site', texto: 'c'.repeat(1_500) },
+      { papel: 'site', texto: 'c'.repeat(700) },
     ]);
   });
 
@@ -176,13 +184,21 @@ describe('perguntar', () => {
 describe('prepararHistorico', () => {
   const turno = (papel: TurnoDoHistorico['papel'], texto: string): TurnoDoHistorico => ({ papel, texto });
 
-  it('mantém só os 6 últimos turnos', () => {
+  it('espelha os limites do servidor: pergunta de 280 em 4 linhas, 4 turnos, turno do visitante 280 e do site 700', () => {
+    expect(MAX_CARACTERES_DA_PERGUNTA).toBe(280);
+    expect(MAX_LINHAS_DA_PERGUNTA).toBe(4);
+    expect(MAX_TURNOS).toBe(4);
+    expect(MAX_CARACTERES_DO_TURNO).toEqual({ visitante: 280, site: 700 });
+    expect(LIMITE_DA_PERGUNTA_NA_TELA).toBe(280);
+  });
+
+  it('mantém só os 4 últimos turnos', () => {
     const todos: TurnoDoHistorico[] = [];
     for (let i = 0; i < 5; i++) todos.push(turno('visitante', `p${i}`), turno('site', `r${i}`));
     const saida = prepararHistorico(todos);
-    expect(saida).toHaveLength(6);
-    expect(saida[0]).toEqual(turno('visitante', 'p2'));
-    expect(saida[5]).toEqual(turno('site', 'r4'));
+    expect(saida).toHaveLength(4);
+    expect(saida[0]).toEqual(turno('visitante', 'p3'));
+    expect(saida[3]).toEqual(turno('site', 'r4'));
   });
 
   it('descarta turnos do site no começo, para o primeiro ser do visitante', () => {
@@ -190,23 +206,18 @@ describe('prepararHistorico', () => {
     expect(saida).toEqual([turno('visitante', 'b'), turno('site', 'c')]);
   });
 
-  it('o corte dos 6 que cai num turno do site recua até o visitante seguinte', () => {
+  it('o corte dos 4 que cai num turno do site recua até o visitante seguinte', () => {
     const todos: TurnoDoHistorico[] = [];
-    for (let i = 0; i < 3; i++) todos.push(turno('visitante', `p${i}`), turno('site', `r${i}`));
-    todos.push(turno('visitante', 'p3'));
-    expect(prepararHistorico(todos)).toEqual([
-      turno('visitante', 'p1'),
-      turno('site', 'r1'),
-      turno('visitante', 'p2'),
-      turno('site', 'r2'),
-      turno('visitante', 'p3'),
-    ]);
+    for (let i = 0; i < 2; i++) todos.push(turno('visitante', `p${i}`), turno('site', `r${i}`));
+    todos.push(turno('visitante', 'p2'));
+    expect(prepararHistorico(todos)).toEqual([turno('visitante', 'p1'), turno('site', 'r1'), turno('visitante', 'p2')]);
   });
 
-  it('corta as respostas do site em 1.500 caracteres', () => {
+  it('corta as respostas do site em 700 caracteres e as perguntas do visitante em 280', () => {
     const longo = 'x'.repeat(2_000);
-    const saida = prepararHistorico([turno('visitante', 'oi'), turno('site', longo)]);
-    expect(saida[1]?.texto).toHaveLength(1_500);
+    const saida = prepararHistorico([turno('visitante', longo), turno('site', longo)]);
+    expect(saida[0]?.texto).toHaveLength(280);
+    expect(saida[1]?.texto).toHaveLength(700);
   });
 
   it('devolve lista vazia sem turnos do visitante', () => {

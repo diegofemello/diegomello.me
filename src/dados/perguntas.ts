@@ -8,8 +8,8 @@ import {
 } from './api';
 
 /**
- * Histórico que segue ao servidor: os 6 últimos turnos, o primeiro sempre do visitante (turnos do site no começo
- * caem) e cada texto cortado em 1.500 caracteres.
+ * Histórico que segue ao servidor: os 4 últimos turnos, o primeiro sempre do visitante (turnos do site no começo
+ * caem) e cada texto cortado no teto do papel (280 do visitante, 700 do site).
  */
 export function prepararHistorico(turnos: readonly TurnoDoHistorico[]): TurnoDoHistorico[] {
   const ultimos = turnos.slice(-MAX_TURNOS);
@@ -17,7 +17,7 @@ export function prepararHistorico(turnos: readonly TurnoDoHistorico[]): TurnoDoH
   if (primeiro < 0) return [];
   return ultimos
     .slice(primeiro)
-    .map((turno) => ({ papel: turno.papel, texto: turno.texto.slice(0, MAX_CARACTERES_DO_TURNO) }));
+    .map((turno) => ({ papel: turno.papel, texto: turno.texto.slice(0, MAX_CARACTERES_DO_TURNO[turno.papel]) }));
 }
 
 function textoDaResposta(corpo: unknown): string | null {
