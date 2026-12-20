@@ -28,14 +28,14 @@ Um bot de grupo parece simples até ganhar uma economia. Quando um item vale moe
 
 <figure>
   <a href="/diagramas/bit-arquitetura.svg">
-    <img src="/diagramas/bit-arquitetura.svg" width="880" height="520" loading="lazy" decoding="async" alt="Diagrama isométrico da arquitetura do Bit. WhatsApp, com 49 grupos, e Discord entram pelo gateway, em NestJS, que guarda as sessões e entrega cada mensagem direto à API. A API, com 367 comandos, usa o MongoDB, em 3 bancos, pede as imagens ao media, que desenha em canvas, atualiza ao vivo o PWA, em Angular e Ionic, e manda as respostas de volta ao gateway pelas filas do RabbitMQ, com fila de mensagens mortas." />
+    <img src="/diagramas/bit-arquitetura.svg" width="880" height="520" loading="lazy" decoding="async" alt="Diagrama isométrico da arquitetura do Bit. WhatsApp, com 49 grupos, e Discord entram pelo gateway, em NestJS, que guarda as sessões e entrega cada mensagem direto à API. A API, com 410 comandos, usa o MongoDB, em 3 bancos, pede as imagens ao media, que desenha em canvas, atualiza ao vivo o PWA, em Angular e Ionic, e manda as respostas de volta ao gateway pelas filas do RabbitMQ, com fila de mensagens mortas." />
   </a>
 </figure>
 
 O Bit é feito de quatro serviços:
 
 - **gateway**, em NestJS com Baileys: mantém as sessões do WhatsApp e do Discord, entrega cada mensagem à API e executa o que a API manda de volta pelo RabbitMQ.
-- **API**, em NestJS com MongoDB: o domínio, a economia, os jogos e os 367 comandos do bot; atende o site por REST e WebSocket.
+- **API**, em NestJS com MongoDB: o domínio, a economia, os jogos e os 410 comandos do bot; atende o site por REST e WebSocket.
 - **media**, em NestJS com node-canvas: desenha as imagens que o bot manda, como cards, rankings e perfis.
 - **PWA**, em Angular 22 sem Zone.js e Ionic: o site, com jogos, coleção, loja, leilões, raids e perfil.
 
@@ -61,7 +61,7 @@ Os dados ficam em três bancos MongoDB: o principal, um de runtime e um só para
 
 ## Feito com a comunidade
 
-Boa parte do que entra no Bit vem dos membros. Uma sugestão chega pelo grupo ou pelo site, com texto e print. A IA lê, acha duplicatas e avalia a viabilidade; as viáveis entram numa fila por impacto; a entrega sai no changelog e o autor é avisado. Das 4.377 sugestões recebidas, mais de 2 mil já viraram correção ou novidade.
+Boa parte do que entra no Bit vem dos membros. Uma sugestão chega pelo grupo ou pelo site, com texto e print. A IA lê, acha duplicatas e avalia a viabilidade; as viáveis entram numa fila por impacto; a entrega sai no changelog e o autor é avisado. Das 4.413 sugestões recebidas, mais de 2 mil já viraram correção ou novidade.
 
 ## Como evolui e é operado hoje
 
@@ -71,7 +71,7 @@ Para operar, uso um agente com mais de 150 ferramentas sobre a API, via MCP, com
 
 ## Em números
 
-Em dezembro de 2026, o Bit estava em 49 grupos, com + de mil usuários ativos e 367 comandos no ar. A economia somava 1 milhão de lançamentos, os membros tinham 324 mil itens já colecionados e a comunidade tinha mandado 4.377 sugestões.
+Em dezembro de 2026, o Bit estava em 49 grupos, com + de mil usuários ativos e 410 comandos no ar. A economia somava 1 milhão de lançamentos, os membros tinham 324 mil itens já colecionados e a comunidade tinha mandado 4.413 sugestões.
 
 ## O que aprendi
 

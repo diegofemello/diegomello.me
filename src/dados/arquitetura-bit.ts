@@ -46,7 +46,7 @@ export const ARQ: readonly Bloco[] = [
     h: 1.9,
   },
   { id: 'rabbit', nome: 'RabbitMQ', sub: { pt: 'filas + DLQ', en: 'queues + DLQ' }, cor: COR.argila, x: 3.9, y: -3.1, w: 2, d: 2, h: 1 },
-  { id: 'api', nome: 'API', sub: { pt: '367 comandos', en: '367 commands' }, cor: COR.violeta, x: 13.2, y: 1.9, w: 2.4, d: 2.4, h: 2.6 },
+  { id: 'api', nome: 'API', sub: { pt: '410 comandos', en: '410 commands' }, cor: COR.violeta, x: 13.2, y: 1.9, w: 2.4, d: 2.4, h: 2.6 },
   { id: 'mongo', nome: 'MongoDB', sub: { pt: '3 bancos', en: '3 databases' }, cor: COR.menta, x: 13.4, y: 6.6, w: 2, d: 2, h: 1.1 },
   {
     id: 'media',

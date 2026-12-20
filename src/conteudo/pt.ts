@@ -100,12 +100,12 @@ export const conteudo: Conteudo = {
   },
   numeros: {
     bit: [
-      { chave: 'lancamentosEconomia', valor: 1_038_759, rotulo: 'lançamentos na economia' },
+      { chave: 'lancamentosEconomia', valor: 1_053_582, rotulo: 'lançamentos na economia' },
       { chave: 'itensColecionados', valor: 324_000, rotulo: 'itens já colecionados' },
       { valor: '+ de mil', rotulo: 'usuários ativos' },
-      { chave: 'comandos', valor: 367, rotulo: 'comandos no ar' },
+      { chave: 'comandos', valor: 410, rotulo: 'comandos no ar' },
       { chave: 'grupos', valor: 49, rotulo: 'grupos com o Bit hoje' },
-      { chave: 'sugestoes', valor: 4377, rotulo: 'sugestões da comunidade' },
+      { chave: 'sugestoes', valor: 4413, rotulo: 'sugestões da comunidade' },
     ],
     github: [
       { valor: '13,5 mil', rotulo: 'contribuições desde 2014' },
