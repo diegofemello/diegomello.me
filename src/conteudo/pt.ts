@@ -157,14 +157,14 @@ export const conteudo: Conteudo = {
         fotos: [
           { src: '/fotos/diego.webp', largura: 711, altura: 889, alt: 'Diego, de camisa xadrez azul e paletó, numa selfie no banco de trás de um carro' },
         ],
-        revisadaPeloDono: false,
+        revisadaPeloDono: true,
       },
       luelen: {
         nome: 'Luelen',
         papel: 'minha companheira',
         frase: 'Minha companheira na vida, e mãe do Pietro e do Leo.',
         fotos: [{ src: '/fotos/luelen.webp', largura: 711, altura: 948, alt: 'Luelen sorrindo numa praia à noite, com o mar ao fundo.' }],
-        revisadaPeloDono: false,
+        revisadaPeloDono: true,
       },
       olaf: {
         nome: 'Olaf',
@@ -175,7 +175,7 @@ export const conteudo: Conteudo = {
           { src: '/fotos/olaf.webp', largura: 565, altura: 706, alt: 'Olaf, siamês, deitado numa colcha estampada com estrelas-do-mar' },
           { src: '/fotos/olaf-2.webp', largura: 438, altura: 548, alt: 'Olaf deitado, olhando para o alto' },
         ],
-        revisadaPeloDono: false,
+        revisadaPeloDono: true,
       },
       sol: {
         nome: 'Sol',
@@ -185,7 +185,7 @@ export const conteudo: Conteudo = {
           { src: '/fotos/sol.webp', largura: 711, altura: 889, alt: 'Sol, siamesa de rosto escuro e coleira rosa, olhando para o lado' },
           { src: '/fotos/sol-2.webp', largura: 675, altura: 844, alt: 'Sol deitada num travesseiro cinza, sobre um lençol listrado' },
         ],
-        revisadaPeloDono: false,
+        revisadaPeloDono: true,
       },
       sunny: {
         nome: 'Sunny',
@@ -196,7 +196,7 @@ export const conteudo: Conteudo = {
           { src: '/fotos/sunny.webp', largura: 711, altura: 889, alt: 'Sunny, gato laranja e branco, olhando pela janela com tela de proteção' },
           { src: '/fotos/sunny-2.webp', largura: 533, altura: 666, alt: 'Sunny de óculos escuros' },
         ],
-        revisadaPeloDono: false,
+        revisadaPeloDono: true,
       },
       'pietro-leo': {
         nome: 'Pietro e Leo',
@@ -210,7 +210,7 @@ export const conteudo: Conteudo = {
             alt: 'Pietro e Leo, dois gatos pretos de olhos amarelos, deitados lado a lado no piso.',
           },
         ],
-        revisadaPeloDono: false,
+        revisadaPeloDono: true,
       },
       zed: {
         nome: 'Zed',
@@ -224,7 +224,7 @@ export const conteudo: Conteudo = {
             alt: 'Zed, siamesa de rosto escuro e coleira com guizo, abraçada a um tigre de pelúcia.',
           },
         ],
-        revisadaPeloDono: false,
+        revisadaPeloDono: true,
       },
     },
   },
@@ -249,5 +249,5 @@ export const conteudo: Conteudo = {
     texto: 'Este endereço não existe ou mudou de lugar.',
     voltar: 'Voltar ao início',
   },
-  revisao: { dono: false },
+  revisao: { dono: true },
 };

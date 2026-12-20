@@ -156,14 +156,14 @@ export const conteudo: Conteudo = {
         fotos: [
           { src: '/fotos/diego.webp', largura: 711, altura: 889, alt: 'Diego, in a blue plaid shirt and blazer, in a selfie in the back seat of a car' },
         ],
-        revisadaPeloDono: false,
+        revisadaPeloDono: true,
       },
       luelen: {
         nome: 'Luelen',
         papel: 'my partner',
         frase: 'My partner in life, and mom to Pietro and Leo.',
         fotos: [{ src: '/fotos/luelen.webp', largura: 711, altura: 948, alt: 'Luelen smiling on a beach at night, with the sea behind her.' }],
-        revisadaPeloDono: false,
+        revisadaPeloDono: true,
       },
       olaf: {
         nome: 'Olaf',
@@ -174,7 +174,7 @@ export const conteudo: Conteudo = {
           { src: '/fotos/olaf.webp', largura: 565, altura: 706, alt: 'Olaf, a Siamese cat, lying on a bedspread printed with starfish' },
           { src: '/fotos/olaf-2.webp', largura: 438, altura: 548, alt: 'Olaf lying down, looking up' },
         ],
-        revisadaPeloDono: false,
+        revisadaPeloDono: true,
       },
       sol: {
         nome: 'Sol',
@@ -184,7 +184,7 @@ export const conteudo: Conteudo = {
           { src: '/fotos/sol.webp', largura: 711, altura: 889, alt: 'Sol, a dark-faced Siamese cat in a pink collar, looking to the side' },
           { src: '/fotos/sol-2.webp', largura: 675, altura: 844, alt: 'Sol lying on a gray pillow, on a striped sheet' },
         ],
-        revisadaPeloDono: false,
+        revisadaPeloDono: true,
       },
       sunny: {
         nome: 'Sunny',
@@ -195,7 +195,7 @@ export const conteudo: Conteudo = {
           { src: '/fotos/sunny.webp', largura: 711, altura: 889, alt: 'Sunny, an orange and white cat, looking out a window with a safety net' },
           { src: '/fotos/sunny-2.webp', largura: 533, altura: 666, alt: 'Sunny wearing sunglasses' },
         ],
-        revisadaPeloDono: false,
+        revisadaPeloDono: true,
       },
       'pietro-leo': {
         nome: 'Pietro and Leo',
@@ -209,7 +209,7 @@ export const conteudo: Conteudo = {
             alt: 'Pietro and Leo, two black cats with yellow eyes, lying side by side on the floor.',
           },
         ],
-        revisadaPeloDono: false,
+        revisadaPeloDono: true,
       },
       zed: {
         nome: 'Zed',
@@ -223,7 +223,7 @@ export const conteudo: Conteudo = {
             alt: 'Zed, a dark-faced Siamese with a belled collar, hugging a stuffed tiger.',
           },
         ],
-        revisadaPeloDono: false,
+        revisadaPeloDono: true,
       },
     },
   },
@@ -248,5 +248,5 @@ export const conteudo: Conteudo = {
     texto: 'This address does not exist or has moved.',
     voltar: 'Back to the home page',
   },
-  revisao: { dono: false },
+  revisao: { dono: true },
 };
