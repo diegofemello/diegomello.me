@@ -19,10 +19,10 @@ export const PRAZO_MS = 4_000;
 export const PRAZO_PERGUNTA_MS = 35_000;
 
 /**
- * Chave única do chat "pergunte sobre mim". Fica `false` até o dono validar o aviso de privacidade (`chat.aviso`, PT e
- * EN) e a chave da Anthropic estar no servidor. Para ligar: troque para `true`; nada mais muda.
+ * Chave única do chat "pergunte sobre mim". Ligada em 20/12, com o aviso de privacidade (`chat.aviso`, PT e EN)
+ * validado pelo dono e a chave da Anthropic no servidor. Para desligar: troque para `false`; nada mais muda.
  */
-export const CHAT_LIGADO = false;
+export const CHAT_LIGADO = true;
 
 export type IdiomaDaApi = 'pt' | 'en';
 
