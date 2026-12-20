@@ -53,8 +53,12 @@ const linhas = abertura.nome.split(' ');
   }
   @media (max-width: 760px) {
     .abertura :global(.estatica) {
-      right: -20px;
+      position: relative;
+      top: auto;
+      right: auto;
       width: calc(100% + 40px);
+      margin: -43% -20px -17%;
+      mask-image: linear-gradient(#0000, #000 30%, #000 86%, #0000), linear-gradient(90deg, #0000, #000 6%, #000 94%, #0000);
     }
   }
   h1 {
