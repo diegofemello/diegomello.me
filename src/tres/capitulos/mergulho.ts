@@ -1,5 +1,7 @@
 import * as THREE from 'three';
-import { suavizar } from '../nucleo/montagem';
+import { SUAVIDADE, suavizar } from '../nucleo/montagem';
+import { DESCIDAS_DO_MERGULHO } from '../nucleo/paradas';
+import { parametroNaEspera } from '../nucleo/portao-da-sala';
 import { precompilar } from '../nucleo/precompilar';
 import { suavizarDegrau } from '../nucleo/rolagem';
 import type { Capitulo, CenaDoCapitulo, Palco, VisaoDaCamera } from '../nucleo/tipos';
@@ -40,6 +42,9 @@ const TRECHOS: readonly (readonly [number, number])[] = [
   [0.82, 1],
   [1, 1],
 ];
+
+/** A espera do portão da sala só desce a câmera com a rolagem na última parada do mergulho (folga de 0,02 da descida). */
+const DESCIDA_DA_ESPERA = (DESCIDAS_DO_MERGULHO.at(-1) ?? 0.68) - 0.02;
 
 /** Parâmetro das curvas da câmera para a fração `d` (0 a 1) da descida, como o `paramDive` do protótipo. */
 function parametroDaDescida(d: number): number {
@@ -259,10 +264,13 @@ const proximoQuadro = () => new Promise<void>((resolver) => requestAnimationFram
  * seção (`dentro`, como o `fr` do protótipo), suavizada: a câmera sai da constelação, atravessa a dobra (riscos
  * esticados, de 0,1 a 0,5) e desce pelas curvas `curvaPos`/`curvaOlho` até o Rio, numa Terra de raio 40 em
  * (0, 0, -260) com dia, noite (luzes das cidades), nuvens e halo fraco. O bloom cai de 0,36 a 0,56 da descida (a
- * Terra sem o halo estourado). A Terra acende com o peso até 0,35 e, na saída para a sala, só apaga abaixo dele:
- * o fim da descida (o close desfocado que o protótipo cobre com o clarão) já vem quase apagado. As texturas vêm
+ * Terra sem o halo estourado). A Terra acende com o peso até 0,35; na saída para a sala o núcleo troca o peso de
+ * visão do mergulho para a sala de uma vez, sob o clarão (`pesosDeVisao`), então a câmera fica no Rio até o corte. As texturas vêm
  * do próprio site: `preparar` as baixa a um capítulo de distância e a montagem sobe uma por quadro para a GPU. Não
- * é sólida: a constelação segue acesa enquanto a câmera a atravessa. Sem paralaxe, como no protótipo.
+ * é sólida: a constelação segue acesa enquanto a câmera a atravessa. Sem paralaxe, como no protótipo. Com o portão
+ * da sala esperando (`esperaDaSala`) e a rolagem na última parada, a câmera segue descendo por tempo rumo ao Rio
+ * (`parametroNaEspera`, sem chegar ao clarão) e a altitude da leitura continua caindo; liberada a rolagem, a câmera
+ * não volta: fica no ponto da espera até a rolagem alcançá-lo, e só recua, suave, se o visitante voltar.
  */
 export const capitulo: Capitulo = {
   id: 'mergulho',
@@ -393,13 +401,18 @@ export const capitulo: Capitulo = {
     let fracaoDoQuadro = 0;
     let pesoAtual = 0;
     let descida = 0;
+    let parametro = 0;
+    let esperaDesde = -1;
+    let inicioDaEspera = 0;
+    let piso = -1;
+    let recuo = 0;
 
     return {
       solida: false,
       camera(fracao) {
-        const parametro = parametroDaDescida(fracao === fracaoDoQuadro ? descida : fracao);
-        curvaDaPosicao.getPoint(parametro, visao.posicao);
-        curvaDoOlhar.getPoint(parametro, visao.alvo);
+        const naCurva = fracao === fracaoDoQuadro ? parametro : parametroDaDescida(fracao);
+        curvaDaPosicao.getPoint(naCurva, visao.posicao);
+        curvaDoOlhar.getPoint(naCurva, visao.alvo);
         return visao;
       },
       forcaDoBloom(peso) {
@@ -409,8 +422,26 @@ export const capitulo: Capitulo = {
         const k = quadro.ids.indexOf('mergulho');
         fracaoDoQuadro = k === quadro.indice ? quadro.fracao : k < quadro.indice ? 1 : 0;
         const alvo = k === quadro.indice ? quadro.dentro : fracaoDoQuadro;
-        descida = peso > 0 && pesoAtual > 0 ? suavizar(descida, alvo, dt) : alvo;
+        const continuo = peso > 0 && pesoAtual > 0;
+        descida = continuo ? suavizar(descida, alvo, dt) : alvo;
         pesoAtual = peso;
+        const daDescida = parametroDaDescida(descida);
+        const naUltimaParada = k === quadro.indice && alvo >= DESCIDA_DA_ESPERA;
+        if (quadro.esperaDaSala === true && naUltimaParada && continuo) {
+          if (esperaDesde < 0) {
+            esperaDesde = tempo;
+            inicioDaEspera = Math.max(parametro, daDescida);
+          }
+          piso = parametroNaEspera(inicioDaEspera, tempo - esperaDesde);
+        } else {
+          esperaDesde = -1;
+          if (piso >= 0 && (!continuo || !(naUltimaParada || k < quadro.indice))) {
+            recuo = continuo ? Math.max(0, piso - daDescida) : 0;
+            piso = -1;
+          } else if (daDescida >= piso) piso = -1;
+        }
+        recuo = continuo && recuo > 1e-4 ? recuo * Math.exp(-dt * SUAVIDADE) : 0;
+        parametro = Math.min(1, Math.max(daDescida, piso) + recuo);
         grupo.visible = peso > 0.001;
         if (!grupo.visible) {
           if (opacidadeDaLeitura !== 0 && leitura instanceof HTMLElement) {
@@ -430,7 +461,7 @@ export const capitulo: Capitulo = {
             leitura.style.opacity = opacidade.toFixed(2);
           }
           if (opacidade > 0) {
-            curvaDaPosicao.getPoint(parametroDaDescida(descida), naAltitude);
+            curvaDaPosicao.getPoint(parametro, naAltitude);
             const km = Math.round((naAltitude.distanceTo(rio) * RAIO_DA_TERRA_KM) / RAIO);
             if (km !== kmEscrito) {
               kmEscrito = km;

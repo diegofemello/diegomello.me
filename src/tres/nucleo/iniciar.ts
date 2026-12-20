@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { CAPITULOS_3D, type CapituloId } from '../../conteudo/ids';
-import { CAMADA, PREPAROS, REGISTRO, SOLTAMENTOS } from '../capitulos/registro';
+import { ANTECEDENCIA_DO_PREPARO, CAMADA, PREPAROS, REGISTRO, SOLTAMENTOS } from '../capitulos/registro';
 import {
   acumularPermanencia,
   desistiu,
@@ -32,8 +32,10 @@ import {
 import { criarControleDoVoo } from './controle-do-voo';
 import { criarPalco } from './palco';
 import { estadoDosPaineis } from './paineis';
+import { depoisDoMergulho } from './portao-da-sala';
+import { armarPortaoDaSala, avisarPortaoDaSala, portaoDaSala } from './portao-da-sala-dom';
 import { ajustarPorQuadros } from './qualidade';
-import { forcaDoClarao } from './clarao';
+import { forcaDoClarao, pesosDeVisao } from './clarao';
 import { recolherParaEstatico, recolherSecao } from './recolher';
 import { estagioDaRolagem, type GeometriaDaPagina, pesosDasSecoes, suavizarDegrau } from './rolagem';
 import type { CamadaGlobal, CenaDoCapitulo, ContextoDoQuadro, Nivel, VisaoDaCamera } from './tipos';
@@ -66,6 +68,7 @@ export async function iniciar(nivelInicial: Nivel): Promise<void> {
   const permanencia = new Map<CapituloId, number>();
   const preparados = new Set<CapituloId>();
   const pesosParaMontar: number[] = secoes.map(() => 0);
+  const pesosDaVisao: number[] = secoes.map(() => 0);
   const registrada = (k: number) => {
     const id = ids[k];
     return id !== undefined && REGISTRO[id] !== undefined && !desistiu(montagens.get(id));
@@ -96,7 +99,10 @@ export async function iniciar(nivelInicial: Nivel): Promise<void> {
     visivel: () => !document.hidden,
     desfazer: () => desvanecerPagina('', ''),
   });
-  window.addEventListener('pageshow', (evento) => controleDoVoo.aoRestaurar(evento.persisted));
+  window.addEventListener('pageshow', (evento) => {
+    controleDoVoo.aoRestaurar(evento.persisted);
+    if (evento.persisted) avisarPortaoDaSala({ tipo: 'ancora' });
+  });
   window.addEventListener('pagehide', controleDoVoo.aoSair);
   const alvoDaNavegacao = (window as Window & { navigation?: EventTarget }).navigation;
   alvoDaNavegacao?.addEventListener('navigateerror', controleDoVoo.aoFalhar);
@@ -122,6 +128,8 @@ export async function iniciar(nivelInicial: Nivel): Promise<void> {
   let painelLigadoAntes = false;
 
   const indiceDoMergulho = ids.indexOf('mergulho');
+  const comPortao = indiceDoMergulho >= 0 && ids.includes('sala');
+  const indiceDoCorte = indiceDoMergulho >= 0 && ids[indiceDoMergulho + 1] === 'sala' ? indiceDoMergulho : -1;
   const clarao = document.createElement('div');
   clarao.className = 'clarao-3d';
   clarao.setAttribute('aria-hidden', 'true');
@@ -154,6 +162,7 @@ export async function iniciar(nivelInicial: Nivel): Promise<void> {
         if (ativo) {
           cenas.set(id, cena);
           reiniciarAmostragem();
+          if (id === 'sala') avisarPortaoDaSala({ tipo: 'pronta' });
         } else cena.descartar();
       })
       .catch(() => {
@@ -163,6 +172,7 @@ export async function iniciar(nivelInicial: Nivel): Promise<void> {
         if (desistiu(estado)) {
           console.warn(`3D: o capítulo "${id}" não montou depois de ${estado.falhas} tentativas; a seção volta à altura do HTML.`);
           recolherSecao(id);
+          if (id === 'sala') avisarPortaoDaSala({ tipo: 'desistiu' });
         }
       });
   };
@@ -193,6 +203,7 @@ export async function iniciar(nivelInicial: Nivel): Promise<void> {
     palco.encerrar();
     clarao.remove();
     for (const id of preparados) SOLTAMENTOS[id]?.().catch(() => undefined);
+    avisarPortaoDaSala({ tipo: 'estatico' });
     recolherParaEstatico(raiz);
   };
 
@@ -225,12 +236,17 @@ export async function iniciar(nivelInicial: Nivel): Promise<void> {
 
     const estagio = estagioDaRolagem(geometria, window.scrollY, window.innerHeight);
     posicao = suavizar(posicao, estagio.posicao, dt);
-    const pesos = pesosDasSecoes(posicao, secoes.length);
+    const pesos = pesosDeVisao(posicao, secoes.length, indiceDoCorte, pesosDaVisao);
     if (ancora && (Math.abs(window.scrollY - ancora.rolagem) <= TOLERANCIA_DA_ANCORA_PX || agora > ancora.ate)) {
       ancora = null;
     }
-    const pesosDoAlvo = pesosDasSecoes(posicaoDeMontagem(estagio.posicao, ancora?.posicao ?? null), secoes.length);
+    const posicaoDoAlvo = posicaoDeMontagem(estagio.posicao, ancora?.posicao ?? null);
+    const pesosDoAlvo = pesosDasSecoes(posicaoDoAlvo, secoes.length);
     pesosDeMontagem(pesosDoAlvo, registrada, pesosParaMontar);
+    const faseDoPortao = portaoDaSala.estado.fase;
+    if (comPortao && faseDoPortao !== 'aberto' && (faseDoPortao === 'esperando' || posicaoDoAlvo >= indiceDoMergulho - 0.02)) {
+      montar('sala');
+    }
     let solidez = 0;
     for (let k = 0; k < secoes.length; k++) {
       const id = ids[k];
@@ -244,6 +260,7 @@ export async function iniciar(nivelInicial: Nivel): Promise<void> {
       ids,
       pesos,
       solidez,
+      esperaDaSala: faseDoPortao === 'esperando',
     };
 
     camada?.atualizar(quadro, tempo, dt);
@@ -272,7 +289,7 @@ export async function iniciar(nivelInicial: Nivel): Promise<void> {
       parcela.peso = peso;
       parcela.visao = emprestimo[k] ?? null;
       parcela.padrao = palco.celular ? ENQUADRAMENTO_CELULAR : ENQUADRAMENTO_DESKTOP[id];
-      if (devePreparar(k, pesosDoAlvo, pesosParaMontar)) preparar(id);
+      if (devePreparar(k, pesosDoAlvo, pesosParaMontar, ANTECEDENCIA_DO_PREPARO[id] ?? 1)) preparar(id);
       permanencia.set(id, acumularPermanencia(permanencia.get(id) ?? 0, pesosParaMontar[k] ?? 0, dt));
       if (permaneceuOBastante(permanencia.get(id) ?? 0)) montar(id);
       const cena = cenas.get(id);
@@ -382,6 +399,7 @@ export async function iniciar(nivelInicial: Nivel): Promise<void> {
       rolagem,
       ate: performance.now() + VALIDADE_DA_ANCORA_MS,
     };
+    if (comPortao && depoisDoMergulho(ancora.posicao, indiceDoMergulho)) avisarPortaoDaSala({ tipo: 'ancora' });
   }
   function aoClicarVerTudo(evento: MouseEvent) {
     const qualquer = evento.target instanceof Element ? evento.target.closest('a[href]') : null;
@@ -433,6 +451,10 @@ export async function iniciar(nivelInicial: Nivel): Promise<void> {
   medir();
   posicao = estagioDaRolagem(geometria, window.scrollY, window.innerHeight).posicao;
   raiz.dataset.nivel = palco.nivel;
+  if (comPortao) {
+    armarPortaoDaSala();
+    if (depoisDoMergulho(posicao, indiceDoMergulho)) avisarPortaoDaSala({ tipo: 'ancora' });
+  }
 
   if (CAMADA) {
     try {

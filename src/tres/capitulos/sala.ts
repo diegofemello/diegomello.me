@@ -171,11 +171,65 @@ function fichaDoObjeto(objeto: THREE.Object3D | null): FichaId | null {
   return null;
 }
 
-async function carregarModelo(modelo: ModeloDaSala): Promise<THREE.Group> {
-  const gltf = await carregador.loadAsync(`/modelos/${modelo.arquivo}.glb`);
+interface PreparoDaSala {
+  /** Cena de cada modelo, na ordem de `MAPA_DA_SALA`. */
+  modelos: THREE.Group[];
+  /** Imagem de cada quadro, na ordem de `QUADROS_DA_SALA`. */
+  imagens: THREE.Texture[];
+}
+
+let preparo: Promise<PreparoDaSala> | null = null;
+
+async function baixarModelo(modelo: ModeloDaSala): Promise<ArrayBuffer> {
+  const resposta = await fetch(`/modelos/${modelo.arquivo}.glb`, { priority: 'low' });
+  if (!resposta.ok) throw new Error(`sala: o modelo ${modelo.arquivo} respondeu ${resposta.status}`);
+  return resposta.arrayBuffer();
+}
+
+const ocioso = (prazo: number) =>
+  new Promise<void>((resolver) => {
+    if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(() => resolver(), { timeout: prazo });
+    else window.setTimeout(resolver, 0);
+  });
+
+/**
+ * Baixa os modelos (rede em prioridade baixa, todos juntos) e as imagens dos quadros, e interpreta um modelo por período
+ * ocioso, para não pesar nos quadros do mergulho. Uma vez só: o núcleo chama dois capítulos antes e a montagem consome
+ * o resultado. Se falhar, a próxima chamada tenta de novo. Ao terminar, grava a marca de desempenho `sala-preparada`.
+ */
+export function preparar(): Promise<PreparoDaSala> {
+  if (!preparo) {
+    const pedido = (async () => {
+      const imagens = Promise.all(QUADROS_DA_SALA.map((q) => carregadorDeImagem.loadAsync(q.imagem)));
+      imagens.catch(() => undefined);
+      const dados = await Promise.all(MAPA_DA_SALA.map(baixarModelo));
+      const modelos: THREE.Group[] = [];
+      for (const buffer of dados) {
+        await ocioso(400);
+        modelos.push((await carregador.parseAsync(buffer, '/modelos/')).scene);
+      }
+      const pronto = { modelos, imagens: await imagens };
+      performance.mark('sala-preparada');
+      return pronto;
+    })();
+    preparo = pedido;
+    pedido.catch(() => {
+      if (preparo === pedido) preparo = null;
+    });
+  }
+  return preparo;
+}
+
+/** Solta o cache do preparo (a queda do 3D entre o preparo e a montagem o deixaria preso). */
+export function soltarPreparo(): void {
+  preparo = null;
+}
+
+function vestirModelo(modelo: ModeloDaSala, cena: THREE.Group | undefined): THREE.Group {
+  if (!cena) throw new Error(`sala: o preparo não trouxe o modelo ${modelo.arquivo}`);
   const envoltorio = new THREE.Group();
-  gltf.scene.scale.setScalar(modelo.escala);
-  gltf.scene.traverse((m) => {
+  cena.scale.setScalar(modelo.escala);
+  cena.traverse((m) => {
     if (!(m instanceof THREE.Mesh)) return;
     m.castShadow = true;
     m.receiveShadow = true;
@@ -185,7 +239,7 @@ async function carregarModelo(modelo: ModeloDaSala): Promise<THREE.Group> {
       m.material.color.setRGB(r, g, b);
     }
   });
-  envoltorio.add(gltf.scene);
+  envoltorio.add(cena);
   envoltorio.position.set(...modelo.posicao);
   envoltorio.rotation.y = modelo.giro;
   return envoltorio;
@@ -198,13 +252,16 @@ const RETRATO_GIRO = 0.6;
 
 const AMOSTRAS_DO_TAMPO = 41;
 const TOLERANCIA_DO_TAMPO = 0.012;
+const RAIOS_POR_PAUSA = 4;
 
 /**
  * Ponto do tampo do modelo sem nada por cima: do bounding box vêm a faixa e a altura de partida, e raios para baixo,
  * ao longo do maior comprimento, medem a altura de cada amostra; vale um ponto da maior sequência na altura mais baixa
- * (a madeira nua, não o que está apoiado nela), um pouco antes do meio para não colar no objeto vizinho.
+ * (a madeira nua, não o que está apoiado nela), um pouco antes do meio para não colar no objeto vizinho. Os raios
+ * custam ~80 ms juntos: saem de `RAIOS_POR_PAUSA` em `RAIOS_POR_PAUSA`, um lote por período ocioso (no máximo 50 ms de
+ * espera por lote, para não atrasar a montagem enquanto a página rola).
  */
-function vaoLivreDoTampo(modelo: THREE.Object3D): THREE.Vector3 {
+async function vaoLivreDoTampo(modelo: THREE.Object3D): Promise<THREE.Vector3> {
   const caixaDoModelo = new THREE.Box3().setFromObject(modelo);
   const tamanho = caixaDoModelo.getSize(new THREE.Vector3());
   const centro = caixaDoModelo.getCenter(new THREE.Vector3());
@@ -213,6 +270,7 @@ function vaoLivreDoTampo(modelo: THREE.Object3D): THREE.Vector3 {
   const baixo = new THREE.Vector3(0, -1, 0);
   const amostras: { x: number; z: number; y: number }[] = [];
   for (let i = 0; i < AMOSTRAS_DO_TAMPO; i++) {
+    if (i % RAIOS_POR_PAUSA === 0) await ocioso(50);
     const t = (i / (AMOSTRAS_DO_TAMPO - 1) - 0.5) * 0.9;
     const x = aoLongoDeX ? centro.x + t * tamanho.x : centro.x;
     const z = aoLongoDeX ? centro.z : centro.z + t * tamanho.z;
@@ -238,8 +296,8 @@ function vaoLivreDoTampo(modelo: THREE.Object3D): THREE.Vector3 {
  * Quadro de parede ou porta-retrato de mesa: moldura fina de madeira escura e a foto em plano, sem animação. O grupo
  * leva `userData.ficha`; a origem é o centro (quadro) ou a base (retrato), de modo que o realce cresce a partir dela.
  */
-async function montarQuadro(quadro: QuadroDaSala, madeira: THREE.Material): Promise<THREE.Group> {
-  const imagem = await carregadorDeImagem.loadAsync(quadro.imagem);
+function montarQuadro(quadro: QuadroDaSala, imagem: THREE.Texture | undefined, madeira: THREE.Material): THREE.Group {
+  if (!imagem) throw new Error(`sala: o preparo não trouxe a imagem ${quadro.imagem}`);
   imagem.colorSpace = THREE.SRGBColorSpace;
   imagem.anisotropy = 8;
   const grupo = new THREE.Group();
@@ -325,8 +383,8 @@ function liberar(raiz: THREE.Object3D): void {
 
 /**
  * Sala: a cena própria do cômodo, com os 9 modelos estáticos na disposição do protótipo, desenhada no lugar do
- * composer enquanto a seção domina (tone mapping ACES só nesse desenho). Os modelos são baixados só na montagem,
- * quando a seção está a um capítulo de distância (peso do alvo acima de zero). Clique ou toque na área `.vista` da
+ * composer enquanto a seção domina (tone mapping ACES só nesse desenho). Os modelos e as imagens dos quadros vêm do
+ * `preparar`, que o núcleo chama dois capítulos antes; a montagem consome o preparo (ou o inicia, se ainda não houve). Clique ou toque na área `.vista` da
  * seção, ou no fundo da própria seção (a cena ocupa a largura toda, inclusive sob a coluna do texto), abre a ficha (`<dialog id="ficha-<id>">`) do personagem sob o ponteiro.
  */
 export const capitulo: Capitulo = {
@@ -346,39 +404,39 @@ export const capitulo: Capitulo = {
     let quadros: THREE.Group[] = [];
     try {
       const madeira = new THREE.MeshStandardMaterial({ color: '#2b1a10', roughness: 0.6 });
-      const baixandoModelos = Promise.all(MAPA_DA_SALA.map(carregarModelo));
-      const baixandoQuadros = Promise.all(QUADROS_DA_SALA.map((q) => montarQuadro(q, madeira)));
-      baixandoModelos.catch(() => undefined);
-      baixandoQuadros.catch(() => undefined);
+      const baixando = preparar();
+      baixando.catch(() => undefined);
       await proximoQuadro();
       montarAmbiente(cena, palco);
       await proximoQuadro();
-      modelos = await baixandoModelos;
+      const pronto = await baixando;
+      if (preparo === baixando) preparo = null;
+      modelos = MAPA_DA_SALA.map((m, i) => vestirModelo(m, pronto.modelos[i]));
       MAPA_DA_SALA.forEach((m, i) => {
         const objeto = modelos[i];
         if (!objeto) return;
         if (m.grupo === 'posto') posto.add(objeto);
         else alvos.add(objeto);
       });
-      quadros = await baixandoQuadros;
+      quadros = QUADROS_DA_SALA.map((q, i) => montarQuadro(q, pronto.imagens[i], madeira));
       await proximoQuadro();
       cena.updateMatrixWorld(true);
-      QUADROS_DA_SALA.forEach((q, i) => {
+      for (const [i, q] of QUADROS_DA_SALA.entries()) {
         const objeto = quadros[i];
-        if (!objeto) return;
+        if (!objeto) continue;
         const [dx, dy, dz] = q.posicao;
         if (q.tipo === 'retrato') {
           const indice = MAPA_DA_SALA.findIndex((m) => m.arquivo === q.sobre);
           const base = modelos[indice];
-          if (!base) return;
-          const ponto = vaoLivreDoTampo(base);
+          if (!base) continue;
+          const ponto = await vaoLivreDoTampo(base);
           objeto.position.set(ponto.x + dx, ponto.y + dy, ponto.z + dz);
           objeto.rotation.set(-RETRATO_TOMBO, RETRATO_GIRO, 0);
         } else {
           objeto.position.set(dx, dy, dz);
         }
         alvos.add(objeto);
-      });
+      }
       palco.renderer.shadowMap.enabled = true;
       const anterior = palco.renderer.toneMapping;
       palco.renderer.toneMapping = THREE.ACESFilmicToneMapping;

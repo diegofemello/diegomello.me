@@ -46,6 +46,11 @@ export interface ContextoDoQuadro {
   readonly pesos: readonly number[];
   /** 0 a 1: quanto a cena sólida montada já tomou o quadro (degrau de 0,82 a 0,99 do peso dela); as partículas apagam. */
   readonly solidez: number;
+  /**
+   * O portão da sala barrou uma intenção de avançar e a sala ainda não montou: na última parada, o mergulho segue
+   * descendo por tempo (`parametroNaEspera`). Ausente fora da home.
+   */
+  readonly esperaDaSala?: boolean;
 }
 
 /**

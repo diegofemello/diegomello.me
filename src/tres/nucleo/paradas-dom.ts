@@ -9,7 +9,20 @@ import {
   paradasDoDesktop,
   proximaParada,
   RODA_PARADA,
+  ultimaDoMergulho,
 } from './paradas';
+import { teclaDeAvanco, ultrapassou } from './portao-da-sala';
+import { avisarPortaoDaSala, portaoDaSala } from './portao-da-sala-dom';
+
+const TOLERANCIA_DA_PARADA_PX = 4;
+const FOLGA_PARA_SEGUIR_PX = 48;
+const EMPURRAO_DO_TOQUE_PX = 12;
+
+const editavel = (alvo: EventTarget | null, tecla: string): boolean =>
+  alvo instanceof HTMLElement &&
+  (alvo.isContentEditable ||
+    alvo.closest('input, textarea, select, [contenteditable]') !== null ||
+    (tecla === ' ' && alvo.closest('button, a[href], summary') !== null));
 
 /** Algum ancestral do alvo (dialog, conversa, caixa rolável) ainda rola nesse sentido: a roda é dele. */
 const rolaPorDentro = (alvo: EventTarget | null, sentido: 1 | -1): boolean => {
@@ -48,6 +61,13 @@ const conteudoDe = (secao: HTMLElement): Faixa | null => {
  * a página muda de tamanho. No desktop, o Chrome devolve ao ponto de partida a roda e o trackpad quando o gesto é menor que a
  * metade do intervalo entre paradas, e o tipo de delta (preciso ou não) muda com o zoom e a escala; então toda roda
  * vertical vira um passo à parada seguinte por `scrollTo` (`decidirRoda`). Toque e teclado ficam com o encaixe nativo.
+ *
+ * Portão da sala: com `html[data-sala='carregando']` as paradas terminam na última do mergulho (o encaixe obrigatório
+ * devolve a ela toque, trackpad e teclado, e a roda não tem passo seguinte). Parada nela, a raiz ganha
+ * `touch-action: pan-up pinch-zoom` (só a rolagem para cima): o dedo que sobe não arrasta a página além, onde o
+ * navegador entende o valor. Ali, roda ou tecla para a frente, toque que empurra além (`ultrapassou`) ou dedo que sobe
+ * contam como intenção (`avisarPortaoDaSala`). A troca de `data-sala` refaz as paradas na hora (antes da rolagem
+ * nativa de um clique em âncora) e, se o portão abriu com `seguir`, a página vai em rolagem suave até a 1ª parada da sala.
  */
 function iniciarParadas(): void {
   const secoes = CAPITULOS_3D.flatMap((id) => {
@@ -64,6 +84,27 @@ function iniciarParadas(): void {
   let paradasAtuais: Parada[] = [];
   let noDesktop = false;
   let roda = RODA_PARADA;
+  let ultima: Parada | null = null;
+  let primeiraDaSala: Parada | null = null;
+  let toqueEm: number | null = null;
+  const raiz = document.documentElement;
+  const fechado = () => raiz.dataset.sala === 'carregando' && ultima !== null;
+  const naUltima = () => ultima !== null && window.scrollY >= ultima.de - TOLERANCIA_DA_PARADA_PX;
+  const intencao = () => avisarPortaoDaSala({ tipo: 'intencao', agora: performance.now() });
+  let toqueTravado = false;
+  const travarToque = () => {
+    const travar = fechado() && naUltima();
+    if (travar === toqueTravado) return;
+    toqueTravado = travar;
+    raiz.style.touchAction = travar ? 'pan-up pinch-zoom' : '';
+  };
+
+  const seguirParaASala = () => {
+    if (!portaoDaSala.seguir || raiz.dataset.sala === 'carregando') return;
+    portaoDaSala.seguir = false;
+    if (!ultima || !primeiraDaSala || Math.abs(window.scrollY - ultima.de) > FOLGA_PARA_SEGUIR_PX) return;
+    window.scrollTo({ top: primeiraDaSala.de, behavior: 'smooth' });
+  };
 
   const medir = (): EntradaDasParadasDoDesktop => ({
     geometria: {
@@ -80,14 +121,19 @@ function iniciarParadas(): void {
 
   const refazer = () => {
     agendado = false;
-    const raiz = document.documentElement;
     delete raiz.dataset.paradas;
     const emCelular = celular.matches && raiz.dataset.painel === 'on';
     const emDesktop = !celular.matches && raiz.dataset.tres === 'on';
     const ativo = (emCelular || emDesktop) && raiz.dataset.nivel !== 'estatico';
-    const paradas = !ativo ? [] : emCelular ? paradasDoCelular(medir()) : paradasDoDesktop(medir());
+    const entrada = { ...medir(), ...(raiz.dataset.sala === 'carregando' ? { limite: 'mergulho' as const } : {}) };
+    const paradas = !ativo ? [] : emCelular ? paradasDoCelular(entrada) : paradasDoDesktop(entrada);
     paradasAtuais = paradas;
     noDesktop = ativo && emDesktop;
+    const k = ultimaDoMergulho(paradas);
+    ultima = paradas[k] ?? null;
+    primeiraDaSala = k >= 0 ? (paradas[k + 1] ?? null) : null;
+    if (!ativo) portaoDaSala.seguir = false;
+    travarToque();
     while (caixa.children.length > paradas.length) caixa.lastElementChild?.remove();
     while (caixa.children.length < paradas.length) caixa.appendChild(document.createElement('span'));
     paradas.forEach((parada, k) => {
@@ -97,7 +143,12 @@ function iniciarParadas(): void {
       marcador.style.top = `${parada.de}px`;
       marcador.style.height = `${parada.ate - parada.de + window.innerHeight}px`;
     });
-    if (paradas.length > 0) requestAnimationFrame(() => (raiz.dataset.paradas = ''));
+    if (paradas.length > 0) {
+      requestAnimationFrame(() => {
+        raiz.dataset.paradas = '';
+        requestAnimationFrame(seguirParaASala);
+      });
+    }
   };
 
   const agendar = () => {
@@ -114,17 +165,42 @@ function iniciarParadas(): void {
     roda = resultado.estado;
     if (resultado.decisao === 'nativo') return;
     evento.preventDefault();
+    if (resultado.direcao > 0 && fechado() && naUltima()) intencao();
     if (resultado.decisao !== 'passo') return;
     const destino = proximaParada(paradasAtuais, window.scrollY, resultado.direcao);
     if (destino !== null) window.scrollTo({ top: destino, behavior: 'smooth' });
   };
+  const aoTeclar = (evento: KeyboardEvent) => {
+    if (!fechado() || evento.defaultPrevented || evento.altKey || evento.ctrlKey || evento.metaKey) return;
+    if (!teclaDeAvanco(evento.key, evento.shiftKey) || editavel(evento.target, evento.key) || document.querySelector('dialog[open]')) return;
+    if (evento.key === 'End' || naUltima()) intencao();
+  };
+  const aoRolar = () => {
+    travarToque();
+    if (fechado() && ultima && ultrapassou(window.scrollY, ultima.de)) intencao();
+  };
+  const aoTocar = (evento: TouchEvent) => {
+    toqueEm = evento.touches.length === 1 ? (evento.touches[0]?.clientY ?? null) : null;
+  };
+  const aoArrastar = (evento: TouchEvent) => {
+    const y = evento.touches[0]?.clientY;
+    if (toqueEm === null || y === undefined || toqueEm - y < EMPURRAO_DO_TOQUE_PX) return;
+    if (fechado() && naUltima()) intencao();
+  };
   window.addEventListener('wheel', aoRodar, { passive: false });
+  window.addEventListener('keydown', aoTeclar);
+  window.addEventListener('scroll', aoRolar, { passive: true });
+  window.addEventListener('touchstart', aoTocar, { passive: true });
+  window.addEventListener('touchmove', aoArrastar, { passive: true });
   new ResizeObserver(agendar).observe(document.body);
   window.addEventListener('resize', agendar);
   celular.addEventListener('change', agendar);
-  new MutationObserver(agendar).observe(document.documentElement, {
+  new MutationObserver((registros) => {
+    if (registros.some((registro) => registro.attributeName === 'data-sala')) refazer();
+    else agendar();
+  }).observe(document.documentElement, {
     attributes: true,
-    attributeFilter: ['data-painel', 'data-nivel', 'data-tres'],
+    attributeFilter: ['data-painel', 'data-nivel', 'data-tres', 'data-sala'],
   });
   void document.fonts?.ready.then(agendar);
   agendar();

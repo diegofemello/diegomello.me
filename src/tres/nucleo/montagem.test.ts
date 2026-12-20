@@ -222,4 +222,12 @@ describe('devePreparar: baixa o pesado a um capítulo de distância', () => {
     const semSala = (k: number) => k !== 7;
     expect(devePreparar(6, pesosDasSecoes(7, TOTAL), montagem(7, semSala))).toBe(true);
   });
+
+  it('com antecedência 2 (a sala), prepara dois capítulos antes: chegando à trajetória (4,99), lendo ela (5) e no mergulho (6)', () => {
+    for (const posicao of [4.99, 5, 5.5, 6, 6.3]) expect(devePreparar(7, pesosDasSecoes(posicao, TOTAL), montagem(posicao), 2), String(posicao)).toBe(true);
+  });
+
+  it('com antecedência 2, lendo os números (4) ou saindo deles (4,6), ainda não prepara a sala', () => {
+    for (const posicao of [3, 4, 4.6]) expect(devePreparar(7, pesosDasSecoes(posicao, TOTAL), montagem(posicao), 2), String(posicao)).toBe(false);
+  });
 });

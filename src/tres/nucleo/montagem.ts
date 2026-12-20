@@ -59,11 +59,14 @@ export function pesosDeMontagem(pesosDoAlvo: readonly number[], registrada: (k: 
 const PESO_PARA_PREPARAR = 0.98;
 
 /**
- * Prepara a seção `k` (baixa o que pesa, sem montar) a um capítulo de distância: o alvo já chegou à seção anterior
- * (peso dela acima de 0,98, o fim da transição que a traz), ou o peso de montagem de `k` é maior que zero (um salto que a monta).
+ * Prepara a seção `k` (baixa o que pesa, sem montar) a `antecedencia` capítulos de distância (1 por padrão): o alvo já
+ * chegou à janela das `antecedencia` seções anteriores (a soma dos pesos delas passa de 0,98, o fim da transição que traz
+ * a primeira), ou o peso de montagem de `k` é maior que zero (um salto que a monta).
  */
-export function devePreparar(k: number, pesosDoAlvo: readonly number[], pesosDaMontagem: readonly number[]): boolean {
-  return (pesosDoAlvo[k - 1] ?? 0) >= PESO_PARA_PREPARAR || (pesosDaMontagem[k] ?? 0) > 0;
+export function devePreparar(k: number, pesosDoAlvo: readonly number[], pesosDaMontagem: readonly number[], antecedencia = 1): boolean {
+  let naJanela = 0;
+  for (let j = Math.max(0, k - antecedencia); j < k; j++) naJanela += pesosDoAlvo[j] ?? 0;
+  return naJanela >= PESO_PARA_PREPARAR || (pesosDaMontagem[k] ?? 0) > 0;
 }
 
 /** Segundos seguidos com o peso do alvo acima de zero; peso zero zera a conta. */

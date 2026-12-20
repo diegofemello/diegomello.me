@@ -13,17 +13,29 @@ export const REGISTRO: Partial<Record<CapituloId, () => Promise<Capitulo>>> = {
   sala: async () => (await import('./sala')).capitulo,
 };
 
-/** Preparo opcional por id: baixa o que pesa (texturas) a um capítulo de distância, sem tocar no palco. */
+/**
+ * Preparo opcional por id: baixa o que pesa (texturas, modelos) a `ANTECEDENCIA_DO_PREPARO[id]` capítulos de distância
+ * (1 por padrão), sem tocar no palco.
+ */
 export const PREPAROS: Partial<Record<CapituloId, () => Promise<void>>> = {
   mergulho: async () => {
     await (await import('./mergulho')).preparar();
   },
+  sala: async () => {
+    await (await import('./sala')).preparar();
+  },
 };
+
+/** Capítulos de antecedência do preparo: a sala (9 modelos) começa a baixar quando o alvo chega à trajetória. */
+export const ANTECEDENCIA_DO_PREPARO: Partial<Record<CapituloId, number>> = { sala: 2 };
 
 /** Solta o que o preparo reteve, quando o 3D cai antes (ou sem) a montagem do capítulo. */
 export const SOLTAMENTOS: Partial<Record<CapituloId, () => Promise<void>>> = {
   mergulho: async () => {
     (await import('./mergulho')).soltarImagens();
+  },
+  sala: async () => {
+    (await import('./sala')).soltarPreparo();
   },
 };
 

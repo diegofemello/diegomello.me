@@ -24,6 +24,8 @@ export interface EntradaDasParadas {
   vista: Faixa | null;
   fichas: Faixa | null;
   contato: Faixa | null;
+  /** `'mergulho'`: o portão da sala está fechado e a lista termina na última parada do mergulho. */
+  limite?: 'mergulho';
 }
 
 /** Fração da abertura sob o meio da janela em que o painel de leitura está inteiro (janela de 0,40 a 0,52). */
@@ -45,14 +47,22 @@ function inversoDoDegrau(s: number): number {
   return 0.5 - Math.sin(Math.asin(1 - 2 * limitar(s, 0, 1)) / 3);
 }
 
-function aoLongoDaPagina(paradas: Parada[]): Parada[] {
+function aoLongoDaPagina(paradas: Parada[], limite: 'mergulho' | undefined): Parada[] {
   const saida: Parada[] = [];
   for (const parada of paradas) {
     const anterior = saida.at(-1);
     if (anterior && parada.de <= anterior.de) continue;
     saida.push(parada);
   }
-  return saida;
+  if (limite !== 'mergulho') return saida;
+  const ultima = ultimaDoMergulho(saida);
+  return ultima < 0 ? saida : saida.slice(0, ultima + 1);
+}
+
+/** Índice da última parada do mergulho (`mergulho-<n>`) na lista, ou -1. */
+export function ultimaDoMergulho(paradas: readonly Parada[]): number {
+  for (let k = paradas.length - 1; k >= 0; k--) if (paradas[k]?.rotulo.startsWith('mergulho-')) return k;
+  return -1;
 }
 
 /**
@@ -104,7 +114,7 @@ export function paradasDoCelular(entrada: EntradaDasParadas): Parada[] {
     const de = limitar(contato.topo, 0, maximo);
     paradas.push({ rotulo: 'contato', de, ate: maximo });
   }
-  return aoLongoDaPagina(paradas);
+  return aoLongoDaPagina(paradas, entrada.limite);
 }
 
 export interface EntradaDasParadasDoDesktop extends EntradaDasParadas {
@@ -199,7 +209,7 @@ export function paradasDoDesktop(entrada: EntradaDasParadasDoDesktop): Parada[] 
     paradas.push(...pontosQueCobrem('sala', topoDaSala, topoDaSala + alturaDaSala, janela).map(presa));
   }
   if (contato) paradas.push(...pontosQueCobrem('contato', contato.topo, geometria.alturaDocumento, janela).map(presa));
-  return aoLongoDaPagina(paradas);
+  return aoLongoDaPagina(paradas, entrada.limite);
 }
 
 /**

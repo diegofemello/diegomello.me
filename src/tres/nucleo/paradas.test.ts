@@ -106,6 +106,13 @@ describe('paradasDoCelular', () => {
     const sem = paradasDoCelular(entrada({ vista: null, fichas: null, contato: null }));
     expect(sem.some((p) => p.rotulo.startsWith('sala-') || p.rotulo === 'fichas' || p.rotulo === 'contato')).toBe(false);
   });
+
+  it('com o portão da sala fechado, termina na última parada do mergulho, nas mesmas posições', () => {
+    const cortadas = paradasDoCelular(entrada({ limite: 'mergulho' }));
+    expect(cortadas.at(-1)?.rotulo).toBe('mergulho-3');
+    expect(cortadas).toEqual(paradas.slice(0, cortadas.length));
+    expect(cortadas.some((p) => p.rotulo.startsWith('sala') || p.rotulo === 'fichas' || p.rotulo === 'contato')).toBe(false);
+  });
 });
 
 describe('paradasDoDesktop', () => {
@@ -201,6 +208,13 @@ describe('paradasDoDesktop', () => {
   it('sem medida de conteúdo não inventa parada de capítulo', () => {
     const sem = paradasDoDesktop(montar(900, { conteudos: [] }));
     expect(sem.some((p) => ['bit', 'harness', 'firjan', 'numeros', 'trajetoria'].includes(p.rotulo))).toBe(false);
+  });
+
+  it('com o portão da sala fechado, termina na última parada do mergulho, nas mesmas posições', () => {
+    const cortadas = paradasDoDesktop(montar(900, { limite: 'mergulho' }));
+    expect(cortadas.at(-1)?.rotulo).toBe('mergulho-3');
+    expect(cortadas).toEqual(paradas.slice(0, cortadas.length));
+    expect(proximaParada(cortadas, cortadas.at(-1)?.de ?? 0, 1)).toBeNull();
   });
 });
 
