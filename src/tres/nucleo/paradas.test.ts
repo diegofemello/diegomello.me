@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CAPITULOS_3D } from '../../conteudo/ids';
 import { visibilidadeDoPainel, rolagemParaLeitura } from './celular';
 import { forcaDoClarao } from './clarao';
-import { paradasDoCelular, type EntradaDasParadas } from './paradas';
+import { type EntradaDasParadas, type EntradaDasParadasDoDesktop, type Faixa, paradasDoCelular, paradasDoDesktop, proximaParada } from './paradas';
 import { estagioDaRolagem, suavizarDegrau } from './rolagem';
 
 const JANELA = 800;
@@ -105,5 +105,120 @@ describe('paradasDoCelular', () => {
   it('sem sala, fichas ou contato medidos, não inventa parada', () => {
     const sem = paradasDoCelular(entrada({ vista: null, fichas: null, contato: null }));
     expect(sem.some((p) => p.rotulo.startsWith('sala-') || p.rotulo === 'fichas' || p.rotulo === 'contato')).toBe(false);
+  });
+});
+
+describe('paradasDoDesktop', () => {
+  const TOPOS_D = [64, 900, 1758, 2469, 3180, 4620, 5315, 8375];
+  const ALTURAS_D = [836, 858, 711, 711, 1440, 694, 3060, 1637];
+  const CONTEUDOS: (Faixa | null)[] = [
+    null,
+    { topo: 1009, altura: 677 },
+    { topo: 1867, altura: 530 },
+    { topo: 2578, altura: 531 },
+    { topo: 3289, altura: 217 },
+    { topo: 4729, altura: 514 },
+    null,
+    null,
+  ];
+  const CONTATO_D = { topo: 10012, altura: 748 };
+  const montar = (janela: number, parcial: Partial<EntradaDasParadasDoDesktop> = {}): EntradaDasParadasDoDesktop => ({
+    geometria: { topos: TOPOS_D, alturas: ALTURAS_D, alturaDocumento: 10760 },
+    alturaJanela: janela,
+    vista: { topo: 8483, altura: 738 },
+    fichas: { topo: 8790, altura: 1132 },
+    contato: CONTATO_D,
+    conteudos: CONTEUDOS,
+    ...parcial,
+  });
+  const maximoD = 10760 - 900;
+  const paradas = paradasDoDesktop(montar(900));
+  const estagio = (rolagem: number) => estagioDaRolagem(montar(900).geometria, rolagem, 900);
+  const faixaDe = (id: string) => CONTEUDOS[indice(id)] ?? { topo: 0, altura: 0 };
+  const achar = (rotulo: string) => paradas.find((p) => p.rotulo === rotulo);
+
+  it('só tem paradas ponto, começa no hero, anda sempre para a frente e termina no fim do documento', () => {
+    expect(paradas[0]).toMatchObject({ rotulo: 'hero', de: 0, ate: 0 });
+    for (let k = 1; k < paradas.length; k++) {
+      expect(paradas[k]?.de, paradas[k]?.rotulo).toBeGreaterThan(paradas[k - 1]?.de ?? Infinity);
+    }
+    expect(paradas.every((p) => p.de === p.ate && p.de >= 0 && p.de <= maximoD)).toBe(true);
+    expect(paradas.at(-1)).toMatchObject({ rotulo: 'contato', de: maximoD });
+  });
+
+  it.each(['bit', 'harness', 'firjan', 'trajetoria'])('em %s o texto cabe inteiro na janela e o 3D está em repouso no capítulo', (id) => {
+    const parada = achar(id);
+    expect(parada, id).toBeDefined();
+    const rolagem = parada?.de ?? -1;
+    const texto = faixaDe(id);
+    expect(texto.topo - rolagem).toBeGreaterThanOrEqual(24);
+    expect(texto.topo + texto.altura - rolagem).toBeLessThanOrEqual(900 - 24);
+    const e = estagio(rolagem);
+    expect(e.indice).toBe(indice(id));
+    expect(e.posicao).toBe(indice(id));
+  });
+
+  it('os números têm dois momentos, ambos com a câmera na etapa dela, e o texto preso à vista no primeiro', () => {
+    const primeiro = achar('numeros');
+    const segundo = achar('numeros-2');
+    expect(primeiro).toBeDefined();
+    expect(segundo?.de ?? 0).toBeGreaterThan(primeiro?.de ?? Infinity);
+    for (const p of [primeiro, segundo]) {
+      const e = estagio(p?.de ?? 0);
+      expect(e.indice).toBe(indice('numeros'));
+      expect(e.posicao).toBe(indice('numeros'));
+    }
+    const texto = faixaDe('numeros');
+    expect(texto.topo - (primeiro?.de ?? 0)).toBeGreaterThanOrEqual(24);
+    expect(texto.topo + texto.altura - (primeiro?.de ?? 0)).toBeLessThanOrEqual(900 - 24);
+  });
+
+  it('o mergulho tem 3 paradas em repouso e nenhuma cai no clarão', () => {
+    const doMergulho = paradas.filter((p) => p.rotulo.startsWith('mergulho'));
+    expect(doMergulho).toHaveLength(3);
+    for (const p of paradas) expect(forcaDoClarao(estagio(p.de).posicao, indice('mergulho')), p.rotulo).toBe(0);
+    for (const p of doMergulho) expect(estagio(p.de).posicao).toBeLessThan(indice('mergulho') + 0.1);
+  });
+
+  it('a sala é coberta por paradas que se sobrepõem, a primeira no topo da seção e a última no fim dela', () => {
+    const sala = paradas.filter((p) => p.rotulo === 'sala' || p.rotulo.startsWith('sala-'));
+    expect(sala.length).toBeGreaterThanOrEqual(2);
+    expect(sala[0]?.de).toBe(8375);
+    expect((sala.at(-1)?.de ?? 0) + 900).toBe(8375 + 1637);
+    sala.slice(1).forEach((p, k) => expect(p.de - (sala[k]?.de ?? 0)).toBeLessThanOrEqual(900 * 0.85 + 1));
+    expect(estagio(sala[0]?.de ?? 0).posicao).toBe(indice('sala'));
+  });
+
+  it('com janela baixa, o capítulo mais alto que a janela vira paradas sobrepostas e o texto inteiro fica alcançável', () => {
+    const baixa = paradasDoDesktop(montar(600)).filter((p) => p.rotulo === 'bit' || p.rotulo.startsWith('bit-'));
+    expect(baixa.length).toBeGreaterThanOrEqual(2);
+    const texto = faixaDe('bit');
+    expect(texto.topo - (baixa[0]?.de ?? 0)).toBeGreaterThanOrEqual(24);
+    expect(texto.topo + texto.altura - (baixa.at(-1)?.de ?? 0)).toBeLessThanOrEqual(600 - 24);
+    baixa.slice(1).forEach((p, k) => expect(p.de - (baixa[k]?.de ?? 0)).toBeLessThanOrEqual(600 * 0.85 + 1));
+  });
+
+  it('sem medida de conteúdo não inventa parada de capítulo', () => {
+    const sem = paradasDoDesktop(montar(900, { conteudos: [] }));
+    expect(sem.some((p) => ['bit', 'harness', 'firjan', 'numeros', 'trajetoria'].includes(p.rotulo))).toBe(false);
+  });
+});
+
+describe('proximaParada', () => {
+  const pontos = [0, 1000, 2000].map((de, k) => ({ rotulo: `p${k}`, de, ate: de }));
+  it('anda uma parada por passo, para baixo e para cima', () => {
+    expect(proximaParada(pontos, 0, 1)).toBe(1000);
+    expect(proximaParada(pontos, 1000, 1)).toBe(2000);
+    expect(proximaParada(pontos, 1000, -1)).toBe(0);
+    expect(proximaParada(pontos, 2000, -1)).toBe(1000);
+  });
+  it('no meio de uma animação vai à parada mais próxima na direção', () => {
+    expect(proximaParada(pontos, 400, 1)).toBe(1000);
+    expect(proximaParada(pontos, 400, -1)).toBe(0);
+  });
+  it('nas pontas da página não há destino', () => {
+    expect(proximaParada(pontos, 2000, 1)).toBeNull();
+    expect(proximaParada(pontos, 0, -1)).toBeNull();
+    expect(proximaParada([], 10, 1)).toBeNull();
   });
 });

@@ -156,6 +156,11 @@ const resumo = resumoDoGrafico(diasDoBuild, idioma, conteudo.numeros.resumoDoGra
       scroll-snap-type: y mandatory;
     }
   }
+  @media screen and (min-width: 761px) and (prefers-reduced-motion: no-preference) {
+    html[data-tres='on'][data-paradas]:not([data-nivel='estatico']) {
+      scroll-snap-type: y mandatory;
+    }
+  }
   @media (max-width: 760px) {
     html[data-painel='on'] body > header {
       position: fixed;
