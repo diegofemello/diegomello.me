@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ajustarPorQuadros, escolherNivel } from './qualidade';
+import { ajustarPorQuadros, escolherNivel, JanelaDeFps } from './qualidade';
 import type { SinaisDoAparelho } from './tipos';
 
 const bom: SinaisDoAparelho = {
@@ -36,6 +36,61 @@ describe('escolherNivel', () => {
     expect(escolherNivel(bom)).toBe('alto');
     expect(escolherNivel({ ...bom, memoriaGb: 4, nucleos: 6 })).toBe('alto');
     expect(escolherNivel({ ...bom, memoriaGb: null, nucleos: null })).toBe('alto');
+  });
+});
+
+describe('JanelaDeFps', () => {
+  const encher = (janela: JanelaDeFps, n: number, fps: number) => {
+    for (let i = 0; i < n; i++) janela.empurrar(fps);
+  };
+
+  it('conta as amostras até o limite da janela e não passa dele', () => {
+    const janela = new JanelaDeFps();
+    encher(janela, 40, 60);
+    expect(janela.total).toBe(40);
+    encher(janela, 200, 60);
+    expect(janela.total).toBe(90);
+  });
+  it('não muda com menos de 90 amostras', () => {
+    const janela = new JanelaDeFps();
+    encher(janela, 89, 10);
+    expect(janela.ajustar('alto')).toBe('alto');
+  });
+  it('rebaixa com 90 amostras de mediana 25 e mantém com 30', () => {
+    const lenta = new JanelaDeFps();
+    encher(lenta, 90, 25);
+    expect(lenta.ajustar('alto')).toBe('medio');
+    expect(lenta.ajustar('medio')).toBe('estatico');
+    const boa = new JanelaDeFps();
+    encher(boa, 90, 30);
+    expect(boa.ajustar('alto')).toBe('alto');
+  });
+  it('só as últimas 90 contam: a janela esquece as antigas', () => {
+    const janela = new JanelaDeFps();
+    encher(janela, 90, 10);
+    encher(janela, 90, 60);
+    expect(janela.mediana()).toBe(60);
+    expect(janela.ajustar('alto')).toBe('alto');
+  });
+  it('a mediana é de verdade, par e ímpar, em qualquer posição do anel', () => {
+    const janela = new JanelaDeFps();
+    encher(janela, 7, 99);
+    for (let i = 0; i < 90; i++) janela.empurrar(i < 45 ? 20 : 40);
+    expect(janela.mediana()).toBe(30);
+    janela.empurrar(100);
+    expect(janela.mediana()).toBe(40);
+  });
+  it('limpar zera a janela', () => {
+    const janela = new JanelaDeFps();
+    encher(janela, 90, 5);
+    janela.limpar();
+    expect(janela.total).toBe(0);
+    expect(janela.ajustar('alto')).toBe('alto');
+  });
+  it('estatico não muda', () => {
+    const janela = new JanelaDeFps();
+    encher(janela, 90, 5);
+    expect(janela.ajustar('estatico')).toBe('estatico');
   });
 });
 

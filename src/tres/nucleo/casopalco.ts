@@ -2,7 +2,7 @@ import type { CasoId } from '../../conteudo/ids';
 import { CAMADA, REGISTRO } from '../capitulos/registro';
 import { ENQUADRAMENTO_CELULAR, ENQUADRAMENTO_DESKTOP } from './enquadramento';
 import { criarPalco } from './palco';
-import { ajustarPorQuadros } from './qualidade';
+import { JanelaDeFps } from './qualidade';
 import type { CamadaGlobal, CenaDoCapitulo, ContextoDoQuadro } from './tipos';
 
 const QUADROS_DE_AQUECIMENTO = 30;
@@ -15,6 +15,15 @@ const VELOCIDADE_DA_DERIVA = 0.25;
  * do enquadramento do capítulo. No celular vale 1.
  */
 const ZOOM_NO_DESKTOP: Readonly<Record<CasoId, number>> = { bit: 1.3, harness: 1.15, firjan: 1.5, trajetoria: 1 };
+
+/** Aproximação no celular, onde a forma estreita (a torre da Firjan) ficaria um tijolo no quadro baixo. */
+const ZOOM_NO_CELULAR: Readonly<Record<CasoId, number>> = { bit: 1, harness: 1, firjan: 1.5, trajetoria: 1 };
+
+/**
+ * Deslocamento horizontal (fração da largura do quadro) que leva o centro da caixa da forma de cada caso ao centro
+ * do quadro: as formas largas e assimétricas (harness, trajetória) cobrem só a parte esquerda do quadro sem ele.
+ */
+const CENTRO_DA_FORMA: Readonly<Record<CasoId, number>> = { bit: 0, harness: 0.12, firjan: 0, trajetoria: 0.18 };
 
 type Mutavel<T> = { -readonly [K in keyof T]: T[K] };
 
@@ -64,8 +73,9 @@ export async function iniciarCaso(hospedeiro: HTMLElement, id: CasoId): Promise<
   let anterior = 0;
   let inicio = 0;
   let aquecimento = QUADROS_DE_AQUECIMENTO;
-  let amostras: number[] = [];
+  const janela = new JanelaDeFps();
   let zoomAplicado = 0;
+  let adiarRedimensao = 0;
 
   const ajustar = () => {
     const largura = hospedeiro.clientWidth;
@@ -74,14 +84,24 @@ export async function iniciarCaso(hospedeiro: HTMLElement, id: CasoId): Promise<
     palco.renderer.setPixelRatio(1);
     palco.renderer.setSize(largura, altura, false);
     palco.camera.aspect = largura / altura;
-    palco.camera.updateProjectionMatrix();
+    centrar();
   };
+
+  function centrar() {
+    const largura = hospedeiro.clientWidth;
+    const altura = hospedeiro.clientHeight;
+    if (largura === 0 || altura === 0) return;
+    palco.camera.setViewOffset(largura, altura, -CENTRO_DA_FORMA[id] * largura, 0, largura, altura);
+    palco.camera.updateProjectionMatrix();
+  }
 
   const encerrar = () => {
     if (!ativo) return;
     ativo = false;
     cancelAnimationFrame(quadroId);
     document.removeEventListener('visibilitychange', aoMudarVisibilidade);
+    window.removeEventListener('resize', aoRedimensionarJanela);
+    window.clearTimeout(adiarRedimensao);
     observadorDeTamanho.disconnect();
     observadorDeVisao.disconnect();
     cena.descartar();
@@ -98,9 +118,8 @@ export async function iniciarCaso(hospedeiro: HTMLElement, id: CasoId): Promise<
     anterior = agora;
     if (aquecimento > 0) aquecimento -= 1;
     else if (bruto > 0 && bruto < 500) {
-      amostras.push(1000 / bruto);
-      if (amostras.length > 120) amostras = amostras.slice(-120);
-      if (ajustarPorQuadros('medio', amostras) === 'estatico') {
+      janela.empurrar(1000 / bruto);
+      if (janela.ajustar('medio') === 'estatico') {
         encerrar();
         return;
       }
@@ -113,13 +132,13 @@ export async function iniciarCaso(hospedeiro: HTMLElement, id: CasoId): Promise<
     cena.atualizar(1, tempo, dt, quadro);
     const visao = cena.camera(fracao);
     const padrao = palco.celular ? ENQUADRAMENTO_CELULAR : ENQUADRAMENTO_DESKTOP[id];
-    const zoom = (visao.zoom ?? padrao.zoom) * (palco.celular ? 1 : ZOOM_NO_DESKTOP[id]);
+    const zoom = (visao.zoom ?? padrao.zoom) * (palco.celular ? ZOOM_NO_CELULAR[id] : ZOOM_NO_DESKTOP[id]);
     palco.camera.position.copy(visao.posicao);
     palco.camera.lookAt(visao.alvo);
     if (zoom !== zoomAplicado) {
       zoomAplicado = zoom;
       palco.camera.zoom = zoom;
-      palco.camera.updateProjectionMatrix();
+      centrar();
     }
     palco.camera.updateMatrixWorld();
     palco.desenhar();
@@ -140,7 +159,7 @@ export async function iniciarCaso(hospedeiro: HTMLElement, id: CasoId): Promise<
   const retomar = () => {
     cancelAnimationFrame(quadroId);
     anterior = performance.now();
-    amostras = [];
+    janela.limpar();
     aquecimento = QUADROS_DE_AQUECIMENTO;
     quadroId = requestAnimationFrame(passo);
   };
@@ -149,6 +168,16 @@ export async function iniciarCaso(hospedeiro: HTMLElement, id: CasoId): Promise<
     if (!ativo) return;
     if (document.hidden || !naTela) cancelAnimationFrame(quadroId);
     else retomar();
+  }
+
+  function aoRedimensionarJanela() {
+    window.clearTimeout(adiarRedimensao);
+    adiarRedimensao = window.setTimeout(() => {
+      if (!ativo) return;
+      palco.redimensionar();
+      ajustar();
+      zoomAplicado = 0;
+    }, 150);
   }
 
   const observadorDeTamanho = new ResizeObserver(ajustar);
@@ -161,6 +190,7 @@ export async function iniciarCaso(hospedeiro: HTMLElement, id: CasoId): Promise<
     encerrar();
   });
   document.addEventListener('visibilitychange', aoMudarVisibilidade);
+  window.addEventListener('resize', aoRedimensionarJanela);
   observadorDeTamanho.observe(hospedeiro);
   observadorDeVisao.observe(hospedeiro);
   ajustar();

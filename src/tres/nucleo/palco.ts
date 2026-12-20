@@ -61,7 +61,9 @@ void main() {
     if (float(i) >= uTotalDeMascaras) break;
     vec4 r = uMascaras[i];
     vec2 d = max(r.xy - uMargem - ndc, ndc - r.zw - uMargem);
-    cobre = max(cobre, 1.0 - smoothstep(0.0, 0.15, max(d.x * uAspecto, d.y)));
+    vec2 q = vec2(d.x * uAspecto, d.y);
+    float fora = length(max(q, 0.0)) / 0.17;
+    cobre = max(cobre, exp(-fora * fora));
   }
   gl_FragColor = vec4(cor.rgb * (1.0 - 0.86 * cobre), cor.a);
 }`,

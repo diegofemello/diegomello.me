@@ -21,9 +21,9 @@ const { id } = Astro.props;
     width: min(100%, 560px);
     margin: 0;
     aspect-ratio: 1;
-    border-radius: 14px;
     overflow: hidden;
     background: var(--bg);
+    mask-image: radial-gradient(closest-side, #000 70%, transparent);
   }
   :global(html:not([data-tres='on'])) .estatica,
   :global(html[data-nivel='estatico']) .estatica {

@@ -139,5 +139,12 @@ const temExtra = Astro.slots.has('default');
     .extra-abaixo .extra {
       grid-column: 1;
     }
+    :global(#mergulho .estatica) {
+      grid-column: 2;
+      grid-row: 1;
+      width: 100%;
+      height: min(78svh, 720px);
+      aspect-ratio: auto;
+    }
   }
 </style>
