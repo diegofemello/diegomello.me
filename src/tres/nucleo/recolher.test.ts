@@ -1,5 +1,26 @@
 import { describe, expect, it } from 'vitest';
-import { rolagemAposEncolher, rolagemAposRecolher } from './recolher';
+import { rolagemAposAncorar, rolagemAposEncolher, rolagemAposRecolher } from './recolher';
+
+describe('rolagemAposAncorar: o texto sob o centro da janela fica onde o leitor o via', () => {
+  const base = { janela: 900, alturaDocumento: 12000 };
+
+  it('texto que desceu no documento: a rolagem desce junto e o topo na janela não muda', () => {
+    expect(rolagemAposAncorar({ ...base, rolagem: 5000, topoAntes: 300, topoDepois: 900 })).toBe(5600);
+  });
+
+  it('texto que subiu no documento: a rolagem sobe junto', () => {
+    expect(rolagemAposAncorar({ ...base, rolagem: 5000, topoAntes: 300, topoDepois: -1700 })).toBe(3000);
+  });
+
+  it('texto que não se moveu: a rolagem não muda', () => {
+    expect(rolagemAposAncorar({ ...base, rolagem: 5000, topoAntes: 300, topoDepois: 300 })).toBe(5000);
+  });
+
+  it('nunca passa do fim do documento nem fica negativa', () => {
+    expect(rolagemAposAncorar({ ...base, rolagem: 11000, topoAntes: 300, topoDepois: 2300 })).toBe(11100);
+    expect(rolagemAposAncorar({ ...base, rolagem: 500, topoAntes: 300, topoDepois: -900 })).toBe(0);
+  });
+});
 
 describe('rolagemAposEncolher: uma seção encolhe e as outras ficam', () => {
   const base = { topoAntes: 3000, alturaAntes: 1440, janela: 900 };
