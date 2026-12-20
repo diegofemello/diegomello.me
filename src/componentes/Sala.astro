@@ -109,10 +109,12 @@ const { carrossel } = sala;
   :global(html[data-nivel='medio']) .sala {
     background: none;
   }
-  :global(html[data-nivel='alto']) .vista,
-  :global(html[data-nivel='medio']) .vista {
-    display: block;
-    min-height: 320svh;
+  @media screen {
+    :global(html[data-nivel='alto']) .vista,
+    :global(html[data-nivel='medio']) .vista {
+      display: block;
+      min-height: 320svh;
+    }
   }
   :global(html[data-nivel='alto']) .texto,
   :global(html[data-nivel='medio']) .texto {
@@ -237,8 +239,13 @@ const { carrossel } = sala;
     }
     .fichas {
       grid-column: 1 / -1;
-      grid-template-columns: repeat(5, minmax(0, 1fr));
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
       gap: 14px;
+    }
+    .fichas li {
+      flex: 0 0 calc(25% - 10.5px);
     }
     .abrir {
       grid-template-columns: 1fr;

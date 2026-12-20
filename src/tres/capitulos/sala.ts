@@ -45,14 +45,18 @@ function caixa(cena: THREE.Object3D, l: number, a: number, p: number, material: 
   return malha;
 }
 
-/** Piso, paredes, rodapé, tapete e janela da sala, com a luz do protótipo (sol, abajur, mesa, telas). */
-function montarAmbiente(cena: THREE.Scene, palco: Palco): void {
-  const rnd = criarAleatorio(2026);
-  const liso = (cor: string, aspereza = 0.85) => new THREE.MeshStandardMaterial({ color: cor, roughness: aspereza });
+/** Reflexo do ambiente (PMREM do RoomEnvironment): a etapa mais pesada da montagem, feita sozinha num quadro. */
+function montarReflexo(cena: THREE.Scene, palco: Palco): void {
   const geradorDeAmbiente = new THREE.PMREMGenerator(palco.renderer);
   cena.environment = geradorDeAmbiente.fromScene(new RoomEnvironment(), 0.04).texture;
   cena.environmentIntensity = 0.32;
   geradorDeAmbiente.dispose();
+}
+
+/** Piso, paredes, rodapé, tapete e janela da sala, com a luz do protótipo (sol, abajur, mesa, telas). */
+function montarAmbiente(cena: THREE.Scene, palco: Palco): void {
+  const rnd = criarAleatorio(2026);
+  const liso = (cor: string, aspereza = 0.85) => new THREE.MeshStandardMaterial({ color: cor, roughness: aspereza });
 
   cena.add(new THREE.HemisphereLight('#ffe2c8', '#6e4028', 0.95));
   const sol = new THREE.DirectionalLight('#ffd6ac', 1.2);
@@ -264,6 +268,22 @@ async function montarQuadro(quadro: QuadroDaSala, madeira: THREE.Material): Prom
   return grupo;
 }
 
+const proximoQuadro = () => new Promise<void>((resolver) => requestAnimationFrame(() => resolver()));
+
+/** Texturas dos materiais da cena, sem repetição: sobem para a GPU uma por quadro na montagem. */
+function texturasDaCena(raiz: THREE.Object3D): THREE.Texture[] {
+  const texturas = new Set<THREE.Texture>();
+  raiz.traverse((o) => {
+    if (!(o instanceof THREE.Mesh)) return;
+    const materiais: unknown = o.material;
+    for (const material of Array.isArray(materiais) ? materiais : [materiais]) {
+      if (!(material instanceof THREE.Material)) continue;
+      for (const valor of Object.values(material)) if (valor instanceof THREE.Texture) texturas.add(valor);
+    }
+  });
+  return [...texturas];
+}
+
 function liberar(raiz: THREE.Object3D): void {
   const texturas = new Set<THREE.Texture>();
   raiz.traverse((o) => {
@@ -302,16 +322,25 @@ export const capitulo: Capitulo = {
     let modelos: THREE.Group[] = [];
     let quadros: THREE.Group[] = [];
     try {
+      const madeira = new THREE.MeshStandardMaterial({ color: '#2b1a10', roughness: 0.6 });
+      const baixandoModelos = Promise.all(MAPA_DA_SALA.map(carregarModelo));
+      const baixandoQuadros = Promise.all(QUADROS_DA_SALA.map((q) => montarQuadro(q, madeira)));
+      baixandoModelos.catch(() => undefined);
+      baixandoQuadros.catch(() => undefined);
+      await proximoQuadro();
+      montarReflexo(cena, palco);
+      await proximoQuadro();
       montarAmbiente(cena, palco);
-      modelos = await Promise.all(MAPA_DA_SALA.map(carregarModelo));
+      await proximoQuadro();
+      modelos = await baixandoModelos;
       MAPA_DA_SALA.forEach((m, i) => {
         const objeto = modelos[i];
         if (!objeto) return;
         if (m.grupo === 'posto') posto.add(objeto);
         else alvos.add(objeto);
       });
-      const madeira = new THREE.MeshStandardMaterial({ color: '#2b1a10', roughness: 0.6 });
-      quadros = await Promise.all(QUADROS_DA_SALA.map((q) => montarQuadro(q, madeira)));
+      quadros = await baixandoQuadros;
+      await proximoQuadro();
       cena.updateMatrixWorld(true);
       QUADROS_DA_SALA.forEach((q, i) => {
         const objeto = quadros[i];
@@ -336,6 +365,10 @@ export const capitulo: Capitulo = {
         await palco.renderer.compileAsync(cena, camera);
       } finally {
         palco.renderer.toneMapping = anterior;
+      }
+      for (const t of texturasDaCena(cena)) {
+        palco.renderer.initTexture(t);
+        await proximoQuadro();
       }
     } catch (erro) {
       liberar(cena);
