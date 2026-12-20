@@ -1,0 +1,46 @@
+---
+import type { CapituloId } from '../conteudo/ids';
+
+interface Props {
+  id: CapituloId;
+}
+
+const { id } = Astro.props;
+---
+<figure class="estatica" aria-hidden="true">
+  <picture>
+    <source media="(max-width: 760px)" srcset={`/estaticos/${id}-celular.webp`} />
+    <img src={`/estaticos/${id}-desktop.webp`} alt="" width="1000" height="1000" loading="lazy" decoding="async" />
+  </picture>
+</figure>
+
+<style>
+  .estatica {
+    display: none;
+    grid-column: 1 / -1;
+    width: min(100%, 560px);
+    margin: 0;
+    aspect-ratio: 1;
+    border-radius: 14px;
+    overflow: hidden;
+    background: var(--bg);
+  }
+  :global(html:not([data-tres='on'])) .estatica,
+  :global(html[data-nivel='estatico']) .estatica {
+    display: block;
+  }
+  picture,
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  img {
+    object-fit: cover;
+  }
+  @media print {
+    :global(html) .estatica {
+      display: none;
+    }
+  }
+</style>

@@ -7,6 +7,7 @@ export const conteudo: Conteudo = {
     descricao:
       'Diego Mello, Tech Lead and full-stack developer in Rio de Janeiro. He built and runs Bit on his own: a community with games, a virtual economy and 1,000+ active users.',
     idioma: 'English',
+    previaAlt: 'Portfolio preview: the page title over a 3D particle scene.',
   },
   abertura: {
     nome: 'Diego Mello',

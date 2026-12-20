@@ -1,5 +1,6 @@
 ---
 import type { Conteudo } from '../conteudo/tipos';
+import Estatica from './Estatica.astro';
 
 interface Props {
   abertura: Conteudo['abertura'];
@@ -10,6 +11,7 @@ const { abertura, curriculo } = Astro.props;
 const linhas = abertura.nome.split(' ');
 ---
 <section id="abertura" class="abertura" aria-labelledby="abertura-titulo">
+  <Estatica id="abertura" />
   <h1 id="abertura-titulo">{linhas.map((linha) => <span>{linha}</span>)}</h1>
   <p class="cargo"><strong>{abertura.cargo}</strong> · {abertura.local}</p>
   <div class="base painel">
@@ -33,11 +35,21 @@ const linhas = abertura.nome.split(' ');
 
 <style>
   .abertura {
+    position: relative;
+    isolation: isolate;
     min-height: calc(100svh - 64px);
     display: grid;
     align-content: end;
     gap: 18px;
     padding: 2vh 0 clamp(40px, 7vh, 72px);
+  }
+  .abertura :global(.estatica) {
+    position: absolute;
+    z-index: -1;
+    top: 0;
+    right: 0;
+    width: min(100%, 560px);
+    opacity: 0.9;
   }
   h1 {
     font-stretch: 125%;

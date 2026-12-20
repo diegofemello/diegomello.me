@@ -1,6 +1,7 @@
 ---
 import type { CapituloId } from '../conteudo/ids';
 import type { Capitulo } from '../conteudo/tipos';
+import Estatica from './Estatica.astro';
 
 interface Props {
   id: CapituloId;
@@ -32,6 +33,7 @@ const temExtra = Astro.slots.has('default');
       </a>
     )}
   </div>
+  <Estatica id={id} />
   {capitulo.leitura && (
     <p class="leitura" aria-hidden="true">
       <span>{capitulo.leitura.local} · {capitulo.leitura.coordenadas}</span>

@@ -99,7 +99,7 @@ export interface TextosDoCarrossel {
  * `meta.idioma` é o nome do idioma escrito nele mesmo; rotula o link de troca na página do outro idioma.
  */
 export interface Conteudo {
-  meta: { titulo: string; descricao: string; idioma: string };
+  meta: { titulo: string; descricao: string; idioma: string; previaAlt: string };
   abertura: {
     nome: string;
     cargo: string;

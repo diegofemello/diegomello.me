@@ -2,6 +2,7 @@
 import { FICHAS } from '../conteudo/ids';
 import type { Capitulo, Conteudo } from '../conteudo/tipos';
 import { preencher } from './carrossel';
+import Estatica from './Estatica.astro';
 
 interface Props {
   capitulo: Capitulo;
@@ -16,6 +17,7 @@ const { carrossel } = sala;
     <h2 id="sala-titulo">{capitulo.titulo}</h2>
     <p>{capitulo.texto}</p>
   </div>
+  <Estatica id="sala" />
   <div class="vista" aria-hidden="true"></div>
   <ul class="fichas">
     {FICHAS.map((id) => {
