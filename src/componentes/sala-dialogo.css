@@ -1,0 +1,166 @@
+.ficha {
+  width: min(420px, calc(100% - 24px));
+  max-height: calc(100svh - 24px);
+  padding: 0;
+  border: 1px solid var(--quente-borda);
+  border-radius: 16px;
+  background: var(--quente-2);
+  color: var(--quente-tinta);
+  overflow: auto;
+  box-shadow: 0 24px 60px rgb(0 0 0 / 0.55);
+}
+.ficha::backdrop {
+  background: rgb(6 3 2 / 0.72);
+}
+.ficha img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  object-position: 50% 42%;
+}
+.moldura {
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+}
+.trilho {
+  display: flex;
+  height: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.trilho::-webkit-scrollbar {
+  display: none;
+}
+.trilho:focus-visible {
+  outline-offset: -3px;
+}
+.slide {
+  flex: 0 0 100%;
+  min-width: 0;
+  scroll-snap-align: center;
+  scroll-snap-stop: always;
+}
+.slide img {
+  height: 100%;
+  aspect-ratio: auto;
+}
+.controles {
+  display: none;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 8px 0;
+}
+.carrossel[data-pronto] .controles {
+  display: grid;
+}
+.seta {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--quente-borda);
+  border-radius: 999px;
+  background: none;
+  color: var(--quente-tinta);
+  cursor: pointer;
+}
+.seta svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.seta:hover:not(:disabled) {
+  border-color: #6a4630;
+}
+.seta:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+.centro {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+}
+.pontos {
+  display: flex;
+  justify-content: center;
+}
+.ponto {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.ponto::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--quente-borda);
+  box-shadow: 0 0 0 1px #6a4630;
+}
+.ponto[aria-current='true']::before {
+  background: var(--quente-tinta);
+  box-shadow: none;
+}
+.contador {
+  margin: 0;
+  font: 400 12px/1.4 var(--mono);
+  color: var(--quente-mudo);
+}
+.legenda {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin: 0;
+  padding: 14px 18px 16px;
+}
+.fechar {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  min-height: 36px;
+  padding: 8px 14px;
+  border: 1px solid var(--quente-borda);
+  border-radius: 999px;
+  background: rgb(26 17 12 / 0.88);
+  color: var(--quente-tinta);
+  font: 500 12px/1 var(--mono);
+  cursor: pointer;
+}
+.fechar:hover {
+  border-color: #6a4630;
+}
+html[data-entrada='ponteiro'] .ficha .fechar:focus-visible {
+  outline: none;
+}
+@media (max-width: 640px) {
+  .ficha {
+    margin: auto auto 12px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ficha[open] {
+    transition: opacity 0.3s, translate 0.45s cubic-bezier(0.16, 0.84, 0.12, 1);
+  }
+  @starting-style {
+    .ficha[open] {
+      opacity: 0;
+      translate: 0 16px;
+    }
+  }
+}
