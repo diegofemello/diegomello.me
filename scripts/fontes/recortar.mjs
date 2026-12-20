@@ -3,6 +3,7 @@ import { mkdirSync, mkdtempSync, readFileSync, statSync, writeFileSync } from 'n
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { codepointsDaFaixa, FEATURES, unicodesDoPyftsubset } from './faixa.mjs';
 
 /**
  * Recorta as fontes do site a partir dos originais OFL em `scripts/fontes/originais/` e grava em
@@ -14,20 +15,9 @@ const originais = join(raiz, 'scripts', 'fontes', 'originais');
 const saida = join(raiz, 'public', 'fontes');
 const UVX = process.env.UVX ?? 'uvx';
 
-export const FAIXA = [
-  [0x20, 0x7e],
-  [0xa0, 0xff],
-  [0x2013, 0x2014],
-  [0x2018, 0x2019],
-  [0x201c, 0x201d],
-  [0x2022, 0x2022],
-  [0x2026, 0x2026],
-  [0x2190, 0x2190],
-  [0x2192, 0x2192],
-  [0x2212, 0x2212],
-  [0x20bf, 0x20bf],
-];
-const UNICODES = FAIXA.map(([a, b]) => (a === b ? `U+${a.toString(16)}` : `U+${a.toString(16)}-${b.toString(16)}`)).join(',');
+const pedidos = codepointsDaFaixa();
+const UNICODES = unicodesDoPyftsubset(pedidos);
+const LAYOUT = `--layout-features=${FEATURES.join(',')}`;
 
 const ARCHIVO = 'archivo-latin-wdth-normal.woff2';
 const MONO_400 = 'jetbrains-mono-latin-400-normal.woff2';
@@ -59,12 +49,11 @@ ferramenta('fonttools', [
   '--output',
   instanciada,
 ]);
-ferramenta('pyftsubset', [instanciada, `--unicodes=${UNICODES}`, '--flavor=woff2', `--output-file=${join(saida, ARCHIVO)}`]);
+ferramenta('pyftsubset', [instanciada, `--unicodes=${UNICODES}`, LAYOUT, '--flavor=woff2', `--output-file=${join(saida, ARCHIVO)}`]);
 for (const nome of [MONO_400, MONO_500]) {
-  ferramenta('pyftsubset', [join(originais, nome), `--unicodes=${UNICODES}`, '--flavor=woff2', `--output-file=${join(saida, nome)}`]);
+  ferramenta('pyftsubset', [join(originais, nome), `--unicodes=${UNICODES}`, LAYOUT, '--flavor=woff2', `--output-file=${join(saida, nome)}`]);
 }
 
-const pedidos = FAIXA.flatMap(([a, b]) => Array.from({ length: b - a + 1 }, (_, i) => a + i));
 const fontes = {};
 for (const nome of [ARCHIVO, MONO_400, MONO_500]) {
   const doOriginal = new Set(cmap(join(originais, nome), temporaria));

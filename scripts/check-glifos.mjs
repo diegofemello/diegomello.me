@@ -124,6 +124,10 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       const codigo = `U+${a.codigo.toString(16).toUpperCase().padStart(4, '0')}`;
       console.error(`  ${codigo} "${a.caractere}" em ${a.paginas.join(', ')} (falta em: ${a.fontes.join(', ')})`);
     }
+    console.error(
+      'Como corrigir: se o caractere é intencional, inclua-o em FAIXA (ou tire-o de EXCLUIDOS) em scripts/fontes/faixa.mjs e rode `npm run fontes`; ' +
+        'depois `npm run build` outra vez. Se foi engano de texto, corrija a página.',
+    );
     process.exit(1);
   }
   console.log(`check-glifos: ${Object.keys(textos).length} páginas, ${distintos} caracteres distintos, todos cobertos (${QUEDAS_ACEITAS.size} quedas aceitas).`);
