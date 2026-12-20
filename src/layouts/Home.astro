@@ -72,9 +72,15 @@ const caso = (id: CasoId) => rotaEquivalente(`/${id}`, idioma);
     position: fixed;
     inset: 0;
     z-index: 0;
-    width: 100%;
+    width: 100vw;
     height: 100%;
     pointer-events: none;
+  }
+  @media print {
+    .palco-3d,
+    .rotulos-3d {
+      display: none !important;
+    }
   }
   .clarao-3d {
     position: fixed;
@@ -95,7 +101,7 @@ const caso = (id: CasoId) => rotaEquivalente(`/${id}`, idioma);
       align-content: start;
     }
   }
-  @media screen and (min-width: 761px) {
+  @media screen and (min-width: 761px) and (min-height: 640px) {
     html[data-tres='on']:not([data-nivel='estatico']) #numeros {
       display: block;
       min-height: max(760px, 160vh);
@@ -107,7 +113,7 @@ const caso = (id: CasoId) => rotaEquivalente(`/${id}`, idioma);
       gap: 32px;
     }
   }
-  @media screen and (min-width: 1000px) {
+  @media screen and (min-width: 1000px) and (min-height: 640px) {
     html[data-tres='on']:not([data-nivel='estatico']) #numeros > .conteudo {
       grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
       column-gap: clamp(48px, 6vw, 112px);

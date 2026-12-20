@@ -40,10 +40,11 @@ const ESTILOS: Record<EstiloDoRotulo, Partial<CSSStyleDeclaration>> = {
 
 /**
  * Camada de rótulos sobre o palco e abaixo do texto da página: decorativa (`aria-hidden`, o texto real já está
- * na página) e sem receber ponteiro. Fica logo depois do canvas no `body`.
+ * na página) e sem receber ponteiro. Fica logo depois do canvas no `body`. A classe `rotulos-3d` a tira da impressão.
  */
 export function criarCamadaDeRotulos(): HTMLDivElement {
   const camada = document.createElement('div');
+  camada.className = 'rotulos-3d';
   camada.setAttribute('aria-hidden', 'true');
   Object.assign(camada.style, { position: 'fixed', inset: '0', zIndex: '0', pointerEvents: 'none', overflow: 'hidden' });
   document.body.appendChild(camada);
