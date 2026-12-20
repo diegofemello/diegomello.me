@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CAPITULOS_3D } from '../../conteudo/ids';
 import { visibilidadeDoPainel, rolagemParaLeitura } from './celular';
 import { forcaDoClarao } from './clarao';
-import { type EntradaDasParadas, type EntradaDasParadasDoDesktop, type Faixa, paradasDoCelular, paradasDoDesktop, proximaParada } from './paradas';
+import { type EntradaDasParadas, type EntradaDasParadasDoDesktop, type Faixa, paradasDoCelular, paradasDoDesktop, proximaParada, RODA_PARADA, decidirRoda, type EstadoDaRoda } from './paradas';
 import { estagioDaRolagem, suavizarDegrau } from './rolagem';
 
 const JANELA = 800;
@@ -220,5 +220,43 @@ describe('proximaParada', () => {
     expect(proximaParada(pontos, 2000, 1)).toBeNull();
     expect(proximaParada(pontos, 0, -1)).toBeNull();
     expect(proximaParada([], 10, 1)).toBeNull();
+  });
+});
+describe('decidirRoda', () => {
+  const rodar = (eventos: { t: number; dy: number; dx?: number; nativo?: boolean }[]) => {
+    let estado: EstadoDaRoda = RODA_PARADA;
+    return eventos.map((e) => {
+      const r = decidirRoda(estado, { deltaX: e.dx ?? 0, deltaY: e.dy, agora: e.t, nativo: e.nativo ?? false });
+      estado = r.estado;
+      return r.decisao;
+    });
+  };
+  it.each([100, 120, 125, 90.91, 80, 133.33, 1.5 * 16, 4])('um passo de %s px vale um passo (qualquer valor, fracionário incluído)', (dy) => {
+    expect(rodar([{ t: 1000, dy }])).toEqual(['passo']);
+  });
+  it('a direção segue o sinal de deltaY', () => {
+    expect(decidirRoda(RODA_PARADA, { deltaX: 0, deltaY: -100, agora: 0, nativo: false }).direcao).toBe(-1);
+    expect(decidirRoda(RODA_PARADA, { deltaX: 0, deltaY: 100, agora: 0, nativo: false }).direcao).toBe(1);
+  });
+  it('cinco passos em 250 ms valem um passo só, e três de 90,91 px também', () => {
+    expect(rodar([0, 50, 100, 150, 200].map((t) => ({ t: 1000 + t, dy: 100 })))).toEqual(['passo', 'engolir', 'engolir', 'engolir', 'engolir']);
+    expect(rodar([0, 50, 100].map((t) => ({ t, dy: 90.91 })))).toEqual(['passo', 'engolir', 'engolir']);
+  });
+  it('o embalo do trackpad (eventos a cada 16 ms por 1,5 s) vale um passo só', () => {
+    const embalo = Array.from({ length: 94 }, (_, k) => ({ t: 1000 + k * 16, dy: 40 - k * 0.4 }));
+    expect(rodar(embalo).filter((d) => d === 'passo')).toHaveLength(1);
+  });
+  it('três passos separados por 900 ms andam três paradas', () => {
+    expect(rodar([0, 900, 1800].map((t) => ({ t: 1000 + t, dy: 100 })))).toEqual(['passo', 'passo', 'passo']);
+  });
+  it('um novo gesto dentro dos 700 ms da animação é engolido, e o seguinte já anda', () => {
+    expect(rodar([{ t: 1000, dy: 100 }, { t: 1400, dy: 100 }, { t: 1800, dy: 100 }])).toEqual(['passo', 'engolir', 'passo']);
+  });
+  it('delta acumulado no gesto abaixo de 4 px é ruído; somando, anda', () => {
+    expect(rodar([{ t: 1000, dy: 1 }, { t: 3000, dy: 3.5 }])).toEqual(['engolir', 'engolir']);
+    expect(rodar([{ t: 1000, dy: 1.5 }, { t: 1016, dy: 1.5 }, { t: 1032, dy: 1.5 }])).toEqual(['engolir', 'engolir', 'passo']);
+  });
+  it('roda horizontal, ctrl (zoom) e alvo rolável ficam com o navegador, sem travar o gesto', () => {
+    expect(rodar([{ t: 1000, dy: 10, dx: 30 }, { t: 1010, dy: 100, nativo: true }, { t: 1020, dy: 100 }])).toEqual(['nativo', 'nativo', 'passo']);
   });
 });

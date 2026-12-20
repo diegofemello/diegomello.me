@@ -118,6 +118,12 @@ const { carrossel } = sala;
       min-height: 320svh;
     }
   }
+  @media screen and (max-width: 760px) {
+    :global(html[data-nivel='alto']) .vista,
+    :global(html[data-nivel='medio']) .vista {
+      min-height: 560svh;
+    }
+  }
   :global(html[data-nivel='alto']) .texto,
   :global(html[data-nivel='medio']) .texto {
     justify-self: start;

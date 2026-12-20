@@ -211,3 +211,50 @@ export function proximaParada(paradas: readonly Parada[], rolagem: number, direc
   if (direcao > 0) return paradas.find((p) => p.de > rolagem + TOLERANCIA)?.de ?? null;
   return [...paradas].reverse().find((p) => p.de < rolagem - TOLERANCIA)?.de ?? null;
 }
+export interface EstadoDaRoda {
+  ultimoEm: number;
+  travadoAte: number;
+  passoDado: boolean;
+  acumulado: number;
+}
+
+export const RODA_PARADA: EstadoDaRoda = { ultimoEm: -Infinity, travadoAte: 0, passoDado: false, acumulado: 0 };
+
+export interface EventoDaRoda {
+  deltaX: number;
+  deltaY: number;
+  agora: number;
+  nativo: boolean;
+}
+
+export interface DecisaoDaRoda {
+  decisao: 'passo' | 'engolir' | 'nativo';
+  direcao: 1 | -1;
+  estado: EstadoDaRoda;
+}
+
+export const DURACAO_DO_PASSO_MS = 700;
+export const SILENCIO_DO_GESTO_MS = 150;
+export const RUIDO_DA_RODA_PX = 4;
+
+/**
+ * Decide o que fazer com um evento de roda vertical no desktop. Todo valor de `deltaY` (de qualquer modo e fracionário
+ * incluído) é intenção de passo; o passo trava até a animação acabar (`DURACAO_DO_PASSO_MS`) e o gesto ficar
+ * `SILENCIO_DO_GESTO_MS` sem evento, então o embalo do trackpad e a roda girada sem parar valem um passo só. Delta
+ * acumulado abaixo de `RUIDO_DA_RODA_PX` no gesto é ruído e não anda. Roda horizontal ou `nativo` fica com o navegador.
+ */
+export function decidirRoda(estado: EstadoDaRoda, evento: EventoDaRoda): DecisaoDaRoda {
+  const direcao: 1 | -1 = evento.deltaY < 0 ? -1 : 1;
+  if (evento.nativo || Math.abs(evento.deltaY) <= Math.abs(evento.deltaX)) return { decisao: 'nativo', direcao, estado };
+  const novoGesto = evento.agora - estado.ultimoEm >= SILENCIO_DO_GESTO_MS;
+  const destravado = evento.agora >= estado.travadoAte;
+  const passoDado = novoGesto && destravado ? false : estado.passoDado;
+  const acumulado = novoGesto ? Math.abs(evento.deltaY) : estado.acumulado + Math.abs(evento.deltaY);
+  const base = { ultimoEm: evento.agora, travadoAte: estado.travadoAte, passoDado, acumulado };
+  if (!destravado || passoDado || acumulado < RUIDO_DA_RODA_PX) return { decisao: 'engolir', direcao, estado: base };
+  return {
+    decisao: 'passo',
+    direcao,
+    estado: { ...base, travadoAte: evento.agora + DURACAO_DO_PASSO_MS, passoDado: true },
+  };
+}

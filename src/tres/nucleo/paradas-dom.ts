@@ -1,9 +1,26 @@
 import { CAPITULOS_3D } from '../../conteudo/ids';
 import { consultaDoCelular } from './celular';
-import { type EntradaDasParadasDoDesktop, type Faixa, type Parada, paradasDoCelular, paradasDoDesktop, proximaParada } from './paradas';
+import {
+  decidirRoda,
+  type EntradaDasParadasDoDesktop,
+  type Faixa,
+  type Parada,
+  paradasDoCelular,
+  paradasDoDesktop,
+  proximaParada,
+  RODA_PARADA,
+} from './paradas';
 
-/** Tempo em que os passos seguintes da roda são ignorados, até a rolagem suave chegar à parada. */
-const DURACAO_DO_PASSO_MS = 700;
+/** Algum ancestral do alvo (dialog, conversa, caixa rolável) ainda rola nesse sentido: a roda é dele. */
+const rolaPorDentro = (alvo: EventTarget | null, sentido: 1 | -1): boolean => {
+  for (let e = alvo instanceof Element ? alvo : null; e && e !== document.body && e !== document.documentElement; e = e.parentElement) {
+    if (e.matches('dialog, .conversa')) return true;
+    const overflow = getComputedStyle(e).overflowY;
+    if ((overflow !== 'auto' && overflow !== 'scroll') || e.scrollHeight <= e.clientHeight + 1) continue;
+    if (sentido > 0 ? e.scrollTop + e.clientHeight < e.scrollHeight - 1 : e.scrollTop > 0) return true;
+  }
+  return false;
+};
 
 const faixaDe = (elemento: Element | null): Faixa | null => {
   if (!elemento) return null;
@@ -28,9 +45,9 @@ const conteudoDe = (secao: HTMLElement): Faixa | null => {
 /**
  * Marcadores de encaixe da rolagem: um `span` absoluto por parada, invisível e fora do layout, que o CSS da home
  * alinha ao topo da janela (`scroll-snap-align: start`). As posições vêm da geometria medida e são refeitas quando
- * a página muda de tamanho. No desktop, o Chrome devolve ao ponto de partida um passo de roda (100 px) menor que a
- * metade do intervalo entre paradas, então o passo discreto da roda do mouse vai à parada seguinte por `scrollTo`;
- * trackpad, toque e teclado ficam com o encaixe nativo.
+ * a página muda de tamanho. No desktop, o Chrome devolve ao ponto de partida a roda e o trackpad quando o gesto é menor que a
+ * metade do intervalo entre paradas, e o tipo de delta (preciso ou não) muda com o zoom e a escala; então toda roda
+ * vertical vira um passo à parada seguinte por `scrollTo` (`decidirRoda`). Toque e teclado ficam com o encaixe nativo.
  */
 function iniciarParadas(): void {
   const secoes = CAPITULOS_3D.flatMap((id) => {
@@ -46,7 +63,7 @@ function iniciarParadas(): void {
   let agendado = false;
   let paradasAtuais: Parada[] = [];
   let noDesktop = false;
-  let animandoAte = 0;
+  let roda = RODA_PARADA;
 
   const medir = (): EntradaDasParadasDoDesktop => ({
     geometria: {
@@ -90,18 +107,17 @@ function iniciarParadas(): void {
   };
 
   const aoRodar = (evento: WheelEvent) => {
-    const entalhe = evento.deltaMode === 0 && evento.deltaX === 0 && Number.isInteger(evento.deltaY) && Math.abs(evento.deltaY) >= 100;
-    const alvo = evento.target;
-    if (!noDesktop || !entalhe || evento.ctrlKey || (alvo instanceof Element && alvo.closest('dialog, .conversa'))) return;
+    if (!noDesktop) return;
+    const sentido = evento.deltaY < 0 ? -1 : 1;
+    const nativo = evento.ctrlKey || rolaPorDentro(evento.target, sentido);
+    const resultado = decidirRoda(roda, { deltaX: evento.deltaX, deltaY: evento.deltaY, agora: performance.now(), nativo });
+    roda = resultado.estado;
+    if (resultado.decisao === 'nativo') return;
     evento.preventDefault();
-    const agora = performance.now();
-    if (agora < animandoAte) return;
-    const destino = proximaParada(paradasAtuais, window.scrollY, evento.deltaY > 0 ? 1 : -1);
-    if (destino === null) return;
-    animandoAte = agora + DURACAO_DO_PASSO_MS;
-    window.scrollTo({ top: destino, behavior: 'smooth' });
+    if (resultado.decisao !== 'passo') return;
+    const destino = proximaParada(paradasAtuais, window.scrollY, resultado.direcao);
+    if (destino !== null) window.scrollTo({ top: destino, behavior: 'smooth' });
   };
-
   window.addEventListener('wheel', aoRodar, { passive: false });
   new ResizeObserver(agendar).observe(document.body);
   window.addEventListener('resize', agendar);
