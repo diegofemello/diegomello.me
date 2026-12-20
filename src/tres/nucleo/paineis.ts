@@ -1,5 +1,6 @@
 import { CAPITULOS_3D } from '../../conteudo/ids';
 import { consultaDoCelular, rolagemParaLeitura, visibilidadeDoPainel } from './celular';
+import { FRACAO_DA_ABERTURA, FRACAO_DO_CAPITULO } from './paradas';
 import { estagioDaRolagem, type GeometriaDaPagina, suavizarDegrau } from './rolagem';
 
 /**
@@ -13,8 +14,8 @@ export const estadoDosPaineis = {
   opacidadeDoTitulo: 1,
 };
 
-const FRACAO_DE_LEITURA = 0.3;
-const FRACAO_DE_LEITURA_DA_ABERTURA = 0.46;
+const FRACAO_DE_LEITURA = FRACAO_DO_CAPITULO;
+const FRACAO_DE_LEITURA_DA_ABERTURA = FRACAO_DA_ABERTURA;
 
 if (typeof document !== 'undefined') iniciarPaineis();
 

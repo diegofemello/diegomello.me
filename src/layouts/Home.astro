@@ -62,6 +62,7 @@ const resumo = resumoDoGrafico(diasDoBuild, idioma, conteudo.numeros.resumoDoGra
 
 <script>
   import '../tres/nucleo/paineis';
+  import '../tres/nucleo/paradas-dom';
   import '../tres/nucleo/carga';
   import '../dados/vivos';
 </script>
@@ -133,6 +134,26 @@ const resumo = resumoDoGrafico(diasDoBuild, idioma, conteudo.numeros.resumoDoGra
   @media screen and (max-width: 760px) {
     html[data-tres='on']:not([data-nivel='estatico']) #mergulho {
       height: 320vh;
+    }
+  }
+  .paradas {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 1px;
+    height: 0;
+    pointer-events: none;
+  }
+  .paradas span {
+    position: absolute;
+    left: 0;
+    width: 1px;
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+  }
+  @media screen and (max-width: 760px) and (prefers-reduced-motion: no-preference) {
+    html[data-painel='on'][data-paradas]:not([data-nivel='estatico']) {
+      scroll-snap-type: y mandatory;
     }
   }
   @media (max-width: 760px) {
