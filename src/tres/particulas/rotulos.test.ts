@@ -1,5 +1,29 @@
 import { describe, expect, it } from 'vitest';
-import { decidirRotulo, FOLGA_DA_JANELA, FOLGA_DO_TEXTO } from './rotulos';
+import { decidirRotulo, FOLGA_DA_JANELA, FOLGA_DO_TEXTO, primeiroLivre } from './rotulos';
+
+describe('pouso da placa', () => {
+  const caixa = (left: number, top: number, largura = 100, altura = 40) => ({ left, top, right: left + largura, bottom: top + altura });
+  const cubo = caixa(300, 100, 120, 120);
+  const aoRedor = [{ caixas: [cubo], folga: FOLGA_DO_TEXTO }];
+
+  it('o preferido livre fica; ocupado, vale o primeiro livre da lista', () => {
+    const candidatos = [caixa(310, 150), caixa(310, 60), caixa(310, 20)];
+    expect(primeiroLivre(candidatos, aoRedor, 0)).toBe(2);
+    expect(primeiroLivre(candidatos, [], 0)).toBe(0);
+    expect(primeiroLivre(candidatos, aoRedor, 2)).toBe(2);
+  });
+
+  it('encostar a menos da folga conta como ocupado, e sem nenhum livre devolve -1', () => {
+    expect(primeiroLivre([caixa(300, 100 - 40 - 6)], aoRedor, 0)).toBe(-1);
+    expect(primeiroLivre([caixa(300, 100 - 40 - FOLGA_DO_TEXTO)], aoRedor, 0)).toBe(0);
+  });
+
+  it('cada grupo guarda a sua folga', () => {
+    const candidato = [caixa(300, 100 - 40 - 6)];
+    expect(primeiroLivre(candidato, [{ caixas: [cubo], folga: 2 }], 0)).toBe(0);
+    expect(primeiroLivre(candidato, [{ caixas: [cubo], folga: 2 }, { caixas: [cubo], folga: 24 }], 0)).toBe(-1);
+  });
+});
 
 const JANELA = { largura: 1440, altura: 900 };
 const decidir = (esquerda: number, topo: number, texto: { left: number; top: number; right: number; bottom: number }[] = []) =>

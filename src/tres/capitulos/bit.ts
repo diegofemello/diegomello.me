@@ -21,8 +21,10 @@ import {
   criarCamadaDeRotulos,
   criarRotulo,
   FOLGA_DO_TEXTO,
+  type GrupoDeObstaculos,
   menorFolga,
   posicionar,
+  primeiroLivre,
   projetar,
   retangulosDoTexto,
   type Rotulo,
@@ -40,7 +42,7 @@ const ASPECTO_DE_REFERENCIA = 1.6;
  * `ZOOM_DO_ENQUADRAMENTO.bit` de `nucleo/celular.ts` é outra grandeza (peso desse encolhimento, não zoom): o zoom
  * final é este × `1/(1+(ampliação-1)·peso)`; a 390×844 a ampliação está no teto (2,3) e o fator é 0,658.
  */
-const ZOOM_NO_CELULAR = 2.8;
+const ZOOM_NO_CELULAR = 2.6;
 /** Altura do alvo no celular: mais alta, a cena desce na tela e as placas de trás ficam longe da barra do topo. */
 const ALTURA_DO_ALVO_NO_CELULAR = 1.3;
 /**
@@ -303,7 +305,25 @@ interface Placa {
   livreDesde: number;
   /** Folga (px) da placa apagada até o texto da página no quadro anterior; -1 se não medida. */
   folgaAnterior: number;
+  /** Índice em `POUSOS` onde a placa pousou no quadro anterior (ela só troca se esse deixar de estar livre). */
+  pouso: number;
+  /** Lado da haste aplicado ao elemento: para cima (placa acima do bloco) ou para baixo (placa embaixo dele). */
+  embaixo: boolean;
+  ponta: HTMLSpanElement;
 }
+
+/**
+ * Onde a placa pode pousar, em ordem de preferência: acima do bloco, suspensa mais alto em degraus de 36 px (haste
+ * mais longa), embaixo dele (`BAIXO`) ou sobre ele, sem haste (`SOBRE`; também o último recurso quando nenhum outro
+ * pouso está livre), sem cruzar outro bloco nem outra placa.
+ */
+const BAIXO = -1;
+const SOBRE = -2;
+const POUSOS = [0, 36, 72, BAIXO, SOBRE, 108, 144];
+const AFASTAMENTO_DE_BAIXO = 18;
+/** Folgas (px) da placa até o retângulo do bloco (que é maior que a silhueta) e até outra placa. */
+const FOLGA_DO_BLOCO = 2;
+const FOLGA_ENTRE_PLACAS = 4;
 
 /** Placa com haste (`aria-hidden`) do protótipo: nome e subtítulo numa caixa, haste até o topo do bloco. */
 function criarPlaca(camada: HTMLElement, i: number, ingles: boolean): Placa | null {
@@ -355,7 +375,18 @@ function criarPlaca(camada: HTMLElement, i: number, ingles: boolean): Placa | nu
     alturaDaHaste: '24px',
     livreDesde: -1,
     folgaAnterior: -1,
+    pouso: 0,
+    embaixo: false,
+    ponta,
   };
+}
+
+/** Vira a haste da placa: sai do rodapé dela (placa acima do bloco) ou do topo (placa embaixo dele). */
+function virarHaste(placa: Placa, embaixo: boolean): void {
+  if (placa.embaixo === embaixo) return;
+  placa.embaixo = embaixo;
+  Object.assign(placa.haste.style, embaixo ? { top: 'auto', bottom: '100%' } : { top: '100%', bottom: 'auto' });
+  Object.assign(placa.ponta.style, embaixo ? { top: '-2.5px', bottom: 'auto' } : { top: 'auto', bottom: '-2.5px' });
 }
 
 /** Opacidade (texto CSS) das placas no aquecimento: pinta, mas não se vê sobre o fundo. */
@@ -394,7 +425,7 @@ function montarPlacas(ingles: boolean): { camada: HTMLDivElement; placas: Placa[
 
 function estiloDaPlaca(placa: Placa, celular: boolean): void {
   Object.assign(placa.rotulo.elemento.style, {
-    padding: celular ? '3px 7px 4px' : '6px 10px 7px',
+    padding: celular ? '2px 6px 3px' : '6px 10px 7px',
     borderRadius: celular ? '5px' : '7px',
     fontSize: celular ? '11.5px' : '14px',
   });
@@ -500,8 +531,43 @@ export const capitulo: Capitulo = {
     const moldura = [acimaDaJanela, aDireita, abaixo, { left: -LONGE, top: -LONGE, right: 0, bottom: LONGE }];
     let chaveDaMoldura = '';
     const tela = { x: 0, y: 0, ok: false };
+    const cantos = blocos.map((b): Vetor[] =>
+      Array.from({ length: 8 }, (_, c): Vetor => [
+        b.centro[0] + (c & 1 ? 0.5 : -0.5) * b.largura,
+        c & 2 ? b.altura : 0,
+        b.centro[2] + (c & 4 ? 0.5 : -0.5) * b.profundidade,
+      ]),
+    );
+    const novaCaixa = (): CaixaNaTela => ({ left: 0, top: 0, right: 0, bottom: 0 });
+    const caixasDosBlocos = blocos.map(novaCaixa);
+    const pousoDaPlaca = blocos.map(novaCaixa);
+    const candidatos = POUSOS.map(novaCaixa);
+    const outrosBlocos: CaixaNaTela[] = [];
+    const pousadas: CaixaNaTela[] = [];
+    /** Retângulo na tela (px) do bloco `i`: o envelope dos 8 cantos projetados, que as placas dos outros não cobrem. */
+    const medirBloco = (i: number, camera: THREE.Camera) => {
+      const caixa = caixasDosBlocos[i];
+      if (!caixa) return;
+      caixa.left = Infinity;
+      caixa.top = Infinity;
+      caixa.right = -Infinity;
+      caixa.bottom = -Infinity;
+      for (const canto of cantos[i] ?? []) {
+        projetar(canto, camera, tela, matrizDaParalaxe);
+        caixa.left = Math.min(caixa.left, tela.x);
+        caixa.right = Math.max(caixa.right, tela.x);
+        caixa.top = Math.min(caixa.top, tela.y);
+        caixa.bottom = Math.max(caixa.bottom, tela.y);
+      }
+    };
     const daPagina: CaixaNaTela[] = [];
     const texto: CaixaNaTela[] = [];
+    const grupos: GrupoDeObstaculos[] = [
+      { caixas: outrosBlocos, folga: FOLGA_DO_BLOCO },
+      { caixas: pousadas, folga: FOLGA_ENTRE_PLACAS },
+      { caixas: daPagina, folga: FOLGA_DO_TEXTO + MARGEM_PARA_REACENDER },
+      { caixas: moldura, folga: FOLGA_DO_TEXTO },
+    ];
     let tempoAtual = 0;
     let opacidadeAnterior = 0;
 
@@ -609,7 +675,12 @@ export const capitulo: Capitulo = {
           for (const c of daPagina) texto.push(c);
           for (const c of moldura) texto.push(c);
         }
-        for (const placa of placas) {
+        for (let j = 0; j < caixasDosBlocos.length; j++) medirBloco(j, palcoAtual.camera);
+        pousadas.length = 0;
+        for (let i = 0; i < placas.length; i++) {
+          const placa = placas[i];
+          const proprio = caixasDosBlocos[i];
+          if (!placa || !proprio) continue;
           if (placa.largura === 0 && opacidade > 0) {
             placa.largura = placa.rotulo.elemento.offsetWidth;
             placa.altura = placa.rotulo.elemento.offsetHeight;
@@ -618,17 +689,40 @@ export const capitulo: Capitulo = {
           const yDoTopo = tela.y;
           const topoOk = tela.ok;
           projetar(placa.acima, palcoAtual.camera, tela, matrizDaParalaxe);
-          const haste = Math.max(8, yDoTopo - tela.y);
+          const ok = tela.ok && topoOk && placa.largura > 0;
+          const x = tela.x - placa.largura / 2;
+          const base = tela.y;
+          outrosBlocos.length = 0;
+          for (let j = 0; j < caixasDosBlocos.length; j++) if (j !== i) outrosBlocos.push(caixasDosBlocos[j] ?? proprio);
+          POUSOS.forEach((degrau, k) => {
+            const c = candidatos[k];
+            if (!c) return;
+            c.left = x;
+            c.right = x + placa.largura;
+            c.top =
+              degrau === BAIXO
+                ? proprio.bottom + AFASTAMENTO_DE_BAIXO
+                : degrau === SOBRE
+                  ? (proprio.top + proprio.bottom - placa.altura) / 2
+                  : base - degrau - placa.altura;
+            c.bottom = c.top + placa.altura;
+          });
+          if (ok) {
+            const livre = primeiroLivre(candidatos, grupos, placa.pouso);
+            placa.pouso = livre >= 0 ? livre : POUSOS.indexOf(SOBRE);
+          }
+          const degrau = POUSOS[placa.pouso] ?? 0;
+          const embaixo = degrau === BAIXO;
+          virarHaste(placa, embaixo);
+          const haste = degrau === SOBRE ? 0 : embaixo ? AFASTAMENTO_DE_BAIXO : Math.max(8, yDoTopo - base + degrau);
           const alturaDaHaste = `${haste.toFixed(1)}px`;
           if (alturaDaHaste !== placa.alturaDaHaste) {
             placa.alturaDaHaste = alturaDaHaste;
             placa.haste.style.height = alturaDaHaste;
           }
           placa.rotulo.largura = placa.largura;
-          placa.rotulo.altura = placa.altura + haste + 3;
-          const ok = tela.ok && topoOk && placa.largura > 0;
-          const x = tela.x - placa.largura / 2;
-          const y = tela.y - placa.altura;
+          placa.rotulo.altura = embaixo || degrau === SOBRE ? placa.altura : placa.altura + haste + 3;
+          const y = candidatos[placa.pouso]?.top ?? base - placa.altura;
           const pedida = ok ? opacidade : 0;
           let liberada = pedida;
           if (placa.rotulo.opacidade !== '0' || pedida <= 0) {
@@ -644,7 +738,17 @@ export const capitulo: Capitulo = {
             if (!livre || esperando || saindo || pedida < PRESENCA_PARA_REACENDER) liberada = 0;
           }
           posicionar(placa.rotulo, x, y, liberada, texto);
-          if (placa.rotulo.opacidade !== '0') placasAcesas = true;
+          if (placa.rotulo.opacidade === '0') continue;
+          placasAcesas = true;
+          const pousada = pousoDaPlaca[i];
+          const escolhido = candidatos[placa.pouso];
+          if (pousada && escolhido) {
+            pousada.left = escolhido.left;
+            pousada.right = escolhido.right;
+            pousada.top = escolhido.top - (embaixo ? haste : 0);
+            pousada.bottom = escolhido.bottom + (embaixo ? 0 : haste);
+            pousadas.push(pousada);
+          }
         }
       },
       descartar,

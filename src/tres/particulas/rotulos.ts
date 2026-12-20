@@ -15,7 +15,11 @@ export interface Rotulo {
 
 const ARCHIVO = "'Archivo', system-ui, sans-serif";
 const ESTILOS: Record<EstiloDoRotulo, Partial<CSSStyleDeclaration>> = {
-  no: { font: '400 10.5px/1.2 var(--mono)', color: 'var(--ink-2)', textShadow: '0 0 8px #000' },
+  no: {
+    font: '400 10.5px/1.2 var(--mono)',
+    color: 'var(--ink-2)',
+    textShadow: '0 0 2px #000, 0 0 5px #000, 0 0 10px #000, 0 0 16px #000',
+  },
   projeto: {
     fontFamily: ARCHIVO,
     fontStretch: '112%',
@@ -190,6 +194,26 @@ export function decidirRotulo(
     topo >= FOLGA_DA_JANELA &&
     topo + altura <= janela.altura - FOLGA_DA_JANELA;
   return opacidade > 0.01 && dentro && !cobre ? opacidade.toFixed(2) : '0';
+}
+
+/** Obstáculos de um tipo e a folga (px) que a placa guarda deles. */
+export interface GrupoDeObstaculos {
+  caixas: readonly CaixaNaTela[];
+  folga: number;
+}
+
+const livre = (c: CaixaNaTela, grupos: readonly GrupoDeObstaculos[]) =>
+  grupos.every((g) => menorFolga(c.left, c.top, c.right - c.left, c.bottom - c.top, g.caixas) >= g.folga);
+
+/**
+ * Índice do candidato onde a placa pousa sem chegar perto de nenhum obstáculo (cada grupo com a sua folga): o
+ * `preferido` se estiver livre (a placa não pula de posição quadro a quadro), senão o primeiro livre da lista (em
+ * ordem de preferência); -1 se nenhum.
+ */
+export function primeiroLivre(candidatos: readonly CaixaNaTela[], grupos: readonly GrupoDeObstaculos[], preferido: number): number {
+  const escolhido = candidatos[preferido];
+  if (escolhido && livre(escolhido, grupos)) return preferido;
+  return candidatos.findIndex((c) => livre(c, grupos));
 }
 
 /**

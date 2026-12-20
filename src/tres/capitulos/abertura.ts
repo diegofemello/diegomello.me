@@ -5,6 +5,7 @@ import {
   corLinear,
   criarAleatorio,
   DURACAO_DA_CHEGADA,
+  GRAUS,
   gerarPartidas,
   layoutDaConstelacao,
   NOS_DA_CONSTELACAO,
@@ -15,7 +16,15 @@ import {
 import { caixasDeLeitura } from '../particulas/mascara';
 import { BRILHO_SEM_BLOOM } from '../particulas/nebulosa';
 import { matrizDaParalaxe, rotacaoDaParalaxe } from '../particulas/paralaxe';
-import { criarCamadaDeRotulos, criarRotulo, posicionar, projetar, retangulosDoTexto, type Rotulo } from '../particulas/rotulos';
+import {
+  type CaixaNaTela,
+  criarCamadaDeRotulos,
+  criarRotulo,
+  posicionar,
+  projetar,
+  retangulosDoTexto,
+  type Rotulo,
+} from '../particulas/rotulos';
 import { FRAGMENTO_DO_PONTO, VERTICE_DO_PONTO, VERTICE_DO_PULSO } from '../particulas/shaders';
 
 const GIRO_POR_SEGUNDO = 0.0335;
@@ -153,6 +162,11 @@ export const capitulo: Capitulo = {
     });
     const secao = document.getElementById('abertura');
     const tela = { x: 0, y: 0, ok: false };
+    const ordem = nos
+      .map((_, i) => i)
+      .sort((a, b) => (nos[b]?.porte ?? 1) - (nos[a]?.porte ?? 1) || (GRAUS[b] ?? 0) - (GRAUS[a] ?? 0));
+    const ocupadas: CaixaNaTela[] = nos.map(() => ({ left: 0, top: 0, right: 0, bottom: 0 }));
+    const texto: CaixaNaTela[] = [];
 
     let tempoAtual = 0;
     let pesoAtual = 0;
@@ -185,13 +199,26 @@ export const capitulo: Capitulo = {
         const intro = Math.min(1, tempoAtual / DURACAO_DA_CHEGADA);
         const mostrar = intro > 0.85 && pesoAtual > 0.7;
         if (!mostrar && rotulos.every((rotulo) => rotulo.opacidade === '0')) return;
-        const texto = mostrar ? [...retangulosDoTexto(secao), ...caixasDeLeitura()] : [];
-        rotulos.forEach((rotulo, i) => {
+        texto.length = 0;
+        if (mostrar) {
+          for (const r of retangulosDoTexto(secao)) texto.push(r);
+          for (const c of caixasDeLeitura()) texto.push(c);
+        }
+        for (const i of ordem) {
+          const rotulo = rotulos[i];
+          const caixa = ocupadas[i];
+          if (!rotulo || !caixa) continue;
           const projeto = (nos[i]?.porte ?? 1) >= 2;
           const visivel = mostrar && (projeto || !palcoAtual.celular);
           projetar(layout[i] ?? [0, 0, 0], palcoAtual.camera, tela, matrizDaParalaxe);
-          posicionar(rotulo, tela.x, tela.y, visivel && tela.ok ? (projeto ? 1 : 0.72) : 0, texto);
-        });
+          posicionar(rotulo, tela.x, tela.y, visivel && tela.ok ? (projeto ? 1 : 0.88) : 0, texto);
+          if (rotulo.opacidade === '0') continue;
+          caixa.left = tela.x + rotulo.deslocamento[0];
+          caixa.top = tela.y + rotulo.deslocamento[1];
+          caixa.right = caixa.left + rotulo.largura;
+          caixa.bottom = caixa.top + rotulo.altura;
+          texto.push(caixa);
+        }
       },
       descartar() {
         palco.cena.remove(grupo);
