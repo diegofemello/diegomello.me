@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { FICHAS, type FichaId } from '../../conteudo/ids';
+import { portaoDaSala } from '../nucleo/portao-da-sala-dom';
 import { suavizarDegrau } from '../nucleo/rolagem';
 import type { Capitulo, CenaDoCapitulo, Palco, VisaoDaCamera } from '../nucleo/tipos';
 import { criarAleatorio } from '../particulas/formas';
@@ -180,22 +181,27 @@ interface PreparoDaSala {
 
 let preparo: Promise<PreparoDaSala> | null = null;
 
+/** O portão da sala barrou o visitante na última parada do mergulho: a sala tem pressa, sem esperar ociosidade. */
+const comPressa = () => portaoDaSala.estado.fase === 'esperando';
+
 async function baixarModelo(modelo: ModeloDaSala): Promise<ArrayBuffer> {
-  const resposta = await fetch(`/modelos/${modelo.arquivo}.glb`, { priority: 'low' });
+  const resposta = await fetch(`/modelos/${modelo.arquivo}.glb`, { priority: comPressa() ? 'high' : 'low' });
   if (!resposta.ok) throw new Error(`sala: o modelo ${modelo.arquivo} respondeu ${resposta.status}`);
   return resposta.arrayBuffer();
 }
 
 const ocioso = (prazo: number) =>
   new Promise<void>((resolver) => {
-    if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(() => resolver(), { timeout: prazo });
+    if (comPressa()) resolver();
+    else if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(() => resolver(), { timeout: prazo });
     else window.setTimeout(resolver, 0);
   });
 
 /**
  * Baixa os modelos (rede em prioridade baixa, todos juntos) e as imagens dos quadros, e interpreta um modelo por período
- * ocioso, para não pesar nos quadros do mergulho. Uma vez só: o núcleo chama dois capítulos antes e a montagem consome
- * o resultado. Se falhar, a próxima chamada tenta de novo. Ao terminar, grava a marca de desempenho `sala-preparada`.
+ * ocioso, para não pesar nos quadros do mergulho. Com o visitante barrado no portão (`comPressa`), a rede sobe para
+ * prioridade alta e as pausas ociosas somem. Uma vez só: o núcleo chama dois capítulos antes e a montagem consome o
+ * resultado. Se falhar, a próxima chamada tenta de novo. Ao terminar, grava a marca de desempenho `sala-preparada`.
  */
 export function preparar(): Promise<PreparoDaSala> {
   if (!preparo) {
@@ -259,7 +265,7 @@ const RAIOS_POR_PAUSA = 4;
  * ao longo do maior comprimento, medem a altura de cada amostra; vale um ponto da maior sequência na altura mais baixa
  * (a madeira nua, não o que está apoiado nela), um pouco antes do meio para não colar no objeto vizinho. Os raios
  * custam ~80 ms juntos: saem de `RAIOS_POR_PAUSA` em `RAIOS_POR_PAUSA`, um lote por período ocioso (no máximo 50 ms de
- * espera por lote, para não atrasar a montagem enquanto a página rola).
+ * espera por lote, para não atrasar a montagem enquanto a página rola; sem pausa com o visitante barrado no portão).
  */
 async function vaoLivreDoTampo(modelo: THREE.Object3D): Promise<THREE.Vector3> {
   const caixaDoModelo = new THREE.Box3().setFromObject(modelo);
@@ -469,6 +475,7 @@ export const capitulo: Capitulo = {
     });
     const aCaminho = [...alvos.children, ...posto.children];
     let peso = 0;
+    let chegada = 0;
     let fracaoDaSecao = 0;
     const vistaDaSecao = document.querySelector('#sala .vista');
     let sobre: FichaId | null = null;
@@ -514,8 +521,11 @@ export const capitulo: Capitulo = {
       camera() {
         return neutra;
       },
-      atualizar(pesoAtual) {
+      atualizar(pesoAtual, _tempo, _dt, quadro) {
         peso = pesoAtual;
+        const k = quadro.ids.indexOf('sala');
+        const ultima = Math.max(quadro.ids.length - 1, 0);
+        chegada = k < 0 ? pesoAtual : Math.max(0, 1 - Math.abs(Math.min(ultima, Math.max(0, quadro.posicao)) - k));
         if (vistaDaSecao) {
           const caixa = vistaDaSecao.getBoundingClientRect();
           fracaoDaSecao = caixa.height > 0 ? Math.min(1, Math.max(0, (window.innerHeight / 2 - caixa.top) / caixa.height)) : 0;
@@ -526,7 +536,7 @@ export const capitulo: Capitulo = {
         }
       },
       desenhar(palcoAtual) {
-        const entrada = suavizarDegrau(0.5, 1, peso);
+        const entrada = suavizarDegrau(0.5, 1, chegada);
         if (palcoAtual.celular) {
           const passo = suavizarDegrau(0.04, 0.96, fracaoDaSecao) * (PASSEIO.length - 1);
           const i = Math.min(PASSEIO.length - 2, Math.floor(passo));

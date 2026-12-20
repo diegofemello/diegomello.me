@@ -101,7 +101,9 @@ export async function iniciar(nivelInicial: Nivel): Promise<void> {
   });
   window.addEventListener('pageshow', (evento) => {
     controleDoVoo.aoRestaurar(evento.persisted);
-    if (evento.persisted) avisarPortaoDaSala({ tipo: 'ancora' });
+    if (!evento.persisted || !comPortao) return;
+    const restaurada = estagioDaRolagem(geometria, window.scrollY, window.innerHeight).posicao;
+    if (depoisDoMergulho(restaurada, indiceDoMergulho)) avisarPortaoDaSala({ tipo: 'ancora' });
   });
   window.addEventListener('pagehide', controleDoVoo.aoSair);
   const alvoDaNavegacao = (window as Window & { navigation?: EventTarget }).navigation;
@@ -179,7 +181,7 @@ export async function iniciar(nivelInicial: Nivel): Promise<void> {
 
   const preparar = (id: CapituloId) => {
     const preparo = PREPAROS[id];
-    if (!preparo || preparados.has(id) || cenas.has(id)) return;
+    if (!preparo || preparados.has(id) || cenas.has(id) || montando.has(id)) return;
     preparados.add(id);
     preparo().catch(() => undefined);
   };
@@ -187,11 +189,14 @@ export async function iniciar(nivelInicial: Nivel): Promise<void> {
   const encerrar = () => {
     if (!ativo) return;
     ativo = false;
+    avisarPortaoDaSala({ tipo: 'estatico' });
     cancelAnimationFrame(quadroId);
     if (voo) controleDoVoo.concluir();
     document.removeEventListener('visibilitychange', aoMudarVisibilidade);
     document.removeEventListener('click', aoClicar, true);
     document.removeEventListener('click', aoClicarVerTudo, true);
+    document.removeEventListener('focusin', aoFocar);
+    window.removeEventListener('hashchange', aoMudarHash);
     consultaDoCelular().removeEventListener('change', aoMudarDeLimiar);
     for (const tipo of ['wheel', 'touchstart', 'keydown']) window.removeEventListener(tipo, aoInterromper);
     window.removeEventListener('resize', aoRedimensionar);
@@ -203,7 +208,6 @@ export async function iniciar(nivelInicial: Nivel): Promise<void> {
     palco.encerrar();
     clarao.remove();
     for (const id of preparados) SOLTAMENTOS[id]?.().catch(() => undefined);
-    avisarPortaoDaSala({ tipo: 'estatico' });
     recolherParaEstatico(raiz);
   };
 
@@ -387,19 +391,38 @@ export async function iniciar(nivelInicial: Nivel): Promise<void> {
     quadroId = requestAnimationFrame(quadro);
   };
 
+  const rolagemDoDestino = (destino: Element) => {
+    const maximo = Math.max(0, geometria.alturaDocumento - window.innerHeight);
+    const rolagem = limitar(destino.getBoundingClientRect().top + window.scrollY, 0, maximo);
+    return { rolagem, posicao: estagioDaRolagem(geometria, rolagem, window.innerHeight).posicao };
+  };
+  const abrirParaODestino = (destino: Element, bloco: ScrollLogicalPosition) => {
+    if (!comPortao || portaoDaSala.estado.fase === 'aberto') return;
+    avisarPortaoDaSala({ tipo: 'ancora' });
+    requestAnimationFrame(() => requestAnimationFrame(() => destino.scrollIntoView({ block: bloco })));
+  };
   function aoClicar(evento: MouseEvent) {
     const ligacao = evento.target instanceof Element ? evento.target.closest('a[href^="#"]') : null;
     const id = ligacao?.getAttribute('href')?.slice(1);
     const destino = id ? document.getElementById(id) : null;
     if (!destino) return;
-    const maximo = Math.max(0, geometria.alturaDocumento - window.innerHeight);
-    const rolagem = limitar(destino.getBoundingClientRect().top + window.scrollY, 0, maximo);
-    ancora = {
-      posicao: estagioDaRolagem(geometria, rolagem, window.innerHeight).posicao,
-      rolagem,
-      ate: performance.now() + VALIDADE_DA_ANCORA_MS,
-    };
-    if (comPortao && depoisDoMergulho(ancora.posicao, indiceDoMergulho)) avisarPortaoDaSala({ tipo: 'ancora' });
+    const { rolagem, posicao: alvo } = rolagemDoDestino(destino);
+    ancora = { posicao: alvo, rolagem, ate: performance.now() + VALIDADE_DA_ANCORA_MS };
+    if (comPortao && depoisDoMergulho(alvo, indiceDoMergulho)) avisarPortaoDaSala({ tipo: 'ancora' });
+  }
+  function aoMudarHash() {
+    let id = '';
+    try {
+      id = decodeURIComponent(window.location.hash.slice(1));
+    } catch {
+      return;
+    }
+    const destino = id ? document.getElementById(id) : null;
+    if (destino && depoisDoMergulho(rolagemDoDestino(destino).posicao, indiceDoMergulho)) abrirParaODestino(destino, 'start');
+  }
+  function aoFocar(evento: FocusEvent) {
+    const alvo = evento.target instanceof Element ? evento.target : null;
+    if (alvo?.closest('#sala, #contato')) abrirParaODestino(alvo, 'nearest');
   }
   function aoClicarVerTudo(evento: MouseEvent) {
     const qualquer = evento.target instanceof Element ? evento.target.closest('a[href]') : null;
@@ -444,6 +467,8 @@ export async function iniciar(nivelInicial: Nivel): Promise<void> {
   document.addEventListener('visibilitychange', aoMudarVisibilidade);
   document.addEventListener('click', aoClicar, true);
   document.addEventListener('click', aoClicarVerTudo, true);
+  document.addEventListener('focusin', aoFocar);
+  window.addEventListener('hashchange', aoMudarHash);
   for (const tipo of ['wheel', 'touchstart', 'keydown']) window.addEventListener(tipo, aoInterromper, { passive: true });
   window.addEventListener('resize', aoRedimensionar);
   consultaDoCelular().addEventListener('change', aoMudarDeLimiar);

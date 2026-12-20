@@ -13,13 +13,14 @@ export interface EstadoDoPortao {
 }
 
 /**
- * `intencao`: roda, tecla ou toque para a frente na última parada do mergulho; `tempo`: o relógio do prazo; `pronta`: a
+ * `intencao`: roda, tecla ou toque para a frente na última parada do mergulho; `prazo`: o relógio armado na 1ª intenção
+ * disparou (vale como prazo vencido, sem medir de novo: `performance.now` grosso mediria menos e nada reagendaria); `pronta`: a
  * cena da sala montou; `desistiu`: a sala desistiu de montar; `estatico`: o 3D caiu; `ancora`: navegação (âncora,
  * restauração da rolagem ou do bfcache) para depois do mergulho.
  */
 export type EventoDoPortao =
   | { readonly tipo: 'intencao'; readonly agora: number }
-  | { readonly tipo: 'tempo'; readonly agora: number }
+  | { readonly tipo: 'prazo' }
   | { readonly tipo: 'pronta' }
   | { readonly tipo: 'desistiu' }
   | { readonly tipo: 'estatico' }
@@ -54,8 +55,8 @@ export function decidirPortao(estado: EstadoDoPortao, evento: EventoDoPortao): D
   switch (evento.tipo) {
     case 'intencao':
       return { estado: { ...estado, fase: 'esperando', intencaoEm: estado.intencaoEm ?? evento.agora }, seguir: false };
-    case 'tempo':
-      return estado.intencaoEm !== null && evento.agora - estado.intencaoEm >= PRAZO_DO_PORTAO_MS ? abrir(estado, true) : fica;
+    case 'prazo':
+      return estado.intencaoEm !== null ? abrir(estado, true) : fica;
     case 'desistiu':
       return abrir(estado, estado.fase === 'esperando');
     case 'estatico':

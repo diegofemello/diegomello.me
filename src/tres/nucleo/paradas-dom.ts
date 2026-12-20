@@ -63,10 +63,11 @@ const conteudoDe = (secao: HTMLElement): Faixa | null => {
  * vertical vira um passo à parada seguinte por `scrollTo` (`decidirRoda`). Toque e teclado ficam com o encaixe nativo.
  *
  * Portão da sala: com `html[data-sala='carregando']` as paradas terminam na última do mergulho (o encaixe obrigatório
- * devolve a ela toque, trackpad e teclado, e a roda não tem passo seguinte). Parada nela, a raiz ganha
- * `touch-action: pan-up pinch-zoom` (só a rolagem para cima): o dedo que sobe não arrasta a página além, onde o
- * navegador entende o valor. Ali, roda ou tecla para a frente, toque que empurra além (`ultrapassou`) ou dedo que sobe
- * contam como intenção (`avisarPortaoDaSala`). A troca de `data-sala` refaz as paradas na hora (antes da rolagem
+ * devolve a ela toque, trackpad e teclado, e a roda não tem passo seguinte). Na reta final (da metade do caminho entre
+ * a penúltima e a última parada do mergulho em diante, onde o encaixe já leva à última), a raiz ganha
+ * `touch-action: pan-up pinch-zoom` (só a rolagem para cima): o dedo que sobe não arrasta a página além, nem o toque
+ * que começa enquanto o encaixe ainda chega à última (o valor vale desde o início do toque), onde o navegador o entende. Ali, roda ou tecla para a frente (a roda também no painel da janela estreita, onde o
+ * encaixe é nativo), toque que empurra além (`ultrapassou`) ou dedo que sobe contam como intenção (`avisarPortaoDaSala`). A troca de `data-sala` refaz as paradas na hora (antes da rolagem
  * nativa de um clique em âncora) e, se o portão abriu com `seguir`, a página vai em rolagem suave até a 1ª parada da sala.
  */
 function iniciarParadas(): void {
@@ -88,12 +89,14 @@ function iniciarParadas(): void {
   let primeiraDaSala: Parada | null = null;
   let toqueEm: number | null = null;
   const raiz = document.documentElement;
+  let reta = Infinity;
   const fechado = () => raiz.dataset.sala === 'carregando' && ultima !== null;
   const naUltima = () => ultima !== null && window.scrollY >= ultima.de - TOLERANCIA_DA_PARADA_PX;
+  const naReta = () => ultima !== null && window.scrollY >= reta;
   const intencao = () => avisarPortaoDaSala({ tipo: 'intencao', agora: performance.now() });
   let toqueTravado = false;
   const travarToque = () => {
-    const travar = fechado() && naUltima();
+    const travar = fechado() && naReta();
     if (travar === toqueTravado) return;
     toqueTravado = travar;
     raiz.style.touchAction = travar ? 'pan-up pinch-zoom' : '';
@@ -131,6 +134,8 @@ function iniciarParadas(): void {
     noDesktop = ativo && emDesktop;
     const k = ultimaDoMergulho(paradas);
     ultima = paradas[k] ?? null;
+    const penultima = k > 0 ? paradas[k - 1] : undefined;
+    reta = !ultima ? Infinity : penultima ? (penultima.de + ultima.de) / 2 : ultima.de - TOLERANCIA_DA_PARADA_PX;
     primeiraDaSala = k >= 0 ? (paradas[k + 1] ?? null) : null;
     if (!ativo) portaoDaSala.seguir = false;
     travarToque();
@@ -158,7 +163,10 @@ function iniciarParadas(): void {
   };
 
   const aoRodar = (evento: WheelEvent) => {
-    if (!noDesktop) return;
+    if (!noDesktop) {
+      if (evento.deltaY > 0 && !evento.ctrlKey && fechado() && naUltima() && !rolaPorDentro(evento.target, 1)) intencao();
+      return;
+    }
     const sentido = evento.deltaY < 0 ? -1 : 1;
     const nativo = evento.ctrlKey || rolaPorDentro(evento.target, sentido);
     const resultado = decidirRoda(roda, { deltaX: evento.deltaX, deltaY: evento.deltaY, agora: performance.now(), nativo });
@@ -185,7 +193,7 @@ function iniciarParadas(): void {
   const aoArrastar = (evento: TouchEvent) => {
     const y = evento.touches[0]?.clientY;
     if (toqueEm === null || y === undefined || toqueEm - y < EMPURRAO_DO_TOQUE_PX) return;
-    if (fechado() && naUltima()) intencao();
+    if (fechado() && naReta()) intencao();
   };
   window.addEventListener('wheel', aoRodar, { passive: false });
   window.addEventListener('keydown', aoTeclar);

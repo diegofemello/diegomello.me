@@ -36,17 +36,16 @@ describe('decidirPortao: fechado, esperando e aberto', () => {
     expect(estado.intencaoEm).toBe(1000);
   });
 
-  it('o prazo abre 10 s depois da 1ª intenção, nunca antes, e a página segue', () => {
+  it('o relógio do prazo disparou: abre e a página segue, sem medir o tempo de novo (performance.now grosso não segura)', () => {
+    expect(PRAZO_DO_PORTAO_MS).toBe(10_000);
     const esperando = aplicar(PORTAO_FECHADO, { tipo: 'intencao', agora: 1000 }).estado;
-    expect(decidirPortao(esperando, { tipo: 'tempo', agora: 1000 + PRAZO_DO_PORTAO_MS - 1 }).estado.fase).toBe('esperando');
-    const vencido = decidirPortao(esperando, { tipo: 'tempo', agora: 1000 + PRAZO_DO_PORTAO_MS });
-    expect(vencido.estado.fase).toBe('aberto');
-    expect(vencido.seguir).toBe(true);
+    const vencido = decidirPortao(esperando, { tipo: 'prazo' });
+    expect(vencido).toMatchObject({ estado: { fase: 'aberto', intencaoEm: 1000 }, seguir: true });
     expect(rotuloDoPortao(vencido.estado)).toBe('livre');
   });
 
-  it('fechado sem intenção, o tempo nunca abre', () => {
-    expect(decidirPortao(PORTAO_FECHADO, { tipo: 'tempo', agora: 1e9 }).estado.fase).toBe('fechado');
+  it('fechado sem intenção, o prazo nunca abre', () => {
+    expect(decidirPortao(PORTAO_FECHADO, { tipo: 'prazo' })).toMatchObject({ estado: { fase: 'fechado' }, seguir: false });
   });
 
   it('a sala montou: abre; segue até ela só se houve intenção', () => {
@@ -79,7 +78,7 @@ describe('decidirPortao: fechado, esperando e aberto', () => {
 
   it('aberto é final: intenção e prazo não fecham; a sala que monta depois vira "pronta" sem seguir', () => {
     const aberto = decidirPortao(PORTAO_FECHADO, { tipo: 'ancora' }).estado;
-    expect(aplicar(aberto, { tipo: 'intencao', agora: 1 }, { tipo: 'tempo', agora: 1e9 }).estado.fase).toBe('aberto');
+    expect(aplicar(aberto, { tipo: 'intencao', agora: 1 }, { tipo: 'prazo' }).estado.fase).toBe('aberto');
     const montou = decidirPortao(aberto, { tipo: 'pronta' });
     expect(montou.seguir).toBe(false);
     expect(rotuloDoPortao(montou.estado)).toBe('pronta');
