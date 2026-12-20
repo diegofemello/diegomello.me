@@ -7,7 +7,13 @@ export const conteudo: Conteudo = {
     descricao:
       'Diego Mello, Tech Lead and full-stack developer in Rio de Janeiro. He built and runs Bit on his own: a community with games, a virtual economy and 1,000+ active users.',
     idioma: 'English',
-    previaAlt: 'Portfolio preview: the page title over a 3D particle scene.',
+    previaAlt: {
+      home: 'Constellation of colored dots, with labels for projects and technologies, next to the name Diego Mello.',
+      bit: 'Colored 3D blocks joined by lines, with labels for WhatsApp, Discord, RabbitMQ, API, gateway, media, MongoDB and PWA.',
+      harness: 'Cloud of bluish particles on the left and green ones on the right, split by a column of white dots.',
+      firjan: 'Grid of particles in three color bands: blue, purple and gold.',
+      trajetoria: 'Wavy line of golden particles on a dark background.',
+    },
     pular: 'Skip to content',
   },
   abertura: {

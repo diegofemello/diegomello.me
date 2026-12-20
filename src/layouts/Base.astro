@@ -28,7 +28,7 @@ const previa = CASOS.find((caso) => caso === slug) ?? 'home';
 const imagem = new URL(`/og/${previa}-${idioma}.jpg`, site).href;
 const resumo = descricao ?? textos.meta.descricao;
 const tituloCompleto = `${titulo} · ${textos.abertura.nome}`;
-const imagemAlt = `${tituloCompleto}. ${textos.meta.previaAlt}`;
+const imagemAlt = `${tituloCompleto}. ${textos.meta.previaAlt[previa]}`;
 const pessoa = {
   '@context': 'https://schema.org',
   '@type': 'Person',

@@ -1,4 +1,4 @@
-import type { CapituloId, FichaId } from './ids';
+import type { CapituloId, CasoId, FichaId } from './ids';
 
 /** Afirmação curta da primeira tela: um destaque e o complemento. */
 export interface Prova {
@@ -99,7 +99,7 @@ export interface TextosDoCarrossel {
  * `meta.idioma` é o nome do idioma escrito nele mesmo; rotula o link de troca na página do outro idioma.
  */
 export interface Conteudo {
-  meta: { titulo: string; descricao: string; idioma: string; previaAlt: string; pular: string };
+  meta: { titulo: string; descricao: string; idioma: string; previaAlt: Record<'home' | CasoId, string>; pular: string };
   abertura: {
     nome: string;
     cargo: string;

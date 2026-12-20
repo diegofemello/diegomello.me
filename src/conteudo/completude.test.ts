@@ -215,3 +215,23 @@ describe('completude do inglês', () => {
     expect(repeticoes(pt, en)).toEqual([]);
   });
 });
+
+describe('texto alternativo das prévias (og:image:alt): um por página e idioma, descrevendo só o que a imagem mostra', () => {
+  const PAGINAS = ['home', ...CASOS];
+
+  it.each(['pt', 'en'] as const)('em %s há um texto próprio e não genérico para a home e cada caso', (idioma) => {
+    const alt = noCaminho(conteudoDe(idioma), ['meta', 'previaAlt']);
+    expect(Object.keys(typeof alt === 'object' && alt !== null ? alt : {}).sort()).toEqual([...PAGINAS].sort());
+    const textos = folhas(alt).map((f) => f.texto);
+    expect(textos.every((t) => t.trim().length > 20)).toBe(true);
+    expect(new Set(textos).size).toBe(PAGINAS.length);
+    expect(textos.some((t) => /partículas\.$|particle scene\.$/.test(t))).toBe(false);
+  });
+
+  it('o texto em en é tradução, não cópia do pt', () => {
+    const pt = folhas(noCaminho(conteudoDe('pt'), ['meta', 'previaAlt']));
+    const en = folhas(noCaminho(conteudoDe('en'), ['meta', 'previaAlt']));
+    expect(pt.map((f) => f.texto)).not.toEqual(en.map((f) => f.texto));
+    for (const f of pt) expect(en.find((e) => e.caminho.join() === f.caminho.join())?.texto).not.toBe(f.texto);
+  });
+});

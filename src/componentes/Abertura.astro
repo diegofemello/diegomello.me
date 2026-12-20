@@ -46,10 +46,16 @@ const linhas = abertura.nome.split(' ');
   .abertura :global(.estatica) {
     position: absolute;
     z-index: -1;
-    top: 0;
+    top: -64px;
     right: 0;
-    width: min(100%, 560px);
+    width: min(100%, 800px);
     opacity: 0.9;
+  }
+  @media (max-width: 760px) {
+    .abertura :global(.estatica) {
+      right: -20px;
+      width: calc(100% + 40px);
+    }
   }
   h1 {
     font-stretch: 125%;

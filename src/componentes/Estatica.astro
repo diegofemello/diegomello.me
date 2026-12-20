@@ -1,16 +1,21 @@
 ---
-import type { CapituloId } from '../conteudo/ids';
+import { caminhoDoEstatico, dimensoesDoEstatico } from '../conteudo/estaticos';
+import type { CapituloId, Idioma } from '../conteudo/ids';
 
 interface Props {
   id: CapituloId;
+  idioma?: Idioma;
 }
 
 const { id } = Astro.props;
+const idioma: Idioma = Astro.props.idioma ?? (/^\/en(\/|$)/.test(Astro.url.pathname) ? 'en' : 'pt');
+const [larguraD, alturaD] = dimensoesDoEstatico(id, 'desktop');
+const [larguraC, alturaC] = dimensoesDoEstatico(id, 'celular');
 ---
-<figure class="estatica" aria-hidden="true">
+<figure class="estatica" aria-hidden="true" style={`--ar-d: ${larguraD} / ${alturaD}; --ar-c: ${larguraC} / ${alturaC}`}>
   <picture>
-    <source media="(max-width: 760px)" srcset={`/estaticos/${id}-celular.webp`} />
-    <img src={`/estaticos/${id}-desktop.webp`} alt="" width="1000" height="1000" loading="lazy" decoding="async" />
+    <source media="(max-width: 760px)" srcset={caminhoDoEstatico(id, 'celular', idioma)} width={larguraC} height={alturaC} />
+    <img src={caminhoDoEstatico(id, 'desktop', idioma)} alt="" width={larguraD} height={alturaD} loading="lazy" decoding="async" />
   </picture>
 </figure>
 
@@ -18,12 +23,18 @@ const { id } = Astro.props;
   .estatica {
     display: none;
     grid-column: 1 / -1;
-    width: min(100%, 560px);
-    margin: 0;
-    aspect-ratio: 1;
+    width: min(100%, 1100px);
+    margin: 0 auto;
+    aspect-ratio: var(--ar-d);
     overflow: hidden;
     background: var(--bg);
-    mask-image: radial-gradient(closest-side, #000 70%, transparent);
+    mask-image: linear-gradient(#0000, #000 9%, #000 91%, #0000), linear-gradient(90deg, #0000, #000 7%, #000 93%, #0000);
+    mask-composite: intersect;
+  }
+  @media (max-width: 760px) {
+    .estatica {
+      aspect-ratio: var(--ar-c);
+    }
   }
   :global(html:not([data-tres='on'])) .estatica,
   :global(html[data-nivel='estatico']) .estatica {

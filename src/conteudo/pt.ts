@@ -7,7 +7,13 @@ export const conteudo: Conteudo = {
     descricao:
       'Diego Mello, Tech Lead e desenvolvedor full stack no Rio de Janeiro. Criou e opera sozinho o Bit, comunidade com jogos e economia virtual e + de mil usuários ativos.',
     idioma: 'Português',
-    previaAlt: 'Prévia do portfólio: o título da página sobre uma cena 3D em partículas.',
+    previaAlt: {
+      home: 'Constelação de pontos coloridos, com rótulos de projetos e tecnologias, ao lado do nome Diego Mello.',
+      bit: 'Blocos 3D coloridos ligados por linhas, com placas de WhatsApp, Discord, RabbitMQ, API, gateway, media, MongoDB e PWA.',
+      harness: 'Nuvem de partículas azuladas à esquerda e verdes à direita, separadas por uma coluna de pontos brancos.',
+      firjan: 'Grade de partículas em três faixas de cor: azul, roxo e dourado.',
+      trajetoria: 'Linha ondulada de partículas douradas sobre fundo escuro.',
+    },
     pular: 'Pular para o conteúdo',
   },
   abertura: {

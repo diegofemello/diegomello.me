@@ -23,7 +23,10 @@ const ZOOM_NO_CELULAR: Readonly<Record<CasoId, number>> = { bit: 1, harness: 1, 
  * Deslocamento horizontal (fração da largura do quadro) que leva o centro da caixa da forma de cada caso ao centro
  * do quadro: as formas largas e assimétricas (harness, trajetória) cobrem só a parte esquerda do quadro sem ele.
  */
-const CENTRO_DA_FORMA: Readonly<Record<CasoId, number>> = { bit: 0, harness: 0.12, firjan: 0, trajetoria: 0.18 };
+const CENTRO_NO_DESKTOP: Readonly<Record<CasoId, number>> = { bit: 0, harness: 0.12, firjan: 0, trajetoria: 0.14 };
+
+/** No celular o harness vira coluna estreita (centrada sem deslocamento) e a trajetória segue larga demais para o quadro. */
+const CENTRO_NO_CELULAR: Readonly<Record<CasoId, number>> = { bit: 0, harness: 0, firjan: 0, trajetoria: 0.18 };
 
 type Mutavel<T> = { -readonly [K in keyof T]: T[K] };
 
@@ -91,7 +94,7 @@ export async function iniciarCaso(hospedeiro: HTMLElement, id: CasoId): Promise<
     const largura = hospedeiro.clientWidth;
     const altura = hospedeiro.clientHeight;
     if (largura === 0 || altura === 0) return;
-    palco.camera.setViewOffset(largura, altura, -CENTRO_DA_FORMA[id] * largura, 0, largura, altura);
+    palco.camera.setViewOffset(largura, altura, -(palco.celular ? CENTRO_NO_CELULAR : CENTRO_NO_DESKTOP)[id] * largura, 0, largura, altura);
     palco.camera.updateProjectionMatrix();
   }
 
