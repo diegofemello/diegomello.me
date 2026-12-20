@@ -19,7 +19,8 @@ export function ehCampoDeTexto(alvo: EventTarget | null): boolean {
 }
 
 /**
- * Modo digitação (`decidirDigitacao`). Ao ligar, as seções da página que não têm o campo ficam com a altura atual em
+ * Modo digitação (`decidirDigitacao`), só com o ponteiro principal de toque (`(pointer: coarse)`): no desktop o foco
+ * fica no campo e a janela redimensionada precisa remedir a página. Ao ligar, as seções da página que não têm o campo ficam com a altura atual em
  * px (a janela que o teclado encolhe não encolhe as alturas em `vh`, e a página não salta) e `html[data-digitando]`
  * desliga o encaixe (CSS da home). Ao desligar, solta as alturas, avisa `FIM_DA_DIGITACAO` e então tira o atributo.
  */
@@ -71,8 +72,10 @@ function iniciarDigitacao(): void {
     if (estado.ligado && estado.saidaEm !== null) relogio = window.setTimeout(conferir, CONFERENCIA_DA_SAIDA_MS);
   };
 
+  const toque = window.matchMedia('(pointer: coarse)');
+
   document.addEventListener('focusin', (evento) => {
-    aplicar({ tipo: 'foco', campo: ehCampoDeTexto(evento.target), agora: performance.now() }, evento.target);
+    aplicar({ tipo: 'foco', campo: toque.matches && ehCampoDeTexto(evento.target), agora: performance.now() }, evento.target);
   });
   document.addEventListener('focusout', () => {
     const antes = estado.saidaEm;

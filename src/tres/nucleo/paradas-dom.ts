@@ -9,6 +9,7 @@ import {
   paradasDoDesktop,
   proximaParada,
   RODA_PARADA,
+  rolaNaFaixa,
   ultimaDoMergulho,
 } from './paradas';
 import { digitando, FIM_DA_DIGITACAO } from './digitacao-dom';
@@ -60,16 +61,18 @@ const conteudoDe = (secao: HTMLElement): Faixa | null => {
 /**
  * Marcadores de encaixe da rolagem: um `span` absoluto por parada, invisível e fora do layout, que o CSS da home
  * alinha ao topo da janela (`scroll-snap-align: start`). As posições vêm da geometria medida e são refeitas quando
- * a página muda de tamanho. No desktop, o Chrome devolve ao ponto de partida a roda e o trackpad quando o gesto é menor que a
- * metade do intervalo entre paradas, e o tipo de delta (preciso ou não) muda com o zoom e a escala; então toda roda
- * vertical vira um passo à parada seguinte por `scrollTo` (`decidirRoda`). Toque e teclado ficam com o encaixe nativo.
+ * a página muda de tamanho. O Chrome devolve ao ponto de partida a roda e o trackpad quando o gesto é menor que a
+ * metade do intervalo entre paradas, e o tipo de delta (preciso ou não) muda com o zoom e a escala; então, no desktop e
+ * no painel (a janela estreita, também o zoom alto), toda roda vertical vira um passo à parada seguinte por `scrollTo`
+ * (`decidirRoda`). Dentro de uma faixa livre das paradas do painel (o contato) a roda é nativa enquanto ainda anda no
+ * sentido do gesto (`rolaNaFaixa`); na borda, no sentido de sair, vale o passo. Toque e teclado ficam com o encaixe nativo.
  *
  * Portão da sala: com `html[data-sala='carregando']` as paradas terminam na última do mergulho (o encaixe obrigatório
  * devolve a ela toque, trackpad e teclado, e a roda não tem passo seguinte). Na reta final (da metade do caminho entre
  * a penúltima e a última parada do mergulho em diante, onde o encaixe já leva à última), a raiz ganha
  * `touch-action: pan-up pinch-zoom` (só a rolagem para cima): o dedo que sobe não arrasta a página além, nem o toque
  * que começa enquanto o encaixe ainda chega à última (o valor vale desde o início do toque), onde o navegador o
- * entende. Ali, roda ou tecla para a frente (a roda também no painel da janela estreita, onde o encaixe é nativo),
+ * entende. Ali, roda ou tecla para a frente (a roda também no painel da janela estreita, pelo mesmo caminho do desktop),
  * toque que empurra além (`ultrapassou`) ou dedo que sobe contam como intenção (`avisarPortaoDaSala`). A troca de
  * `data-sala` refaz as paradas na hora (antes da rolagem nativa de um clique em âncora) e, se o portão abriu com
  * `seguir`, a página vai em rolagem suave até a 1ª parada da sala; se o encaixe de uma roda ainda em curso a devolve à
@@ -92,7 +95,6 @@ function iniciarParadas(): void {
   document.body.appendChild(caixa);
   let agendado = false;
   let paradasAtuais: Parada[] = [];
-  let noDesktop = false;
   let roda = RODA_PARADA;
   let ultima: Parada | null = null;
   let primeiraDaSala: Parada | null = null;
@@ -150,7 +152,6 @@ function iniciarParadas(): void {
     const entrada = { ...medir(), ...(raiz.dataset.sala === 'carregando' ? { limite: 'mergulho' as const } : {}) };
     const paradas = !ativo ? [] : emCelular ? paradasDoCelular(entrada) : paradasDoDesktop(entrada);
     paradasAtuais = paradas;
-    noDesktop = ativo && emDesktop;
     const k = ultimaDoMergulho(paradas);
     ultima = paradas[k] ?? null;
     const penultima = k > 0 ? paradas[k - 1] : undefined;
@@ -187,12 +188,10 @@ function iniciarParadas(): void {
   };
 
   const aoRodar = (evento: WheelEvent) => {
-    if (!noDesktop) {
-      if (evento.deltaY > 0 && !evento.ctrlKey && fechado() && naUltima() && !rolaPorDentro(evento.target, 1)) intencao();
-      return;
-    }
+    if (paradasAtuais.length === 0) return;
     const sentido = evento.deltaY < 0 ? -1 : 1;
-    const nativo = evento.ctrlKey || rolaPorDentro(evento.target, sentido);
+    const nativo =
+      evento.ctrlKey || rolaPorDentro(evento.target, sentido) || rolaNaFaixa(paradasAtuais, window.scrollY, sentido);
     const resultado = decidirRoda(roda, { deltaX: evento.deltaX, deltaY: evento.deltaY, agora: performance.now(), nativo });
     roda = resultado.estado;
     if (resultado.decisao === 'nativo') return;

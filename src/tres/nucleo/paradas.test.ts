@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CAPITULOS_3D } from '../../conteudo/ids';
 import { visibilidadeDoPainel, rolagemParaLeitura } from './celular';
 import { forcaDoClarao } from './clarao';
-import { type EntradaDasParadas, type EntradaDasParadasDoDesktop, type Faixa, paradasDoCelular, paradasDoDesktop, proximaParada, RODA_PARADA, decidirRoda, type EstadoDaRoda } from './paradas';
+import { type EntradaDasParadas, type EntradaDasParadasDoDesktop, type Faixa, paradasDoCelular, paradasDoDesktop, proximaParada, rolaNaFaixa, RODA_PARADA, decidirRoda, type EstadoDaRoda } from './paradas';
 import { estagioDaRolagem, suavizarDegrau } from './rolagem';
 
 const JANELA = 800;
@@ -234,6 +234,37 @@ describe('proximaParada', () => {
     expect(proximaParada(pontos, 2000, 1)).toBeNull();
     expect(proximaParada(pontos, 0, -1)).toBeNull();
     expect(proximaParada([], 10, 1)).toBeNull();
+  });
+});
+describe('rolaNaFaixa', () => {
+  const faixas = [
+    { rotulo: 'a', de: 0, ate: 0 },
+    { rotulo: 'contato', de: 1000, ate: 1600 },
+  ];
+  it('dentro da faixa e no meio, nos dois sentidos', () => {
+    expect(rolaNaFaixa(faixas, 1300, 1)).toBe(true);
+    expect(rolaNaFaixa(faixas, 1300, -1)).toBe(true);
+  });
+  it('no fim da faixa, para a frente, vale o passo', () => {
+    expect(rolaNaFaixa(faixas, 1600, 1)).toBe(false);
+    expect(rolaNaFaixa(faixas, 1599, 1)).toBe(false);
+  });
+  it('no início da faixa, para trás, vale o passo', () => {
+    expect(rolaNaFaixa(faixas, 1000, -1)).toBe(false);
+    expect(rolaNaFaixa(faixas, 1001, -1)).toBe(false);
+  });
+  it('no início da faixa, para a frente, e no fim, para trás, ainda rolam', () => {
+    expect(rolaNaFaixa(faixas, 1000, 1)).toBe(true);
+    expect(rolaNaFaixa(faixas, 1600, -1)).toBe(true);
+  });
+  it('parada sem faixa não segura a roda', () => {
+    expect(rolaNaFaixa(faixas, 0, 1)).toBe(false);
+    expect(rolaNaFaixa(faixas, 0, -1)).toBe(false);
+  });
+  it('fora de qualquer faixa não segura a roda', () => {
+    expect(rolaNaFaixa(faixas, 500, 1)).toBe(false);
+    expect(rolaNaFaixa(faixas, 1700, -1)).toBe(false);
+    expect(rolaNaFaixa([], 10, 1)).toBe(false);
   });
 });
 describe('decidirRoda', () => {

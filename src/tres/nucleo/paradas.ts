@@ -221,6 +221,22 @@ export function proximaParada(paradas: readonly Parada[], rolagem: number, direc
   if (direcao > 0) return paradas.find((p) => p.de > rolagem + TOLERANCIA)?.de ?? null;
   return [...paradas].reverse().find((p) => p.de < rolagem - TOLERANCIA)?.de ?? null;
 }
+/**
+ * A rolagem está dentro de uma faixa livre (`Parada` com `ate > de`, como o contato no celular) e ainda anda no sentido
+ * do gesto: a roda ali é nativa. Na borda da faixa, no sentido de sair, é falso e vale o passo à parada vizinha. Usa a
+ * mesma tolerância de `proximaParada`; parada sem faixa nunca segura a roda.
+ */
+export function rolaNaFaixa(paradas: readonly Parada[], rolagem: number, direcao: 1 | -1): boolean {
+  const TOLERANCIA = 2;
+  return paradas.some(
+    (p) =>
+      p.ate > p.de &&
+      rolagem >= p.de - TOLERANCIA &&
+      rolagem <= p.ate + TOLERANCIA &&
+      (direcao > 0 ? rolagem < p.ate - TOLERANCIA : rolagem > p.de + TOLERANCIA),
+  );
+}
+
 export interface EstadoDaRoda {
   ultimoEm: number;
   travadoAte: number;
