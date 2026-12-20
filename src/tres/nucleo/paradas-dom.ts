@@ -66,6 +66,9 @@ const conteudoDe = (secao: HTMLElement): Faixa | null => {
  * no painel (a janela estreita, também o zoom alto), toda roda vertical vira um passo à parada seguinte por `scrollTo`
  * (`decidirRoda`). Dentro de uma faixa livre das paradas do painel (o contato) a roda é nativa enquanto ainda anda no
  * sentido do gesto (`rolaNaFaixa`); na borda, no sentido de sair, vale o passo. Toque e teclado ficam com o encaixe nativo.
+ * No painel, o 1º `wheel` vertical sem Ctrl liga `html[data-roda]` e o CSS da home tira o encaixe obrigatório (ele devolvia
+ * a página à entrada da faixa e a roda nativa nunca a atravessava); `touchstart` desliga `data-roda` e o encaixe volta.
+ * Com o portão da sala fechado (`data-sala='carregando'`) o encaixe fica, e segura teclado e toque em `mergulho-3`.
  *
  * Portão da sala: com `html[data-sala='carregando']` as paradas terminam na última do mergulho (o encaixe obrigatório
  * devolve a ela toque, trackpad e teclado, e a roda não tem passo seguinte). Na reta final (da metade do caminho entre
@@ -188,6 +191,7 @@ function iniciarParadas(): void {
   };
 
   const aoRodar = (evento: WheelEvent) => {
+    if (!evento.ctrlKey && Math.abs(evento.deltaY) > Math.abs(evento.deltaX)) raiz.dataset.roda = '';
     if (paradasAtuais.length === 0) return;
     const sentido = evento.deltaY < 0 ? -1 : 1;
     const nativo =
@@ -211,6 +215,7 @@ function iniciarParadas(): void {
     if (fechado() && ultima && ultrapassou(window.scrollY, ultima.de)) intencao();
   };
   const aoTocar = (evento: TouchEvent) => {
+    delete raiz.dataset.roda;
     toqueEm = evento.touches.length === 1 ? (evento.touches[0]?.clientY ?? null) : null;
   };
   const aoArrastar = (evento: TouchEvent) => {
