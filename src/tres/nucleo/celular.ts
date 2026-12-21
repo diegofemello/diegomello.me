@@ -19,7 +19,7 @@ export const ZOOM_DO_ENQUADRAMENTO: Record<CapituloId, number> = {
   abertura: 1,
   bit: 0.4,
   harness: 1,
-  firjan: 1,
+  firjan: 0.3,
   numeros: 0.42,
   trajetoria: 0.5,
   mergulho: 1,

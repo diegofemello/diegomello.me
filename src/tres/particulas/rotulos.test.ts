@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { decidirRotulo, FOLGA_DA_JANELA, FOLGA_DO_TEXTO, primeiroLivre } from './rotulos';
+import { decidirRotulo, FOLGA_DA_DIVISORIA, FOLGA_DA_JANELA, FOLGA_DO_TEXTO, foraDaDivisoria, primeiroLivre } from './rotulos';
 
 describe('pouso da placa', () => {
   const caixa = (left: number, top: number, largura = 100, altura = 40) => ({ left, top, right: left + largura, bottom: top + altura });
@@ -50,5 +50,16 @@ describe('decisão do rótulo', () => {
     expect(decidir(JANELA.largura - 80 - FOLGA_DA_JANELA + 1, 400)).toBe('0');
     expect(decidir(600, JANELA.altura - 14 - FOLGA_DA_JANELA + 1)).toBe('0');
     expect(decidir(600, FOLGA_DA_JANELA)).toBe('0.72');
+  });
+});
+
+describe('rótulo e linha divisória', () => {
+  it('desce para logo abaixo da linha que o riscaria ou encostaria nele', () => {
+    for (const divisoria of [496, 500, 508, 518]) expect(foraDaDivisoria(500, 14, divisoria)).toBe(divisoria + FOLGA_DA_DIVISORIA);
+  });
+
+  it('fica onde está com a linha longe, acima ou abaixo', () => {
+    expect(foraDaDivisoria(500, 14, 480)).toBe(500);
+    expect(foraDaDivisoria(500, 14, 540)).toBe(500);
   });
 });

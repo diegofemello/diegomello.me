@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Vetor } from './formas';
+import { soParaLeitor } from './oculto';
 
 export type EstiloDoRotulo = 'no' | 'projeto' | 'marco';
 
@@ -123,7 +124,7 @@ const emCache = new WeakMap<Element, { chave: string; retangulos: DOMRect[] }>()
 
 /**
  * Retângulos justos das linhas de texto, mais as caixas de links, botões e itens de lista (com as bordas que os
- * separam) de uma seção, para os rótulos não cobrirem nem encostarem na leitura.
+ * separam) de uma seção, para os rótulos não cobrirem nem encostarem na leitura. O texto só para leitor de tela fica fora.
  * Guardados por posição de rolagem e tamanho da janela.
  */
 export function retangulosDoTexto(secao: Element | null): DOMRect[] {
@@ -134,13 +135,22 @@ export function retangulosDoTexto(secao: Element | null): DOMRect[] {
   const retangulos: DOMRect[] = [];
   const textos = document.createTreeWalker(secao, NodeFilter.SHOW_TEXT);
   for (let no = textos.nextNode(); no; no = textos.nextNode()) {
-    if (!no.textContent?.trim()) continue;
+    if (!no.textContent?.trim() || soParaLeitor(no.parentElement, secao)) continue;
     intervalo.selectNodeContents(no);
     for (const r of intervalo.getClientRects()) if (r.width > 1 && r.height > 1) retangulos.push(r);
   }
-  for (const el of secao.querySelectorAll('a, button, li')) retangulos.push(el.getBoundingClientRect());
+  for (const el of secao.querySelectorAll('a, button, li')) if (!soParaLeitor(el, secao)) retangulos.push(el.getBoundingClientRect());
   emCache.set(secao, { chave, retangulos });
   return retangulos;
+}
+
+/** Folga (px) entre o rótulo e a linha divisória da seção. */
+export const FOLGA_DA_DIVISORIA = 7;
+
+/** Topo do rótulo fora da linha divisória que passa em `divisoria`: se ela o riscaria, ele desce para logo abaixo dela. */
+export function foraDaDivisoria(topo: number, altura: number, divisoria: number): number {
+  const risca = divisoria > topo - FOLGA_DA_DIVISORIA && divisoria < topo + altura + FOLGA_DA_DIVISORIA;
+  return risca ? divisoria + FOLGA_DA_DIVISORIA : topo;
 }
 
 export interface CaixaNaTela {

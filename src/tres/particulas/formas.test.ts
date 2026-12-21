@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { ALTURA_DO_CABO, ARQ, blocoNoEspaco, LIG } from '../../dados/arquitetura-bit';
 import { LIGACOES, NOS } from '../../dados/constelacao';
 import { montarLinhaDoTempo } from '../../dados/linha-do-tempo';
+import { desenhosDoNivel } from './componentes';
 import {
+  desenhoDaCelula,
   FIRJAN,
   formaAbertura,
   formaBit,
@@ -13,6 +15,7 @@ import {
   gradeFirjan,
   ladoDaCelula,
   layoutDaConstelacao,
+  nivelDaCelula,
   NOS_DA_CONSTELACAO,
   type Vetor,
 } from './formas';
@@ -34,31 +37,43 @@ describe.each(Object.entries(GERADORES))('%s', (_nome, gerar) => {
 });
 
 describe('grade da Firjan', () => {
-  it.each([
-    [FIRJAN.colunas, FIRJAN.espaco],
-    [FIRJAN.colunasNoCelular, FIRJAN.espacoNoCelular],
-  ])('tem 137 células distintas (%i colunas)', (colunas, espaco) => {
-    const grade = gradeFirjan(colunas, espaco);
+  it('tem 137 células distintas, centradas na largura, com a última linha incompleta no meio', () => {
+    const grade = gradeFirjan();
     expect(grade).toHaveLength(137);
     expect(new Set(grade.map(([x, y]) => `${x.toFixed(3)}|${y.toFixed(3)}`)).size).toBe(137);
+    const linhas = Math.ceil(137 / FIRJAN.colunas);
+    const ultima = grade.slice((linhas - 1) * FIRJAN.colunas);
+    expect(ultima.length).toBeLessThan(FIRJAN.colunas);
+    expect((ultima[0]?.[0] ?? Number.NaN) + (ultima.at(-1)?.[0] ?? Number.NaN)).toBeCloseTo(0, 6);
   });
 
-  it.each([
-    [FIRJAN.colunas, FIRJAN.espaco],
-    [FIRJAN.colunasNoCelular, FIRJAN.espacoNoCelular],
-  ])('a última linha incompleta fica centralizada na grade (%i colunas)', (colunas, espaco) => {
-    const grade = gradeFirjan(colunas, espaco);
-    const linhas = Math.ceil(137 / colunas);
-    const ultima = grade.slice((linhas - 1) * colunas);
-    expect(ultima.length).toBeLessThan(colunas);
-    const meio = (ultima[0]?.[0] ?? 0) + ((ultima[ultima.length - 1]?.[0] ?? 0) - (ultima[0]?.[0] ?? 0)) / 2;
-    expect(meio).toBeCloseTo(0, 6);
+  it('as três faixas começam em linha cheia e têm um respiro maior que o das linhas entre elas', () => {
+    const grade = gradeFirjan();
+    const y = (celula: number) => grade[celula]?.[1] ?? Number.NaN;
+    for (const inicio of [FIRJAN.moleculas, FIRJAN.organismos]) {
+      expect(inicio % FIRJAN.colunas).toBe(0);
+      expect(nivelDaCelula(inicio)).toBe(nivelDaCelula(inicio - 1) + 1);
+      expect(y(inicio - 1) - y(inicio)).toBeCloseTo(FIRJAN.espaco + FIRJAN.vao, 6);
+    }
+    expect(y(0) - y(FIRJAN.colunas)).toBeCloseTo(FIRJAN.espaco, 6);
+  });
+
+  it('nenhuma célula repete o desenho da vizinha da direita nem da de baixo, no mesmo nível', () => {
+    const repetidas: string[] = [];
+    const desenho = (t: number) => desenhoDaCelula(t) % desenhosDoNivel(nivelDaCelula(t));
+    for (let t = 0; t < FIRJAN.celulas; t++) {
+      for (const vizinha of [t % FIRJAN.colunas < FIRJAN.colunas - 1 ? t + 1 : -1, t + FIRJAN.colunas]) {
+        if (vizinha < 0 || vizinha >= FIRJAN.celulas || nivelDaCelula(t) !== nivelDaCelula(vizinha)) continue;
+        if (desenho(t) === desenho(vizinha)) repetidas.push(`${t}-${vizinha}`);
+      }
+    }
+    expect(repetidas).toEqual([]);
   });
 
   it('cada partícula cai dentro de uma célula e todas as 137 recebem partículas', () => {
     const n = 137 * 6;
     const forma = formaFirjan(n, 3);
-    const grade = gradeFirjan(FIRJAN.colunas, FIRJAN.espaco);
+    const grade = gradeFirjan();
     const metade = ladoDaCelula(FIRJAN.espaco) / 2 + 1e-4;
     const usadas = new Set<number>();
     const fora: number[] = [];

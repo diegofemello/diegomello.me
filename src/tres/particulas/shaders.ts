@@ -1,4 +1,5 @@
 import { MAXIMO_DE_CAIXAS } from '../nucleo/veu';
+import { FIRJAN } from './formas';
 
 const MAXIMO_DE_MASCARAS = MAXIMO_DE_CAIXAS;
 
@@ -65,17 +66,10 @@ uniform float uBrilho;
 uniform float uSolidez;
 uniform vec4 uPesos;
 uniform vec3 uPesosExtras;
-uniform vec3 uGrade;
 varying vec3 vCor;
 varying float vAlfa;
 ${CHEGADA}
 ${MASCARA}
-vec2 centroDaCelula(float t, vec3 grade) {
-  float linha = floor((t + 0.5) / grade.x);
-  float coluna = t - linha * grade.x;
-  float vazias = linha > grade.y - 1.5 ? (grade.x * grade.y - 137.0) * 0.5 : 0.0;
-  return vec2((coluna + vazias - (grade.x - 1.0) * 0.5) * grade.z, ((grade.y - 1.0) * 0.5 - linha) * grade.z);
-}
 void main() {
   float tamanho = aDados.x;
   float fase = aDados.y;
@@ -88,23 +82,22 @@ void main() {
     if (aHarness.w > 0.5 && x > -0.12) x = -0.12 - fract(fase * 9.1) * 0.9;
     h = uVertical > 0.5 ? vec3(aHarness.y * 0.714, -x, aHarness.z) : vec3(x, aHarness.y, aHarness.z);
   }
-  vec2 dentro = (aFirjan.xy - centroDaCelula(aFirjan.w, vec3(17.0, 9.0, 0.56))) * (uGrade.z / 0.56);
-  vec3 f = vec3(centroDaCelula(aFirjan.w, uGrade) + dentro, aFirjan.z);
-  vec3 base = position * uPesos.x + h * uPesos.y + f * uPesos.z + aTrajetoria.xyz * uPesos.w
+  vec3 base = position * uPesos.x + h * uPesos.y + aFirjan.xyz * uPesos.z + aTrajetoria.xyz * uPesos.w
     + aExtra0 * uPesosExtras.x + aExtra1 * uPesosExtras.y + aExtra2 * uPesosExtras.z;
   base += vec3(sin(fase * 13.0 + uTempo * 0.6), cos(fase * 7.0 + uTempo * 0.5), sin(fase * 5.0 + uTempo * 0.4)) * uTurbulencia * 1.4;
   vec3 p = mix(aInicio, base, k);
-  p += vec3(sin(uTempo * 0.31 + fase * 11.0), cos(uTempo * 0.27 + fase * 7.0), sin(uTempo * 0.23 + fase * 5.0)) * 0.025;
+  p += vec3(sin(uTempo * 0.31 + fase * 11.0), cos(uTempo * 0.27 + fase * 7.0), sin(uTempo * 0.23 + fase * 5.0)) * 0.025 * (1.0 - 0.8 * uPesos.z);
   vec4 mv = modelViewMatrix * vec4(p, 1.0);
   gl_Position = projectionMatrix * mv;
   float dz = max(-mv.z, 0.1);
+  float semBrilho = uBrilho > 1.0 ? 1.9 : 1.0;
   float cheio = uPesos.x + uPesos.w + uPesosExtras.x + uPesosExtras.y + uPesosExtras.z;
-  float tam = (tamanho * cheio + tamanho * 0.8 * uPesos.y + min(tamanho, 1.4) * uPesos.z) * (1.0 - 0.6 * uSolidez);
+  float tam = (tamanho * cheio + tamanho * 0.8 * uPesos.y + min(tamanho, 1.4) * semBrilho * uPesos.z) * (1.0 - 0.6 * uSolidez);
   gl_PointSize = min(tam * uPix * (30.0 / dz), 36.0 * uPix);
   vec3 cH = aHarness.w > 1.5 ? vec3(0.55, 0.58, 0.75) * 2.4
     : (aHarness.w > 0.5 ? vec3(1.0, 0.42, 0.3)
     : mix(vec3(0.55, 0.5, 1.0), vec3(0.4, 1.0, 0.85), step(0.0, uVertical > 0.5 ? -h.y : h.x)));
-  vec3 cF = aFirjan.w < 40.0 ? vec3(0.45, 0.62, 1.0) : (aFirjan.w < 95.0 ? vec3(0.71, 0.55, 1.0) : vec3(1.0, 0.82, 0.45));
+  vec3 cF = aFirjan.w < ${FIRJAN.moleculas.toFixed(1)} ? vec3(0.45, 0.62, 1.0) : (aFirjan.w < ${FIRJAN.organismos.toFixed(1)} ? vec3(0.71, 0.55, 1.0) : vec3(1.0, 0.82, 0.45));
   vec3 cT = mix(vec3(0.55, 0.6, 0.75), vec3(1.0, 0.82, 0.45), aTrajetoria.w);
   vCor = aCor * uPesos.x + aCorExtra0 * uPesosExtras.x + aCorExtra1 * uPesosExtras.y + aCorExtra2 * uPesosExtras.z
     + (cH * uPesos.y + cF * uPesos.z + cT * uPesos.w) * (0.35 + 0.4 * fract(fase * 4.7));

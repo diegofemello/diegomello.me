@@ -6,7 +6,9 @@ import { portaoDaSala } from '../nucleo/portao-da-sala-dom';
 import { suavizarDegrau } from '../nucleo/rolagem';
 import type { Capitulo, CenaDoCapitulo, Palco, VisaoDaCamera } from '../nucleo/tipos';
 import { criarAleatorio } from '../particulas/formas';
+import { criarMapaDeContato, marcarContato, sombraDeContato } from '../sala/contato';
 import { GRUPO_DO_POSTO, MAPA_DA_SALA, QUADROS_DA_SALA, type ModeloDaSala, type QuadroDaSala } from '../sala/mapa';
+import { pintarParede, pintarPiso, pintarTapete, pintarTv, pintarVistaDoRio } from '../sala/pinturas';
 
 const COR_DO_FUNDO = '#120b08';
 const EXPOSICAO = 0.98;
@@ -36,7 +38,16 @@ function textura(largura: number, altura: number, pintar: (g: CanvasRenderingCon
   return t;
 }
 
-function caixa(cena: THREE.Object3D, l: number, a: number, p: number, material: THREE.Material, x: number, y: number, z: number): THREE.Mesh {
+function caixa(
+  cena: THREE.Object3D,
+  l: number,
+  a: number,
+  p: number,
+  material: THREE.Material | THREE.Material[],
+  x: number,
+  y: number,
+  z: number,
+): THREE.Mesh {
   const malha = new THREE.Mesh(new THREE.BoxGeometry(l, a, p), material);
   malha.position.set(x, y, z);
   malha.castShadow = true;
@@ -45,16 +56,25 @@ function caixa(cena: THREE.Object3D, l: number, a: number, p: number, material: 
   return malha;
 }
 
-/** Intensidade do hemisfério: compensa o antigo mapa de ambiente (PMREM do RoomEnvironment a 0,32), que custava ~400 ms num quadro. */
-const INTENSIDADE_DO_HEMISFERIO = 3.8;
+/** Intensidade do hemisfério: faz as vezes de um mapa de ambiente (o PMREM do RoomEnvironment custava ~400 ms num quadro). */
+const INTENSIDADE_DO_HEMISFERIO = 2.9;
+const CHAO = 0.15;
+const LADO_DA_SALA = 8;
+/** Ordem das faces do `BoxGeometry`: +x, -x, +y, -y, +z, -z. */
+const FACE_PARA_X = 0;
+const FACE_PARA_Z = 4;
+const TV = { largura: 1.96, altura: 1.12, posicao: [-3.965, 2.06, 0.62] } as const;
 
-/** Piso, paredes, rodapé, tapete e janela da sala, com a luz do protótipo (sol, abajur, mesa, telas). */
-function montarAmbiente(cena: THREE.Scene, palco: Palco): void {
+/**
+ * Piso, paredes, rodapé, tapete, TV e janela da sala, com as luzes do protótipo (sol, abajur, mesa, telas). As pinturas
+ * se repartem entre os quadros, para a montagem não segurar a rolagem do mergulho.
+ */
+async function montarAmbiente(cena: THREE.Scene, palco: Palco): Promise<void> {
   const rnd = criarAleatorio(2026);
   const liso = (cor: string, aspereza = 0.85) => new THREE.MeshStandardMaterial({ color: cor, roughness: aspereza });
 
   cena.add(new THREE.HemisphereLight('#ffe2c8', '#6e4028', INTENSIDADE_DO_HEMISFERIO));
-  const sol = new THREE.DirectionalLight('#ffd6ac', 1.2);
+  const sol = new THREE.DirectionalLight('#ffd6ac', 1.9);
   sol.position.set(5, 9, 8);
   sol.target.position.set(-0.5, 0, -1.5);
   cena.add(sol, sol.target);
@@ -73,79 +93,34 @@ function montarAmbiente(cena: THREE.Scene, palco: Palco): void {
   ponto('#ffb870', 13, 7.5, 1.4, -0.02, 2.35, -3.55);
   ponto('#ffc27a', 5, 4, 1.5, -3.3, 2.0, -3.0);
   ponto('#8fb0ff', 2.2, 3.5, 2, -2.1, 2.05, -2.75);
-  ponto('#a8c0ff', 2.5, 5, 2, -3.3, 1.9, 0.6);
+  ponto('#a8c0ff', 4.5, 5, 2, -3.1, 1.9, 0.62);
   ponto('#ffe4c4', 3.4, 3.4, 1.6, -0.55, 2.55, -2.55);
 
-  const piso = textura(512, 512, (g, w) => {
-    for (let i = 0; i < 8; i++) {
-      const y = i * 64;
-      g.fillStyle = `hsl(${20 + rnd() * 5},${34 + rnd() * 6}%,${29 + rnd() * 5}%)`;
-      g.fillRect(0, y, w, 64);
-      g.fillStyle = 'rgba(0,0,0,.3)';
-      g.fillRect(0, y + 62, w, 2);
-      const x = (rnd() * w) | 0;
-      g.fillRect(x, y, 2, 62);
-      g.fillRect((x + w / 2) % w, y, 2, 62);
-    }
-  });
-  piso.wrapS = THREE.RepeatWrapping;
-  piso.wrapT = THREE.RepeatWrapping;
-  piso.repeat.set(2, 2);
+  const piso = textura(1024, 1024, (g, w, h) => pintarPiso(g, w, h, rnd));
   piso.anisotropy = 8;
-  caixa(cena, 8, 0.3, 8, new THREE.MeshStandardMaterial({ map: piso, roughness: 0.7 }), 0, 0, 0);
-  caixa(cena, 8, 4.6, 0.3, liso('#e3bfae'), 0, 2.45, -4.15);
-  caixa(cena, 0.3, 4.6, 8, liso('#d9b19f'), -4.15, 2.45, 0);
-  caixa(cena, 8, 0.18, 0.06, liso('#7a4a30'), 0, 0.24, -3.98);
-  caixa(cena, 0.06, 0.18, 8, liso('#7a4a30'), -3.98, 0.24, 0);
+  caixa(cena, LADO_DA_SALA, 0.3, LADO_DA_SALA, new THREE.MeshStandardMaterial({ map: piso, roughness: 0.62 }), 0, 0, 0);
+  await proximoQuadro();
 
-  const trama = textura(512, 384, (g, w, h) => {
-    g.fillStyle = '#9c8a7a';
-    g.fillRect(0, 0, w, h);
-    g.fillStyle = '#b9a796';
-    g.fillRect(18, 18, w - 36, h - 36);
-    g.lineWidth = 26;
-    for (let i = 0; i < 6; i++) {
-      g.strokeStyle = i % 2 ? 'rgba(140,124,110,.6)' : 'rgba(214,202,188,.55)';
-      g.beginPath();
-      for (let x = 18; x <= w - 18; x += 8) {
-        const y = 40 + i * 58 + Math.sin(x * 0.018 + i) * 20;
-        if (x === 18) g.moveTo(x, y);
-        else g.lineTo(x, y);
-      }
-      g.stroke();
-    }
-  });
+  const parede = (cor: string, canto: 'esquerda' | 'direita', face: number) => {
+    const pintada = textura(512, 296, (g, w, h) => pintarParede(g, w, h, cor, canto));
+    const materiais: THREE.Material[] = Array.from({ length: 6 }, () => liso(cor));
+    materiais[face] = new THREE.MeshStandardMaterial({ map: pintada, roughness: 0.9 });
+    return materiais;
+  };
+  caixa(cena, LADO_DA_SALA, 4.6, 0.3, parede('#e3bfae', 'esquerda', FACE_PARA_Z), 0, 2.45, -4.15);
+  caixa(cena, 0.3, 4.6, LADO_DA_SALA, parede('#d9b19f', 'direita', FACE_PARA_X), -4.15, 2.45, 0);
+  caixa(cena, LADO_DA_SALA, 0.18, 0.06, liso('#7a4a30'), 0, 0.24, -3.98);
+  caixa(cena, 0.06, 0.18, LADO_DA_SALA, liso('#7a4a30'), -3.98, 0.24, 0);
+  await proximoQuadro();
+
+  const trama = textura(512, 384, pintarTapete);
   const tapete = caixa(cena, 4.2, 0.03, 3, new THREE.MeshStandardMaterial({ map: trama, roughness: 1 }), 0.45, 0.17, 0.85);
   tapete.castShadow = false;
+  await proximoQuadro();
 
-  const ceu = textura(768, 400, (g, w, h) => {
-    const degrade = g.createLinearGradient(0, 0, 0, h);
-    degrade.addColorStop(0, '#0d1736');
-    degrade.addColorStop(0.62, '#2a2c5c');
-    degrade.addColorStop(1, '#3b2f55');
-    g.fillStyle = degrade;
-    g.fillRect(0, 0, w, h);
-    for (let i = 0; i < 160; i++) {
-      g.fillStyle = `rgba(255,255,255,${rnd() * 0.7})`;
-      g.fillRect(rnd() * w, rnd() * h * 0.45, 1.4, 1.4);
-    }
-    for (let x = 0; x < w; ) {
-      const larg = 14 + rnd() * 30;
-      const alt = 20 + rnd() * 70;
-      g.fillStyle = `hsl(235,30%,${10 + rnd() * 8}%)`;
-      g.fillRect(x, h - alt, larg, alt);
-      for (let j = 0; j < alt / 7; j++) {
-        for (let k = 0; k < larg / 6; k++) {
-          if (rnd() < 0.45) {
-            g.fillStyle = rnd() < 0.75 ? '#ffd28a' : '#fff2d0';
-            g.fillRect(x + 2 + k * 6, h - alt + 3 + j * 7, 2.4, 2.6);
-          }
-        }
-      }
-      x += larg + 2;
-    }
-  });
-  const janela = new THREE.Mesh(new THREE.PlaneGeometry(3.1, 1.75), new THREE.MeshBasicMaterial({ map: ceu }));
+  const vista = textura(1240, 700, (g, w, h) => pintarVistaDoRio(g, w, h, rnd));
+  vista.anisotropy = 8;
+  const janela = new THREE.Mesh(new THREE.PlaneGeometry(3.1, 1.75), new THREE.MeshBasicMaterial({ map: vista }));
   janela.position.set(2.25, 2.85, -3.99);
   cena.add(janela);
   const moldura = liso('#5b5a63');
@@ -154,6 +129,71 @@ function montarAmbiente(cena: THREE.Scene, palco: Palco): void {
   caixa(cena, 0.12, 1.98, 0.14, moldura, 0.66, 2.85, -3.95);
   caixa(cena, 0.12, 1.98, 0.14, moldura, 3.84, 2.85, -3.95);
   caixa(cena, 0.07, 1.75, 0.1, moldura, 2.25, 2.85, -3.94);
+  await proximoQuadro();
+
+  const imagemDaTv = textura(960, 548, (g, w, h) => pintarTv(g, w, h, rnd));
+  imagemDaTv.anisotropy = 8;
+  const [x, y, z] = TV.posicao;
+  caixa(cena, 0.07, TV.altura + 0.06, TV.largura + 0.06, liso('#0b0b0e', 0.4), x, y, z);
+  const telaDaTv = new THREE.Mesh(new THREE.PlaneGeometry(TV.largura, TV.altura), new THREE.MeshBasicMaterial({ map: imagemDaTv }));
+  telaDaTv.position.set(x + 0.037, y, z);
+  telaDaTv.rotation.y = Math.PI / 2;
+  cena.add(telaDaTv);
+}
+
+const CELULAS_DO_CONTATO = 256;
+const ALCANCE_DO_CONTATO = 0.55;
+const TETO_DO_CONTATO = 0.62;
+const VERTICES_POR_MALHA = 12000;
+
+/**
+ * Sombra de contato: sem ela os móveis parecem flutuar, porque a luz do hemisfério entra por baixo deles. Sai dos
+ * vértices reais dos modelos perto do chão (e do pé das paredes), uma vez, e vira um plano escuro logo acima do tapete.
+ * As matrizes de mundo dos `objetos` precisam estar em dia.
+ */
+function montarContato(objetos: readonly THREE.Object3D[]): THREE.Mesh {
+  const mapa = criarMapaDeContato(LADO_DA_SALA, CELULAS_DO_CONTATO);
+  const ponto = new THREE.Vector3();
+  for (const objeto of objetos) {
+    objeto.traverse((m) => {
+      if (!(m instanceof THREE.Mesh)) return;
+      const posicoes: unknown = m.geometry.getAttribute('position');
+      if (!(posicoes instanceof THREE.BufferAttribute || posicoes instanceof THREE.InterleavedBufferAttribute)) return;
+      const passo = Math.max(1, Math.floor(posicoes.count / VERTICES_POR_MALHA));
+      const pontos: number[] = [];
+      for (let i = 0; i < posicoes.count; i += passo) {
+        ponto.fromBufferAttribute(posicoes, i).applyMatrix4(m.matrixWorld);
+        pontos.push(ponto.x, ponto.y, ponto.z);
+      }
+      marcarContato(mapa, pontos, CHAO, ALCANCE_DO_CONTATO);
+    });
+  }
+  const beira = LADO_DA_SALA / 2 - LADO_DA_SALA / CELULAS_DO_CONTATO / 2;
+  const peDaParede: number[] = [];
+  for (let i = 0; i < CELULAS_DO_CONTATO; i++) {
+    const ao = -beira + (i * LADO_DA_SALA) / CELULAS_DO_CONTATO;
+    peDaParede.push(ao, CHAO, -beira, -beira, CHAO, ao);
+  }
+  marcarContato(mapa, peDaParede, CHAO, ALCANCE_DO_CONTATO);
+  const sombra = sombraDeContato(mapa, TETO_DO_CONTATO);
+  const dados = new Uint8Array(CELULAS_DO_CONTATO * CELULAS_DO_CONTATO * 4).fill(255);
+  for (let linha = 0; linha < CELULAS_DO_CONTATO; linha++) {
+    for (let coluna = 0; coluna < CELULAS_DO_CONTATO; coluna++) {
+      const valor = sombra[(CELULAS_DO_CONTATO - 1 - linha) * CELULAS_DO_CONTATO + coluna] ?? 0;
+      dados[(linha * CELULAS_DO_CONTATO + coluna) * 4 + 1] = Math.round(valor * 255);
+    }
+  }
+  const alfa = new THREE.DataTexture(dados, CELULAS_DO_CONTATO, CELULAS_DO_CONTATO);
+  alfa.magFilter = THREE.LinearFilter;
+  alfa.minFilter = THREE.LinearFilter;
+  alfa.needsUpdate = true;
+  const plano = new THREE.Mesh(
+    new THREE.PlaneGeometry(LADO_DA_SALA, LADO_DA_SALA),
+    new THREE.MeshBasicMaterial({ color: '#160703', alphaMap: alfa, transparent: true, depthWrite: false }),
+  );
+  plano.rotation.x = -Math.PI / 2;
+  plano.position.y = CHAO + 0.039;
+  return plano;
 }
 
 const carregador = new GLTFLoader();
@@ -413,7 +453,7 @@ export const capitulo: Capitulo = {
       const baixando = preparar();
       baixando.catch(() => undefined);
       await proximoQuadro();
-      montarAmbiente(cena, palco);
+      await montarAmbiente(cena, palco);
       await proximoQuadro();
       const pronto = await baixando;
       if (preparo === baixando) preparo = null;
@@ -443,6 +483,8 @@ export const capitulo: Capitulo = {
         }
         alvos.add(objeto);
       }
+      await proximoQuadro();
+      cena.add(montarContato(modelos));
       palco.renderer.shadowMap.enabled = true;
       const anterior = palco.renderer.toneMapping;
       palco.renderer.toneMapping = THREE.ACESFilmicToneMapping;

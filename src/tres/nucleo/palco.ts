@@ -24,6 +24,14 @@ export interface PalcoVivo extends Palco {
 const FOV_CELULAR = 64;
 const FOV_DESKTOP = 46;
 const VARIACAO_DE_ALTURA_IGNORADA = 0.2;
+/**
+ * Amostras por pixel do alvo em que a cena é desenhada: o `antialias` do contexto só vale para o que vai direto à tela,
+ * e sem isto as arestas dos sólidos (blocos, barras, borda da Terra) saem em degraus. Só abaixo de DPR 1,5: acima disso o
+ * degrau quase não se vê e o custo explode (a 3840×2160 o quadro foi de 2 ms a 15 ms numa RTX 3060 Ti).
+ */
+const AMOSTRAS_POR_PIXEL = 4;
+const RAZAO_SEM_DEGRAU = 1.5;
+const amostrasPara = (razao: number) => (razao < RAZAO_SEM_DEGRAU ? AMOSTRAS_POR_PIXEL : 0);
 
 /**
  * Fundo #020308 na tela. No caminho do composer o renderer codifica a cor de limpeza para sRGB e o OutputPass
@@ -32,7 +40,7 @@ const VARIACAO_DE_ALTURA_IGNORADA = 0.2;
 const FUNDO_NA_TELA = new THREE.Color(0x020308);
 const FUNDO_PARA_COMPOSER = new THREE.Color().setRGB(0.000607, 0.000911, 0.002473, THREE.SRGBColorSpace);
 
-const razaoDePixel =(nivel: Nivel, celular: boolean) =>
+const razaoDePixel = (nivel: Nivel, celular: boolean) =>
   nivel === 'alto' ? Math.min(window.devicePixelRatio || 1, celular ? 1.5 : 2) : 1;
 
 /** Margem (px) do véu além da caixa do texto: cobre o halo do bloom que vaza para dentro dela. */
@@ -71,10 +79,15 @@ void main() {
   return new ShaderPass(material);
 }
 
-/** Monta renderer, cena, câmera e pós-processamento (bloom). Lança se o WebGL não existir. */
-export function criarPalco(nivel: Nivel, hospedeiro: HTMLElement): PalcoVivo {
+/**
+ * Monta renderer, cena, câmera e pós-processamento (bloom). Lança se o WebGL não existir. `suavizar` liga o
+ * antisserrilhado do que se desenha direto na tela (a sala e os estudos de caso); não dá para trocá-lo depois, então
+ * quem nasce em `alto` e é rebaixado a `medio` segue com ele.
+ */
+export function criarPalco(nivel: Nivel, hospedeiro: HTMLElement, suavizar?: boolean): PalcoVivo {
   const celular = consultaDoCelular().matches;
-  const renderer = new THREE.WebGLRenderer({ antialias: false, alpha: false, powerPreference: 'high-performance' });
+  const antialias = suavizar ?? (nivel === 'alto' && amostrasPara(razaoDePixel(nivel, celular)) > 0);
+  const renderer = new THREE.WebGLRenderer({ antialias, alpha: false, powerPreference: 'high-performance' });
   const aplicarFundo = (comComposer: boolean) => {
     renderer.setClearColor(comComposer ? FUNDO_PARA_COMPOSER : FUNDO_NA_TELA, 1);
   };
@@ -144,8 +157,15 @@ export function criarPalco(nivel: Nivel, hospedeiro: HTMLElement): PalcoVivo {
       const razao = razaoDePixel(palco.nivel, palco.celular);
       renderer.setPixelRatio(razao);
       renderer.setSize(largura, altura, false);
-      palco.composer?.setPixelRatio(razao);
-      palco.composer?.setSize(largura, altura);
+      if (palco.composer) {
+        const alvoDaCena = palco.composer.renderTarget2;
+        if (alvoDaCena.samples !== amostrasPara(razao)) {
+          alvoDaCena.samples = amostrasPara(razao);
+          alvoDaCena.dispose();
+        }
+        palco.composer.setPixelRatio(razao);
+        palco.composer.setSize(largura, altura);
+      }
       palco.bloom?.resolution.set(largura, altura);
       margemDoVeu.set((MARGEM_DO_VEU_PX / largura) * 2, (MARGEM_DO_VEU_PX / altura) * 2);
       camera.aspect = largura / altura;
@@ -164,10 +184,14 @@ export function criarPalco(nivel: Nivel, hospedeiro: HTMLElement): PalcoVivo {
       camera.setViewOffset(largura, altura, -deslocX * largura, deslocY * altura, largura, altura);
       camera.updateProjectionMatrix();
     },
+    /** A cena vai sempre para o `renderTarget2` (o único com amostras): a troca de alvos do composer sobrevive ao quadro. */
     desenhar() {
       if (passoDoVeuAtual) passoDoVeuAtual.enabled = veu.uTotalDeMascaras.value > 0;
-      if (palco.composer) palco.composer.render();
-      else renderer.render(cena, camera);
+      if (palco.composer) {
+        palco.composer.readBuffer = palco.composer.renderTarget2;
+        palco.composer.writeBuffer = palco.composer.renderTarget1;
+        palco.composer.render();
+      } else renderer.render(cena, camera);
     },
     encerrar() {
       liberarPosProcesso();

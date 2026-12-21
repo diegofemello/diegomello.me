@@ -17,8 +17,8 @@ const VELOCIDADE_DA_DERIVA = 0.25;
  */
 const ZOOM_NO_DESKTOP: Readonly<Record<CasoId, number>> = { bit: 1.3, harness: 1.15, firjan: 1.5, trajetoria: 1 };
 
-/** Aproximação no celular, onde a forma estreita (a torre da Firjan) ficaria um tijolo no quadro baixo. */
-const ZOOM_NO_CELULAR: Readonly<Record<CasoId, number>> = { bit: 1, harness: 1, firjan: 1.5, trajetoria: 1 };
+/** Aproximação no celular, no quadro baixo do caso. */
+const ZOOM_NO_CELULAR: Readonly<Record<CasoId, number>> = { bit: 1, harness: 1, firjan: 2.1, trajetoria: 1 };
 
 /**
  * Deslocamento horizontal (fração da largura do quadro) que leva o centro da caixa da forma de cada caso ao centro
@@ -43,7 +43,7 @@ export async function iniciarCaso(hospedeiro: HTMLElement, id: CasoId): Promise<
   const raiz = document.documentElement;
   const fabrica = REGISTRO[id];
   if (!fabrica) throw new Error(`3D: o capítulo "${id}" não está no registro.`);
-  const palco = criarPalco('medio', hospedeiro);
+  const palco = criarPalco('medio', hospedeiro, true);
   let camada: CamadaGlobal | null = null;
   let cena: CenaDoCapitulo;
   try {

@@ -1,5 +1,6 @@
 import { ALTURA_DO_CABO, ARQ, blocoNoEspaco, type BlocoNoEspaco, LIG } from '../../dados/arquitetura-bit';
 import { CORES_DAS_FAMILIAS, LIGACOES, NOS, type No } from '../../dados/constelacao';
+import { comprimentoDoComponente, type NivelDoAtomic, pontoDoComponente } from './componentes';
 
 export type Vetor = [number, number, number];
 export type Aleatorio = () => number;
@@ -7,7 +8,11 @@ export type Aleatorio = () => number;
 /** Semente do protótipo aprovado: com ela o layout da constelação sai idêntico ao dele. */
 export const SEMENTE = 20261217;
 
-export const FIRJAN = { celulas: 137, colunas: 17, colunasNoCelular: 9, espaco: 0.56, espacoNoCelular: 0.6 } as const;
+/**
+ * Grade dos 137 componentes: linhas de 14, em três faixas (átomos, moléculas, organismos) que fecham em linha cheia;
+ * `moleculas` e `organismos` são a primeira célula de cada uma, e `vao` o respiro entre faixas, onde vai o rótulo.
+ */
+export const FIRJAN = { celulas: 137, colunas: 14, espaco: 0.56, vao: 0.46, moleculas: 42, organismos: 98 } as const;
 
 /** Comprimento do eixo da trajetória (do primeiro ao último ano), centrado na origem. */
 export const EIXO_DA_TRAJETORIA = 16.8;
@@ -316,49 +321,66 @@ export function formaHarness(n: number, semente: number): Float32Array {
   return gerarHarness(n, semente).posicoes;
 }
 
-export const ladoDaCelula = (espaco: number) => espaco * 0.74;
+const RAZAO_AUREA = (Math.sqrt(5) - 1) / 2;
+const PESO_DO_COMPRIMENTO = 0.6;
+
+/** Lado do desenho dentro da célula. */
+export const ladoDaCelula = (espaco: number) => espaco * 0.76;
+
+export const nivelDaCelula = (celula: number): NivelDoAtomic => (celula < FIRJAN.moleculas ? 0 : celula < FIRJAN.organismos ? 1 : 2);
 
 /**
- * Centro de cada uma das 137 células do design system, em linhas de `colunas`, centrada na origem; a última linha,
- * incompleta, fica centralizada (o `centroDaCelula` do shader da nebulosa faz a mesma conta).
+ * Centro de cada uma das 137 células do design system, centradas na origem; a última linha, incompleta, fica
+ * centralizada, e cada faixa se afasta da anterior por `FIRJAN.vao`.
  */
-export function gradeFirjan(colunas: number, espaco: number): [number, number][] {
-  const linhas = Math.ceil(FIRJAN.celulas / colunas);
-  const vazias = linhas * colunas - FIRJAN.celulas;
-  return Array.from({ length: FIRJAN.celulas }, (_, t) => [
-    ((t % colunas) + (Math.floor(t / colunas) === linhas - 1 ? vazias / 2 : 0) - (colunas - 1) / 2) * espaco,
-    ((linhas - 1) / 2 - Math.floor(t / colunas)) * espaco,
-  ]);
+export function gradeFirjan(): [number, number][] {
+  const { celulas, colunas, espaco, vao } = FIRJAN;
+  const linhas = Math.ceil(celulas / colunas);
+  const vazias = linhas * colunas - celulas;
+  return Array.from({ length: celulas }, (_, t) => {
+    const linha = Math.floor(t / colunas);
+    return [
+      ((t % colunas) + (linha === linhas - 1 ? vazias / 2 : 0) - (colunas - 1) / 2) * espaco,
+      ((linhas - 1) / 2 - linha) * espaco - (nivelDaCelula(t) - 1) * vao,
+    ];
+  });
 }
 
-/** Grade de 137 componentes: 72% das partículas no contorno da célula, o resto no miolo. `celulas` = índice 0 a 136. */
+/**
+ * Grade de 137 componentes: cada célula desenha um componente do nível dela (`pontoDoComponente`). A célula recebe
+ * mais partículas quanto mais comprido o traço (sem deixar ralos os componentes simples) e elas se espalham por igual neles; as duas sequências são de razão
+ * áurea, então os primeiros 60% (o que o nível `medio` desenha) já cobrem tudo. `celulas` = índice 0 a 136.
+ */
 export function gerarFirjan(n: number, semente: number): { posicoes: Float32Array; celulas: Float32Array } {
   const rnd = criarAleatorio(semente);
-  const grade = gradeFirjan(FIRJAN.colunas, FIRJAN.espaco);
+  const grade = gradeFirjan();
   const lado = ladoDaCelula(FIRJAN.espaco);
-  const meio = lado / 2;
+  const acumulados: number[] = [];
+  let soma = 0;
+  for (let t = 0; t < FIRJAN.celulas; t++) {
+    soma += Math.pow(comprimentoDoComponente(nivelDaCelula(t), desenhoDaCelula(t)), PESO_DO_COMPRIMENTO);
+    acumulados.push(soma);
+  }
+  const fases = acumulados.map(() => rnd());
+  const vezes = acumulados.map(() => 0);
+  const inicio = rnd();
   const posicoes = new Float32Array(n * 3);
   const celulas = new Float32Array(n);
   for (let k = 0; k < n; k++) {
-    const t = k % FIRJAN.celulas;
+    const sorteio = ((inicio + k * RAZAO_AUREA) % 1) * soma;
+    const t = Math.max(0, acumulados.findIndex((ate) => sorteio < ate));
     const [cx, cy] = grade[t] ?? [0, 0];
-    let px: number;
-    let py: number;
-    if (rnd() < 0.72) {
-      const u = rnd() * 4;
-      if (u < 1) [px, py] = [-meio + u * lado, meio];
-      else if (u < 2) [px, py] = [meio, meio - (u - 1) * lado];
-      else if (u < 3) [px, py] = [meio - (u - 2) * lado, -meio];
-      else [px, py] = [-meio, -meio + (u - 3) * lado];
-    } else {
-      px = (rnd() - 0.5) * lado * 0.55;
-      py = (rnd() - 0.5) * lado * 0.55;
-    }
-    posicoes.set([cx + px, cy + py, (rnd() - 0.5) * 0.06], k * 3);
+    const vez = vezes[t] ?? 0;
+    vezes[t] = vez + 1;
+    const [px, py] = pontoDoComponente(nivelDaCelula(t), desenhoDaCelula(t), ((fases[t] ?? 0) + vez * RAZAO_AUREA) % 1);
+    posicoes.set([cx + px * lado, cy + py * lado, (rnd() - 0.5) * 0.04], k * 3);
     celulas[k] = t;
   }
   return { posicoes, celulas };
 }
+
+/** Desenho da célula: anda um por coluna e três por linha, então nem o vizinho do lado nem o de baixo se repete. */
+export const desenhoDaCelula = (celula: number): number => (celula % FIRJAN.colunas) + Math.floor(celula / FIRJAN.colunas) * 3;
 
 export function formaFirjan(n: number, semente: number): Float32Array {
   return gerarFirjan(n, semente).posicoes;

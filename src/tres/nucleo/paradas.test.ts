@@ -187,6 +187,22 @@ describe('paradasDoDesktop', () => {
     for (const p of doMergulho) expect(estagio(p.de).posicao).toBeLessThan(indice('mergulho') + 0.1);
   });
 
+  it('a primeira parada do mergulho não corta o texto da seção no topo da janela: anda até ele sair', () => {
+    const topoDoMergulho = TOPOS_D[indice('mergulho')] ?? 0;
+    const primeira = (texto: Faixa | null) => {
+      const conteudos = CONTEUDOS.map((faixa, k) => (k === indice('mergulho') ? texto : faixa));
+      return paradasDoDesktop(montar(900, { conteudos })).find((p) => p.rotulo === 'mergulho-1')?.de ?? Number.NaN;
+    };
+    const padrao = primeira(null);
+    const cortado = { topo: topoDoMergulho + 108, altura: 240 };
+    expect(cortado.topo).toBeLessThan(padrao);
+    expect(cortado.topo + cortado.altura).toBeGreaterThan(padrao);
+    expect(primeira(cortado)).toBeGreaterThanOrEqual(cortado.topo + cortado.altura);
+    expect(primeira({ topo: topoDoMergulho + 20, altura: 200 })).toBe(padrao);
+    expect(primeira({ topo: padrao + 40, altura: 200 })).toBe(padrao);
+    expect(primeira({ topo: padrao - 40, altura: 500 })).toBe(padrao);
+  });
+
   it('a sala é coberta por paradas que se sobrepõem, a primeira no topo da seção e a última no fim dela', () => {
     const sala = paradas.filter((p) => p.rotulo === 'sala' || p.rotulo.startsWith('sala-'));
     expect(sala.length).toBeGreaterThanOrEqual(2);

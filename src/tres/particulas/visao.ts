@@ -4,7 +4,7 @@ import type { Capitulo, CenaDoCapitulo, ContextoDoQuadro, Palco, VisaoDaCamera }
 import type { Vetor } from './formas';
 import { caixasDeLeitura } from './mascara';
 import { matrizDaParalaxe } from './paralaxe';
-import { criarAncora, criarCamadaDeRotulos, criarRotulo, posicionar, projetar, retangulosDoTexto, type Rotulo } from './rotulos';
+import { criarAncora, criarCamadaDeRotulos, criarRotulo, foraDaDivisoria, posicionar, projetar, retangulosDoTexto, type Rotulo } from './rotulos';
 
 /**
  * Preenche posição e alvo da câmera pela fração lida do capítulo (0 a 1). Deslocamento e zoom vêm da tabela
@@ -49,9 +49,10 @@ export function ancoras(id: CapituloId, itens: readonly Ancora[]): (palco: Palco
         const opacidade = suave(0.55, 0.95, peso);
         if (opacidade <= 0 && rotulos.every((rotulo) => rotulo.opacidade === '0')) return;
         const texto = opacidade > 0 ? [...retangulosDoTexto(secao), ...caixasDeLeitura()] : [];
+        const divisoria = opacidade > 0 && !palco.celular && secao ? secao.getBoundingClientRect().bottom : -Infinity;
         rotulos.forEach((rotulo, i) => {
           projetar(itens[i]?.ponto(palco.celular) ?? [0, 0, 0], palcoAtual.camera, tela, matrizDaParalaxe);
-          posicionar(rotulo, tela.x, tela.y, tela.ok ? opacidade : 0, texto);
+          posicionar(rotulo, tela.x, foraDaDivisoria(tela.y, rotulo.altura, divisoria), tela.ok ? opacidade : 0, texto);
         });
       },
       descartar() {

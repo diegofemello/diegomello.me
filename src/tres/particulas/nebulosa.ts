@@ -4,7 +4,6 @@ import type { CamadaGlobal, ContextoDoQuadro, DefinicaoDaCamada, Palco } from '.
 import {
   criarAleatorio,
   DURACAO_DA_CHEGADA,
-  FIRJAN,
   FLUXO_DO_HARNESS,
   gerarAbertura,
   gerarEstrelasDistantes,
@@ -120,7 +119,6 @@ export class Nebulosa implements CamadaGlobal {
     solidez: { value: 0 },
     pesos: { value: new THREE.Vector4(1, 0, 0, 0) },
     pesosExtras: { value: new THREE.Vector3() },
-    grade: { value: new THREE.Vector3(FIRJAN.colunas, Math.ceil(FIRJAN.celulas / FIRJAN.colunas), FIRJAN.espaco) },
     visivel: { value: 1 },
   };
 
@@ -159,7 +157,6 @@ export class Nebulosa implements CamadaGlobal {
         uSolidez: u.solidez,
         uPesos: u.pesos,
         uPesosExtras: u.pesosExtras,
-        uGrade: u.grade,
         ...palco.veu,
       },
       vertexShader: VERTICE_DA_NEBULOSA,
@@ -250,7 +247,6 @@ export class Nebulosa implements CamadaGlobal {
     const mistura = misturarFormas(quadro, this.vagas, this.entradas);
     const alto = this.palco.nivel === 'alto';
     const celular = this.palco.celular;
-    const colunas = celular ? FIRJAN.colunasNoCelular : FIRJAN.colunas;
     atualizarMascara(this.palco.veu, quadro, celular);
     atualizarParalaxe(dt);
     this.grupo.rotation.copy(rotacaoDaParalaxe);
@@ -264,7 +260,6 @@ export class Nebulosa implements CamadaGlobal {
     u.solidez.value = quadro.solidez;
     u.pesos.value.set(mistura.constelacao, mistura.harness, mistura.firjan, mistura.trajetoria);
     u.pesosExtras.value.set(mistura.extras[0] ?? 0, mistura.extras[1] ?? 0, mistura.extras[2] ?? 0);
-    u.grade.value.set(colunas, Math.ceil(FIRJAN.celulas / colunas), celular ? FIRJAN.espacoNoCelular : FIRJAN.espaco);
     u.visivel.value = 0.3 + 0.7 * Math.min(1, mistura.heroi);
     this.geometria.setDrawRange(0, alto ? this.total : Math.round(this.total * FRACAO_NO_MEDIO));
     for (const { objeto, total } of this.fundos) {

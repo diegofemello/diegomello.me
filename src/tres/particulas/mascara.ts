@@ -1,4 +1,5 @@
 import type { ContextoDoQuadro, VeuDeLeitura } from '../nucleo/tipos';
+import { soParaLeitor } from './oculto';
 
 const BLOCOS = '.cargo, .apresentacao, .provas, .texto > p, .extra, .ver-tudo';
 const CABECALHO = 'body > header a';
@@ -35,7 +36,7 @@ function caixaDoTexto(bloco: Element): Caixa | null {
   let caixa: Caixa | null = null;
   const textos = document.createTreeWalker(bloco, NodeFilter.SHOW_TEXT);
   for (let no = textos.nextNode(); no; no = textos.nextNode()) {
-    if (!no.textContent?.trim()) continue;
+    if (!no.textContent?.trim() || soParaLeitor(no.parentElement, bloco)) continue;
     intervalo.selectNodeContents(no);
     for (const r of intervalo.getClientRects()) {
       if (r.width <= 0 || r.height <= 0) continue;

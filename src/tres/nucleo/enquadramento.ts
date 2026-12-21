@@ -13,13 +13,13 @@ export interface Enquadre {
  */
 export const ENQUADRAMENTO_DESKTOP: Readonly<Record<CapituloId, Enquadre>> = {
   abertura: { deslocamento: [0.19, 0.18], zoom: 0.9 },
-  bit: { deslocamento: [0.22, -0.02], zoom: 2.75 },
+  bit: { deslocamento: [0.244, -0.02], zoom: 2.6 },
   harness: { deslocamento: [0.22, 0], zoom: 1 },
-  firjan: { deslocamento: [0.225, 0.045], zoom: 0.8 },
+  firjan: { deslocamento: [0.227, 0.02], zoom: 1 },
   numeros: { deslocamento: [-0.025, -0.17], zoom: 0.9 },
   trajetoria: { deslocamento: [0, -0.23], zoom: 1 },
   mergulho: { deslocamento: [0, 0], zoom: 1 },
-  sala: { deslocamento: [0.2, 0], zoom: 0.78 },
+  sala: { deslocamento: [0.226, 0.02], zoom: 0.71 },
   contato: { deslocamento: [0.12, 0.1], zoom: 1 },
 };
 

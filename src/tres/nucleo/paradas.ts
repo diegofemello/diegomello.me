@@ -140,6 +140,9 @@ const MOMENTOS_DA_SECAO_ALTA = [0.26, 0.6] as const;
 const FOLGA_DO_TEXTO = 24;
 const REPOUSO_DO_CAPITULO = [0.02, 0.58] as const;
 const AVANCO_DO_CONTEUDO_ALTO = 0.85;
+/** Quanto (em janelas) a primeira etapa do mergulho anda a mais para o texto da seção não ficar cortado no topo. */
+const AVANCO_PARA_SOLTAR_O_TEXTO = 0.2;
+const FOLGA_DO_TEXTO_QUE_SAIU = 8;
 
 /**
  * Paradas (pontos) que cobrem o trecho de `topo` a `base` quando ele é mais alto que a janela: a primeira com o topo
@@ -166,6 +169,13 @@ function paradasDoCapituloNoDesktop(rotulo: string, secao: Faixa, texto: Faixa, 
   const centro = (topo + base) / 2 - janela / 2;
   const rolagem = menor <= maior ? limitar(centro, menor, maior) : limitar(centro, base - janela, topo);
   return [{ rotulo, de: rolagem, ate: rolagem }];
+}
+
+/** A rolagem, ou um pouco além dela se ali o topo da janela corta o texto e ele acaba logo depois. */
+function semCortarOTexto(rolagem: number, texto: Faixa | null | undefined, janela: number): number {
+  if (!texto) return rolagem;
+  const fim = texto.topo + texto.altura + FOLGA_DO_TEXTO_QUE_SAIU;
+  return texto.topo < rolagem && fim > rolagem && fim - rolagem <= AVANCO_PARA_SOLTAR_O_TEXTO * janela ? fim : rolagem;
 }
 
 /**
@@ -202,7 +212,8 @@ export function paradasDoDesktop(entrada: EntradaDasParadasDoDesktop): Parada[] 
   const alturaDoMergulho = geometria.alturas[mergulhoK];
   if (topoDoMergulho !== undefined && alturaDoMergulho !== undefined) {
     DESCIDAS_DO_MERGULHO_NO_DESKTOP.forEach((descida, k) => {
-      const rolagem = rolagemParaLeitura(topoDoMergulho, alturaDoMergulho, janela, descida);
+      const daDescida = rolagemParaLeitura(topoDoMergulho, alturaDoMergulho, janela, descida);
+      const rolagem = k === 0 ? semCortarOTexto(daDescida, conteudos[mergulhoK], janela) : daDescida;
       paradas.push(presa({ rotulo: `mergulho-${k + 1}`, de: rolagem, ate: rolagem }));
     });
   }

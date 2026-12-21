@@ -16,19 +16,19 @@ export const capitulo = capituloDeNebulosa(
   },
   ancoras('harness', [
     {
-      ponto: (celular) => (celular ? [-2.6, 3.6, 0] : [-2.6, 2.2, 0]),
+      ponto: (celular) => (celular ? [-4.7, 3.2, 0] : [-2.6, 2.2, 0]),
       titulo: { pt: 'agente', en: 'agent' },
       subtitulo: { pt: 'tenta tudo', en: 'tries everything' },
       cor: '#b592ff',
     },
     {
-      ponto: (celular) => (celular ? [1.1, 1.3, 0] : [0.2, 3, 0]),
+      ponto: (celular) => (celular ? [2.9, 0.5, 0] : [0.2, 3, 0]),
       titulo: { pt: 'hooks', en: 'hooks' },
       subtitulo: { pt: 'a trava', en: 'the lock' },
       cor: '#ff7a5c',
     },
     {
-      ponto: (celular) => (celular ? [-2.6, -4.2, 0] : [2.2, 2.2, 0]),
+      ponto: (celular) => (celular ? [-4.7, -2.6, 0] : [2.2, 2.2, 0]),
       titulo: { pt: 'pronto', en: 'done' },
       subtitulo: { pt: 'com prova', en: 'with proof' },
       cor: '#5ee0c1',

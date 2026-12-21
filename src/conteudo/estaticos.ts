@@ -16,7 +16,7 @@ export const DIMENSOES: Record<string, readonly [number, number]> = {
   'bit-celular': [680, 560],
   'harness-desktop': [1400, 688],
   'harness-celular': [600, 780],
-  'firjan-desktop': [1400, 705],
+  'firjan-desktop': [1400, 1055],
   'firjan-celular': [620, 600],
   'numeros-desktop': [1400, 486],
   'numeros-celular': [780, 271],

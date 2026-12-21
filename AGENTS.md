@@ -20,4 +20,5 @@ Web Apps (`public/staticwebapp.config.json`).
 - A catraca também barra telefone brasileiro e imagem com metadados (EXIF/XMP/ICC). Fotos entram já reencodadas e sem EXIF.
 - Zero comentário em `.html`, `.css` e na marcação/estilo de `.astro`; em `.ts`, só documentação de contrato. Sem `as unknown as` e sem `!` de não-nulo.
 - `package.json` e lock só mudam por decisão explícita; dependências do projeto já estão todas instaladas.
-- `public/robots.txt` e o `X-Robots-Tag` do `staticwebapp.config.json` são provisórios (noindex) até a liberação final.
+- O site está liberado para busca (`public/robots.txt` com `Allow: /` e sitemap). Não voltar com `noindex` nem `X-Robots-Tag` sem pedido do dono.
+- Mudou a cena 3D de um capítulo? As imagens do nível estático (`public/estaticos`), a prévia (`public/og`) e as do README (`docs/readme`) mostram essa cena: refazer as que mudaram, nas medidas de `src/conteudo/estaticos.ts`.
