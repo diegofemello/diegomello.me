@@ -1,5 +1,5 @@
 ---
-titulo: 'Bit: um produto no ar, feito e operado sozinho'
+titulo: 'Bit: um projeto pessoal no ar, feito e operado sozinho'
 resumo: 'Como o Bit funciona: gateway, API em NestJS, filas no RabbitMQ, MongoDB, livro-razão imutável e + de mil usuários ativos.'
 capitulo: bit
 ficha:
@@ -18,11 +18,11 @@ ficha:
 
 O Bit é uma comunidade que vive em grupos de WhatsApp e continua num site. Nasceu em 2022 como bot, ganhou o site em 2024 e hoje também atende no Discord. Os membros colecionam cards e itens, cumprem missões, entram em raids, disputam leilões e jogam dezenas de minigames. A moeda, o ₿BC, e o inventário são os mesmos no grupo e no site.
 
-Criei e opero o Bit sozinho. Ele nasceu escrito à mão, comando por comando; os agentes de IA entraram depois, com o projeto já grande, e o [harness](/harness) conta como. O código é privado. Aqui ficam o problema, a arquitetura, as decisões e os números.
+É um projeto pessoal, fora do trabalho na Firjan, que criei e opero sozinho. Ele nasceu escrito à mão, comando por comando; os agentes de IA entraram depois, com o projeto já grande, e o [harness](/harness) conta como. O código é privado. Aqui ficam o problema, a arquitetura, as decisões e os números.
 
 ## O problema
 
-Um bot de grupo parece simples até ganhar uma economia. Quando um item vale moeda e a moeda compra coisas, cada comando que paga, cobra ou troca mexe no saldo de alguém, ao mesmo tempo em dezenas de grupos e no site. A mensagem chega quando o membro manda, inclusive no meio de um deploy. Um clique duplo não pode pagar duas vezes, e uma queda no meio do caminho não pode sumir com o que já foi pago.
+No Bit, um item vale moeda e a moeda compra coisas. Por isso, cada comando que paga, cobra ou troca mexe no saldo de alguém, ao mesmo tempo em dezenas de grupos e no site. A mensagem chega quando o membro manda, inclusive no meio de um deploy. Um clique duplo não pode pagar duas vezes, e uma queda no meio do caminho não pode sumir com o que já foi pago.
 
 ## Arquitetura
 
@@ -75,6 +75,6 @@ Em dezembro de 2026, o Bit estava em 49 grupos, com + de mil usuários ativos e 
 
 ## O que aprendi
 
-Num produto com economia, o trabalho que mais pesa não aparece em tela nenhuma. O razão imutável e a trava durável são o que permite a um membro confiar que o ₿BC dele continua lá amanhã.
+Num produto com economia, o que mais pesa não está nas telas. O razão imutável e a trava durável permitem a um membro confiar que o ₿BC dele continua lá amanhã.
 
-Operar sozinho também muda o que conta como pronto. Log que explica a falha, deploy em ordem fixa e tela conferida no celular são o que deixa uma pessoa manter quatro serviços no ar e ainda ter tempo de ouvir a comunidade.
+Como opero o Bit sozinho, uma entrega só termina com log que explica a falha, deploy em ordem fixa e tela conferida no celular. É isso que permite manter quatro serviços no ar e ouvir a comunidade.

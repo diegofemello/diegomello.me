@@ -14,13 +14,13 @@ ficha:
     href: /curriculo-diego-mello.pdf
 ---
 
-Comecei em tecnologia em 2015, no suporte de infraestrutura, e hoje sou Tech Lead e desenvolvedor full stack na Firjan. No caminho me formei em desenvolvimento de sistemas, fiz pós em cloud e MBA em data science, e construí um produto inteiro em paralelo, o Bit.
+Comecei em tecnologia em 2015, no suporte de infraestrutura, e hoje sou Tech Lead e desenvolvedor full stack na Firjan. No caminho me formei em desenvolvimento de sistemas e fiz pós em cloud e MBA em data science. Como projeto pessoal, criei o Bit.
 
 ## Infraestrutura, de 2015 a 2021
 
 De novembro de 2015 a junho de 2021 fui técnico de infraestrutura na Randstad, na Ilha do Governador, no Rio de Janeiro. O trabalho era suporte remoto e de nível 2, com sistemas aeroportuários, Active Directory e a implantação de sistemas em bases de todo o Brasil.
 
-Foram quase seis anos do lado de quem mantém sistemas funcionando para outras pessoas. É o mesmo lado que hoje aparece no Bit, onde o deploy, o log e a operação ficam comigo.
+Foram quase seis anos mantendo sistemas funcionando para outras pessoas. No Bit, essa parte continua comigo: deploy, log e operação.
 
 ## Formação, em paralelo ao trabalho
 
@@ -28,9 +28,9 @@ A graduação em Análise e Desenvolvimento de Sistemas, pela Estácio, foi de 2
 
 As certificações cobrem nuvem, gestão de serviços, agilidade, IA e web: Microsoft Certified: Azure Fundamentals (AZ-900), ITIL 4 Foundation, Scrum Foundation Professional, Claude 101, da Anthropic, e Web Designer Developer.
 
-## A virada para o desenvolvimento, em 2021
+## Firjan, de 2021 até hoje
 
-Em março de 2021 entrei na Eco Sistemas como analista de sistemas, onde fiquei até junho. Em julho de 2021 cheguei à Firjan, onde estou desde então como Tech Lead e desenvolvedor full stack, no núcleo de desenvolvimento avançado: diretrizes de arquitetura, code review, microsserviços em Node e .NET 8, front-ends em Angular, o design system da Firjan e a esteira no Azure DevOps. O [estudo de caso da Firjan](/firjan) conta os detalhes.
+Em julho de 2021 entrei na Firjan como analista desenvolvedor. Hoje sou Tech Lead no núcleo de desenvolvimento avançado: diretrizes de arquitetura, code review, microsserviços em Node e .NET 8, front-ends em Angular, o design system da Firjan e a esteira no Azure DevOps. O [estudo de caso da Firjan](/firjan) conta os detalhes.
 
 ## O Bit, de 2022 até hoje
 
@@ -39,7 +39,3 @@ Em 2022 nasceu o Bit, um bot em grupos de WhatsApp que escrevi à mão. Em 2024 
 Hoje o Bit tem + de mil usuários ativos e 1 milhão de lançamentos na economia, e eu continuo sendo o único desenvolvedor. A história completa está no [estudo de caso do Bit](/bit).
 
 No GitHub, a conta reúne 13,5 mil contribuições desde 2014, contando os repositórios privados.
-
-## O que liga as pontas
-
-Antes do código vieram quase seis anos de infraestrutura; a nuvem e os dados vieram em paralelo ao trabalho, a pós antes da Firjan e o MBA já como Tech Lead. O Bit junta tudo isso num lugar só: escrevo o código, faço o deploy, leio o log, cuido da economia e ouço a comunidade.

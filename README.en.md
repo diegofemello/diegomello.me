@@ -15,14 +15,14 @@ Portfolio of Diego Mello, Tech Lead: a 3D constellation that turns into Rio de J
 | Home | 3D constellation of projects and technologies, with the career highlights. |
 | Firjan | Technical leadership, design system and delivery pipeline. |
 | Career | From infrastructure support to Tech Lead. |
-| Bit | The product I built and run on my own: bot on WhatsApp and Discord, API, gateway, media service and website. 3D architecture diagram. |
+| Bit | A personal project I built and run on my own: bot on WhatsApp and Discord, API, gateway, media service and website. 3D architecture diagram. |
 | Harness | My working model: rules in a single source, hooks that block what must not pass, skills and subagents. Published as an MIT template. |
 | Numbers | Live Bit numbers and the GitHub contribution graph, day by day. |
 | Back home | The camera leaves the constellation and dives to Rio de Janeiro, over NASA textures. |
-| Home | The 3D room, with 9 models and the people and cats of the house. |
+| Home | The 3D room, with 9 models; click each character to open their card. |
 | Contact | Email, LinkedIn, GitHub, résumé and the chat. |
 
-Bit, Harness, Firjan and Career also have their own pages (`/en/bit`, `/en/harness`, `/en/firjan`, `/en/trajetoria`).
+Firjan, Career, Bit and Harness also have their own pages (`/en/firjan`, `/en/trajetoria`, `/en/bit`, `/en/harness`).
 
 ![Bit chapter with the 3D architecture diagram](docs/readme/capitulo-bit.webp)
 
@@ -74,10 +74,10 @@ The answer in the capture above is simulated.
 
 | Measure | Ceiling | Last build |
 |---|---|---|
-| First screen (HTML, CSS and fonts) | 100,000 | 93,977 |
-| Initial JS | 30,000 | 12,591 |
-| 3D core | 200,000 | 168,906 |
-| Each 3D chapter | 40,000 | the largest, the room: 25,614 |
+| First screen (HTML, CSS and fonts) | 100,000 | 96,460 |
+| Initial JS | 30,000 | 12,571 |
+| 3D core | 200,000 | 168,893 |
+| Each 3D chapter | 40,000 | the largest, the room: 25,615 |
 
 ### Build gates
 
@@ -131,7 +131,7 @@ npm run preview     # serves dist
 
 ## Tests
 
-Vitest over pure logic: stops and wheel, scrolling, mounting, quality, room gate, flash, typing mode, API contract, PT and EN content, build gates. 37 test files and about 400 cases (a count of `it` and `test` in the code). The screen is checked in the browser, not in specs.
+Vitest over pure logic: stops and wheel, scrolling, mounting, quality, room gate, flash, typing mode, API contract, PT and EN content, build gates. 39 test files and about 420 cases (a count of `it` and `test` in the code). The screen is checked in the browser, not in specs.
 
 ## Publishing
 

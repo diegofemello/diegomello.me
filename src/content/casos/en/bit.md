@@ -1,5 +1,5 @@
 ---
-titulo: 'Bit: a live product, built and run solo'
+titulo: 'Bit: a live personal project, built and run solo'
 resumo: 'How Bit works: gateway, NestJS API, RabbitMQ queues, MongoDB, an immutable ledger and 1,000+ active users.'
 capitulo: bit
 ficha:
@@ -18,11 +18,11 @@ ficha:
 
 Bit is a community that lives in WhatsApp groups and continues on a website. It started in 2022 as a bot, got the website in 2024 and now runs on Discord too. Members collect cards and items, complete missions, join raids, bid in auctions and play dozens of minigames. The currency, ₿BC, and the inventory are the same in the group and on the site.
 
-I built Bit and run it on my own. It started out written by hand, one command at a time; AI agents came later, once the project was already large, and the [harness](/en/harness) page explains how. The code is private. This page covers the problem, the architecture, the decisions and the numbers.
+It is a personal project, outside my work at Firjan, that I built and run on my own. It started out written by hand, one command at a time; AI agents came later, once the project was already large, and the [harness](/en/harness) page explains how. The code is private. This page covers the problem, the architecture, the decisions and the numbers.
 
 ## The problem
 
-A group bot looks simple until it gets an economy. When an item is worth currency and the currency buys things, every command that pays, charges or trades changes someone's balance, at the same time in dozens of groups and on the site. Messages arrive whenever members send them, including in the middle of a deploy. A double click must not pay twice, and a crash halfway through must not wipe out what was already paid.
+In Bit, an item is worth currency and the currency buys things. So every command that pays, charges or trades changes someone's balance, at the same time in dozens of groups and on the site. Messages arrive whenever members send them, including in the middle of a deploy. A double click must not pay twice, and a crash halfway through must not wipe out what was already paid.
 
 ## Architecture
 
@@ -39,7 +39,7 @@ Bit is made of four services:
 - **media**, in NestJS with node-canvas: draws the images the bot sends, such as cards, rankings and profiles.
 - **PWA**, in zoneless Angular 22 with Ionic: the website, with games, collection, shop, auctions, raids and profile.
 
-The API makes the decisions. The gateway bridges WhatsApp and Discord and hands each message straight to the API, over TCP. The instructions the API sends back, such as replying in the group, go through durable RabbitMQ queues and waits there if the gateway restarts. Whatever fails for good lands in a dead-letter queue, where it can be reprocessed. Image rendering lives in a separate service, isolated from the domain.
+The API makes the decisions. The gateway bridges WhatsApp and Discord and hands each message straight to the API, over TCP. The instructions the API sends back, such as replying in the group, go through durable RabbitMQ queues and wait there if the gateway restarts. Whatever fails for good lands in a dead-letter queue, where it can be reprocessed. Image rendering lives in a separate service, isolated from the domain.
 
 The data sits in three MongoDB databases: the main one, a runtime one and one just for game sessions.
 
@@ -75,6 +75,6 @@ In December 2026, Bit was in 49 groups, with 1,000+ active users and 410 command
 
 ## What I learned
 
-In a product with an economy, the work that matters most never shows up on a screen. The immutable ledger and the durable lock are what let a member trust that their ₿BC will still be there tomorrow.
+In a product with an economy, what matters most is not on the screens. The immutable ledger and the durable lock let a member trust that their ₿BC will still be there tomorrow.
 
-Running it alone also changes what counts as done. Logs that explain the failure, deploys in a fixed order and screens checked on a phone are what let one person keep four services live and still have time to listen to the community.
+Since I run Bit alone, a delivery is only finished with logs that explain the failure, deploys in a fixed order and screens checked on a phone. That is what makes it possible to keep four services live and listen to the community.

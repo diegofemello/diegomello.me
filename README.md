@@ -15,14 +15,14 @@ Portfólio de Diego Mello, Tech Lead: uma constelação 3D que vira o Rio de Jan
 | Início | Constelação 3D de projetos e tecnologias, com as provas de carreira. |
 | Firjan | Liderança técnica, design system e esteira de entrega. |
 | Trajetória | A carreira, de suporte de infraestrutura a Tech Lead. |
-| Bit | O produto que criei e opero sozinho: bot no WhatsApp e no Discord, API, gateway, serviço de mídia e site. Diagrama 3D da arquitetura. |
+| Bit | Projeto pessoal, que criei e opero sozinho: bot no WhatsApp e no Discord, API, gateway, serviço de mídia e site. Diagrama 3D da arquitetura. |
 | Harness | O modelo de trabalho: regras numa fonte única, hooks que barram o que não pode passar, skills e subagentes. Publicado como template MIT. |
 | Números | Os números vivos do Bit e o gráfico de contribuições do GitHub, dia a dia. |
 | De volta | A câmera sai da constelação e desce até o Rio de Janeiro, sobre texturas da NASA. |
-| Casa | A sala em 3D, com 9 modelos e as pessoas e gatos da casa. |
+| Casa | A sala em 3D, com 9 modelos; clique em cada personagem para abrir a ficha. |
 | Contato | E-mail, LinkedIn, GitHub, currículo e o chat. |
 
-Bit, Harness, Firjan e Trajetória também têm página própria (`/bit`, `/harness`, `/firjan`, `/trajetoria`).
+Firjan, Trajetória, Bit e Harness também têm página própria (`/firjan`, `/trajetoria`, `/bit`, `/harness`).
 
 ![Capítulo Bit com o diagrama 3D da arquitetura](docs/readme/capitulo-bit.webp)
 
@@ -74,10 +74,10 @@ A resposta na captura acima é simulada.
 
 | Medida | Teto | No último build |
 |---|---|---|
-| Primeira tela (HTML, CSS e fontes) | 100 000 | 93 977 |
-| JS inicial | 30 000 | 12 591 |
-| Núcleo 3D | 200 000 | 168 906 |
-| Cada capítulo 3D | 40 000 | o maior, a sala: 25 614 |
+| Primeira tela (HTML, CSS e fontes) | 100 000 | 96 460 |
+| JS inicial | 30 000 | 12 571 |
+| Núcleo 3D | 200 000 | 168 893 |
+| Cada capítulo 3D | 40 000 | o maior, a sala: 25 615 |
 
 ### Catracas de build
 
@@ -131,7 +131,7 @@ O `npm run build` exige a lista de termos da catraca de marca (`MARCA_TERMOS` ou
 
 ## Testes
 
-Vitest sobre a lógica pura: paradas e roda, rolagem, montagem, qualidade, portão da sala, clarão, modo digitação, contrato da API, conteúdo PT e EN, catracas de build. São 37 arquivos de teste e cerca de 400 casos (contagem de `it` e `test` no código). A tela se confere no navegador, não em spec.
+Vitest sobre a lógica pura: paradas e roda, rolagem, montagem, qualidade, portão da sala, clarão, modo digitação, contrato da API, conteúdo PT e EN, catracas de build. São 39 arquivos de teste e cerca de 420 casos (contagem de `it` e `test` no código). A tela se confere no navegador, não em spec.
 
 ## Publicação
 

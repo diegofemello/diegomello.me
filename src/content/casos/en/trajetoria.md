@@ -14,13 +14,13 @@ ficha:
     href: /curriculo-diego-mello.pdf
 ---
 
-I started in tech in 2015, in infrastructure support, and today I am a Tech Lead and full-stack developer at Firjan. Along the way I earned a degree in systems development, did a postgraduate program in cloud and an MBA in data science, and built an entire product on the side: Bit.
+I started in tech in 2015, in infrastructure support, and today I am a Tech Lead and full-stack developer at Firjan. Along the way I earned a degree in systems development and did a postgraduate program in cloud and an MBA in data science. As a personal project, I built Bit.
 
 ## Infrastructure, from 2015 to 2021
 
 From November 2015 to June 2021 I was an infrastructure technician at Randstad, on Ilha do Governador, in Rio de Janeiro. The work was remote and tier-2 support, with airport systems, Active Directory and rolling out systems to sites all over Brazil.
 
-That was almost six years of keeping systems running for other people. The same role shows up in Bit today, where deploys, logs and operations are all on me.
+That was almost six years of keeping systems running for other people. In Bit, that part is still mine: deploys, logs and operations.
 
 ## Education, alongside work
 
@@ -28,9 +28,9 @@ The degree in Systems Analysis and Development, at Estácio, ran from 2015 to 20
 
 The certifications cover cloud, service management, agile, AI and web: Microsoft Certified: Azure Fundamentals (AZ-900), ITIL 4 Foundation, Scrum Foundation Professional, Claude 101, from Anthropic, and Web Designer Developer.
 
-## The move into development, in 2021
+## Firjan, from 2021 to today
 
-In March 2021 I joined Eco Sistemas as a systems analyst, where I stayed until June. In July 2021 I arrived at Firjan, where I have been ever since as Tech Lead and full-stack developer in the advanced development unit: architecture guidelines, code review, microservices in Node and .NET 8, Angular front ends, the Firjan design system and the pipeline on Azure DevOps. The [Firjan case study](/en/firjan) has the details.
+In July 2021 I joined Firjan as a developer analyst. Today I am a Tech Lead in its advanced development unit: architecture guidelines, code review, microservices in Node and .NET 8, Angular front ends, the Firjan design system and the pipeline on Azure DevOps. The [Firjan case study](/en/firjan) has the details.
 
 ## Bit, from 2022 to today
 
@@ -39,7 +39,3 @@ In 2022 Bit was born, a bot in WhatsApp groups that I wrote by hand. In 2024 it 
 Today Bit has 1,000+ active users and 1 million ledger entries, and I am still its only developer. The full story is in the [Bit case study](/en/bit).
 
 My GitHub account has 13,500 contributions since 2014, private repositories included.
-
-## Connecting the dots
-
-Before the code came almost six years of infrastructure; cloud and data came alongside work, the postgraduate program before Firjan and the MBA already as Tech Lead. Bit brings all of it together in one place: I write the code, run the deploy, read the logs, look after the economy and listen to the community.

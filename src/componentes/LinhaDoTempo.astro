@@ -22,7 +22,7 @@ const grupos = FAIXAS.map((faixa) => ({ faixa, itens: ITENS.filter((item) => ite
         <p class="nome-da-faixa">{textos.faixas[faixa]}</p>
         <div class="trilhos">
           {subLinhas.map((linha) => (
-            <div class="trilho">
+            <div class="sublinha">
               {linha.map((barra) => (
                 <span class="barra" data-lado={barra.lado} data-atual={barra.atual ? '' : undefined} style={`--ini:${pct(barra.esquerda)};--tam:${pct(barra.largura)}`}>
                   <span class="nome">{barra.nome}{barra.atual && <span class="selo">{textos.atual}</span>}</span>
@@ -83,7 +83,7 @@ const grupos = FAIXAS.map((faixa) => ({ faixa, itens: ITENS.filter((item) => ite
     gap: 4px;
     margin-right: 10px;
   }
-  .trilho {
+  .sublinha {
     position: relative;
     height: 17px;
   }
@@ -241,7 +241,7 @@ const grupos = FAIXAS.map((faixa) => ({ faixa, itens: ITENS.filter((item) => ite
     .nome-da-faixa {
       padding-top: 5px;
     }
-    .trilho {
+    .sublinha {
       height: 22px;
     }
     .nome {

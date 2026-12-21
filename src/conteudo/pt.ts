@@ -5,7 +5,7 @@ export const conteudo: Conteudo = {
   meta: {
     titulo: 'Tech Lead',
     descricao:
-      'Diego Mello, Tech Lead e desenvolvedor full stack no Rio de Janeiro. Criou e opera sozinho o Bit, comunidade com jogos e economia virtual e + de mil usuários ativos.',
+      'Diego Mello, desenvolvedor full stack no Rio de Janeiro. Na Firjan, de analista desenvolvedor a Tech Lead. Criou o Bit, projeto pessoal com + de mil usuários ativos.',
     idioma: 'Português',
     previaAlt: {
       home: 'Constelação de pontos coloridos, com rótulos de projetos e tecnologias, ao lado do nome Diego Mello.',
@@ -21,19 +21,19 @@ export const conteudo: Conteudo = {
     cargo: 'Tech Lead e desenvolvedor full stack',
     local: 'Rio de Janeiro',
     resumo:
-      'Tech Lead no núcleo de desenvolvimento avançado da Firjan desde 2021. Fora dela, criei e opero sozinho o Bit: uma comunidade com jogos e economia virtual no WhatsApp, no Discord e na web.',
+      'Na Firjan desde julho de 2021, de analista desenvolvedor a Tech Lead. Como projeto pessoal, criei e opero sozinho o Bit: uma comunidade com jogos e economia virtual no WhatsApp, no Discord e na web.',
     provas: [
       {
-        destaque: 'Tech Lead na Firjan',
-        texto: 'desde 2021: arquitetura, code review e um design system com 137 componentes',
-      },
-      {
-        destaque: 'Bit, criado e operado sozinho',
-        texto: '+ de mil usuários ativos e 1 milhão de lançamentos na economia',
+        destaque: 'Firjan, desde jul 2021',
+        texto: 'de analista desenvolvedor a Tech Lead: arquitetura, code review e um design system com 137 componentes',
       },
       {
         destaque: 'Em tecnologia desde 2015',
-        texto: 'MBA em Data Science pela USP/Esalq e pós em Cloud Computing',
+        texto: 'do suporte de infraestrutura ao desenvolvimento; MBA em Data Science pela USP/Esalq',
+      },
+      {
+        destaque: 'Bit, projeto pessoal',
+        texto: '+ de mil usuários ativos e 1 milhão de lançamentos na economia',
       },
     ],
     curriculo: 'Baixar currículo (PDF)',
@@ -48,7 +48,7 @@ export const conteudo: Conteudo = {
     },
     bit: {
       rotulo: 'Bit',
-      titulo: 'Um produto real, no ar, feito sozinho.',
+      titulo: 'Um projeto pessoal, no ar desde 2022.',
       texto:
         'O Bit nasceu em 2022 como bot em grupos de WhatsApp, ganhou um site em 2024 e hoje também atende no Discord. Os membros colecionam cards e itens, cumprem missões, entram em raids, disputam leilões e jogam dezenas de minigames, com a mesma moeda e o mesmo inventário no grupo e no site. Cada mensagem vai do gateway direto à API em NestJS, que decide; a resposta volta ao grupo pelas filas do RabbitMQ e, quando é imagem, o serviço de media a desenha.',
       verTudo: 'Estudo de caso completo',
@@ -64,7 +64,7 @@ export const conteudo: Conteudo = {
       rotulo: 'Firjan',
       titulo: 'Liderança técnica, do design ao deploy.',
       texto:
-        'Tech Lead no núcleo de desenvolvimento avançado desde 2021: diretrizes de arquitetura, qualidade e segurança, code review e microsserviços em Node e .NET 8 com front-ends em Angular. Criei o design system da Firjan, com 137 componentes, dos tokens do Figma ao Storybook. A esteira roda no Azure DevOps, com Terraform e Kubernetes no AKS. A plataforma de IA da Firjan, com Claude e MCP, foi trabalho conjunto.',
+        'Na Firjan desde julho de 2021, de analista desenvolvedor a Tech Lead no núcleo de desenvolvimento avançado: diretrizes de arquitetura, qualidade e segurança, code review e microsserviços em Node e .NET 8 com front-ends em Angular. Criei o design system da Firjan, com 137 componentes, dos tokens do Figma ao Storybook. A esteira roda no Azure DevOps, com Terraform e Kubernetes no AKS. A plataforma de IA da Firjan, com Claude e MCP, foi trabalho conjunto.',
       verTudo: 'Os projetos na Firjan',
     },
     numeros: {
@@ -77,7 +77,7 @@ export const conteudo: Conteudo = {
       rotulo: 'Trajetória',
       titulo: 'De suporte de infraestrutura a Tech Lead.',
       texto:
-        'Comecei em 2015 no suporte de infraestrutura, com sistemas aeroportuários. Me formei em Análise e Desenvolvimento de Sistemas, passei a desenvolver e estou na Firjan desde julho de 2021, como Tech Lead e desenvolvedor full stack.',
+        'Comecei em 2015 no suporte de infraestrutura, com sistemas aeroportuários. Me formei em Análise e Desenvolvimento de Sistemas e entrei na Firjan em julho de 2021, como analista desenvolvedor. Hoje sou Tech Lead.',
       verTudo: 'A trajetória completa',
     },
     mergulho: {

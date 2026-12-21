@@ -5,7 +5,7 @@ export const conteudo: Conteudo = {
   meta: {
     titulo: 'Tech Lead',
     descricao:
-      'Diego Mello, Tech Lead and full-stack developer in Rio de Janeiro. He built and runs Bit on his own: a community with games, a virtual economy and 1,000+ active users.',
+      'Diego Mello, full-stack developer in Rio de Janeiro. At Firjan, from developer analyst to Tech Lead. He built Bit, a personal project with 1,000+ active users.',
     idioma: 'English',
     previaAlt: {
       home: 'Constellation of colored dots, with labels for projects and technologies, next to the name Diego Mello.',
@@ -21,19 +21,19 @@ export const conteudo: Conteudo = {
     cargo: 'Tech Lead and full-stack developer',
     local: 'Rio de Janeiro, Brazil',
     resumo:
-      'Tech Lead in the advanced development unit at Firjan since 2021. On the side, I built Bit and run it on my own: a community with games and a virtual economy on WhatsApp, Discord and the web.',
+      'At Firjan since July 2021, from developer analyst to Tech Lead. As a personal project, I built Bit and run it on my own: a community with games and a virtual economy on WhatsApp, Discord and the web.',
     provas: [
       {
-        destaque: 'Tech Lead at Firjan',
-        texto: 'since 2021: architecture, code review and a design system with 137 components',
-      },
-      {
-        destaque: 'Bit, built and run solo',
-        texto: '1,000+ active users and 1 million ledger entries',
+        destaque: 'Firjan, since Jul 2021',
+        texto: 'from developer analyst to Tech Lead: architecture, code review and a design system with 137 components',
       },
       {
         destaque: 'In tech since 2015',
-        texto: 'MBA in Data Science from USP/Esalq and a postgraduate degree in Cloud Computing',
+        texto: 'from infrastructure support to development; MBA in Data Science from USP/Esalq',
+      },
+      {
+        destaque: 'Bit, a personal project',
+        texto: '1,000+ active users and 1 million ledger entries',
       },
     ],
     curriculo: 'Download résumé (PDF, in Portuguese)',
@@ -48,7 +48,7 @@ export const conteudo: Conteudo = {
     },
     bit: {
       rotulo: 'Bit',
-      titulo: 'A real product, live, built solo.',
+      titulo: 'A personal project, live since 2022.',
       texto:
         'Bit started in 2022 as a bot in WhatsApp groups, got a website in 2024 and now runs on Discord too. Members collect cards and items, complete missions, join raids, bid in auctions and play dozens of minigames, with the same currency and the same inventory in the group and on the site. Each message goes from the gateway straight to the NestJS API, which decides; the reply travels back to the group through RabbitMQ queues and, when it is an image, the media service draws it.',
       verTudo: 'Full case study',
@@ -64,7 +64,7 @@ export const conteudo: Conteudo = {
       rotulo: 'Firjan',
       titulo: 'Technical leadership, from design to deploy.',
       texto:
-        'Tech Lead in the advanced development unit since 2021: architecture, quality and security guidelines, code review, and microservices in Node and .NET 8 with Angular front ends. I created the Firjan design system, with 137 components, from Figma tokens to Storybook. The pipeline runs on Azure DevOps, with Terraform and Kubernetes on AKS. The Firjan AI platform, with Claude and MCP, was a joint effort.',
+        'At Firjan since July 2021, from developer analyst to Tech Lead in the advanced development unit: architecture, quality and security guidelines, code review, and microservices in Node and .NET 8 with Angular front ends. I created the Firjan design system, with 137 components, from Figma tokens to Storybook. The pipeline runs on Azure DevOps, with Terraform and Kubernetes on AKS. The Firjan AI platform, with Claude and MCP, was a joint effort.',
       verTudo: 'The work at Firjan',
     },
     numeros: {
@@ -77,7 +77,7 @@ export const conteudo: Conteudo = {
       rotulo: 'Career',
       titulo: 'From infrastructure support to Tech Lead.',
       texto:
-        'I started in 2015 in infrastructure support, working with airport systems. I earned a degree in Systems Analysis and Development, moved into software development, and have been at Firjan since July 2021 as Tech Lead and full-stack developer.',
+        'I started in 2015 in infrastructure support, working with airport systems. I earned a degree in Systems Analysis and Development and joined Firjan in July 2021 as a developer analyst. Today I am a Tech Lead.',
       verTudo: 'The full career path',
     },
     mergulho: {

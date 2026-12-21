@@ -1,11 +1,11 @@
 ---
 titulo: 'Firjan: liderança técnica, do design ao deploy'
-resumo: 'Tech Lead na Firjan desde 2021: arquitetura, code review, um design system com 137 componentes, esteira no Azure DevOps com Terraform e AKS, e IA no time.'
+resumo: 'Na Firjan, de analista desenvolvedor a Tech Lead: arquitetura, code review, design system com 137 componentes, Azure DevOps, AKS e IA no time.'
 capitulo: firjan
 ficha:
   - rotulo: Cargo
-    valor: Tech Lead e desenvolvedor full stack
-  - rotulo: Desde
+    valor: De analista desenvolvedor a Tech Lead
+  - rotulo: Na Firjan desde
     valor: julho de 2021
   - rotulo: Onde
     valor: Núcleo de desenvolvimento avançado, Rio de Janeiro
@@ -13,7 +13,7 @@ ficha:
     valor: Node, NestJS, .NET 8, Angular, Ionic, Azure
 ---
 
-Estou na Firjan desde julho de 2021, como Tech Lead e desenvolvedor full stack no núcleo de desenvolvimento avançado. O trabalho atravessa a entrega inteira: definir como os sistemas são desenhados, revisar o código que entra, criar a base visual das telas e cuidar da esteira, do commit ao deploy no Azure.
+Entrei na Firjan em julho de 2021 como analista desenvolvedor e hoje sou Tech Lead no núcleo de desenvolvimento avançado. O trabalho atravessa a entrega inteira: definir como os sistemas são desenhados, revisar o código que entra, criar a base visual das telas e cuidar da esteira, do commit ao deploy no Azure.
 
 Como são sistemas internos, este texto fala de arquitetura, ferramentas e do meu papel, sem nomes de sistemas e sem telas.
 
@@ -33,7 +33,7 @@ Os tokens de design são sincronizados com o Figma, então o design e o código 
 
 A esteira roda no Azure DevOps: pipelines de build, teste e deploy, inclusive as esteiras dos portais em Drupal. A infraestrutura é descrita em Terraform, com Docker e Kubernetes no AKS, e os serviços usam App Service, Storage, Cosmos DB, Redis e Application Insights.
 
-Descrever a infraestrutura em Terraform faz dela código: versionada, revisável e reproduzível como o resto. Observabilidade e gestão de conformidade também fazem parte da esteira.
+Com Terraform, uma mudança de infraestrutura passa por versionamento e revisão, como o restante do código. Observabilidade e gestão de conformidade também fazem parte da esteira.
 
 ## IA no time
 
@@ -41,4 +41,4 @@ Levo IA para o dia a dia do time: Claude no desenvolvimento, agentes e servidore
 
 ## O que liga as partes
 
-Diretriz, code review, componente e pipeline são formas diferentes do mesmo trabalho: decidir um padrão uma vez e fazê-lo valer em toda entrega. A diretriz diz o que precisa ser verdade, o review confere, o design system entrega pronto o que se repete e a esteira leva ao ar do mesmo jeito todas as vezes.
+Diretriz, code review, componente e pipeline servem ao mesmo trabalho: decidir um padrão uma vez e aplicá-lo em toda entrega. A diretriz diz o que precisa ser verdade, o review confere, o design system entrega pronto o que se repete e a esteira leva ao ar do mesmo jeito todas as vezes.
