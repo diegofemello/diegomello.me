@@ -1,0 +1,109 @@
+---
+import type { OutroProjeto } from '../conteudo/tipos';
+
+interface Props {
+  titulo: string;
+  itens: readonly OutroProjeto[];
+  nivel?: 'h2' | 'h3';
+}
+
+const { titulo, itens, nivel = 'h3' } = Astro.props;
+const Titulo = nivel;
+---
+<section class="outros-projetos">
+  <Titulo>{titulo}</Titulo>
+  <ul>
+    {itens.map((item) => (
+      <li>
+        <a href={item.href} rel="noopener">
+          <span class="nome">{item.nome}</span>
+          <span class="linha">{item.linha}</span>
+          <span class="pilha">{item.pilha.join(' · ')}</span>
+        </a>
+      </li>
+    ))}
+  </ul>
+</section>
+
+<style>
+  .outros-projetos {
+    margin-top: 22px;
+  }
+  h2,
+  h3 {
+    margin: 0 0 4px;
+    font: 500 12px/1.4 var(--mono);
+    letter-spacing: 0;
+    color: var(--c);
+  }
+  ul {
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 20px;
+    margin: 0;
+    padding: 0;
+  }
+  li {
+    border-top: 1px solid var(--linha);
+  }
+  a {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-height: 44px;
+    padding: 10px 0 12px;
+    color: inherit;
+    text-decoration: none;
+  }
+  .nome {
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.25;
+    color: var(--ink);
+    text-decoration: underline;
+    text-decoration-color: transparent;
+    text-underline-offset: 3px;
+    transition: text-decoration-color 0.2s;
+  }
+  a:hover .nome,
+  a:focus-visible .nome {
+    text-decoration-color: var(--c);
+  }
+  .linha {
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--texto);
+  }
+  .pilha {
+    font: 400 11px/1.4 var(--mono);
+    color: var(--ink-2);
+  }
+  @media (max-width: 639px) {
+    ul {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  :global(html[data-painel='on']) .outros-projetos {
+    margin-top: 10px;
+  }
+  @media (max-width: 760px) {
+    :global(html[data-painel='on']) ul {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: 14px;
+    }
+    :global(html[data-painel='on']) a {
+      min-height: 0;
+      padding: 7px 0 8px;
+    }
+    :global(html[data-painel='on']) .linha {
+      display: none;
+    }
+    :global(html[data-painel='on']) .nome {
+      font-size: 13px;
+    }
+    :global(html[data-painel='on']) .pilha {
+      font-size: 10px;
+    }
+  }
+</style>

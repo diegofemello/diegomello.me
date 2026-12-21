@@ -4,11 +4,11 @@ import type { Capitulo, DefinicaoDaCamada } from '../nucleo/tipos';
 /** Capítulos 3D por id, carregados sob demanda. Id ausente = a seção fica só com o HTML. */
 export const REGISTRO: Partial<Record<CapituloId, () => Promise<Capitulo>>> = {
   abertura: async () => (await import('./abertura')).capitulo,
+  firjan: async () => (await import('./firjan')).capitulo,
+  trajetoria: async () => (await import('./trajetoria')).capitulo,
   bit: async () => (await import('./bit')).capitulo,
   harness: async () => (await import('./harness')).capitulo,
-  firjan: async () => (await import('./firjan')).capitulo,
   numeros: async () => (await import('./numeros')).capitulo,
-  trajetoria: async () => (await import('./trajetoria')).capitulo,
   mergulho: async () => (await import('./mergulho')).capitulo,
   sala: async () => (await import('./sala')).capitulo,
 };
@@ -26,7 +26,7 @@ export const PREPAROS: Partial<Record<CapituloId, () => Promise<void>>> = {
   },
 };
 
-/** Capítulos de antecedência do preparo: a sala (9 modelos) começa a baixar quando o alvo chega à trajetória. */
+/** Capítulos de antecedência do preparo: a sala (9 modelos) começa a baixar quando o alvo chega aos números. */
 export const ANTECEDENCIA_DO_PREPARO: Partial<Record<CapituloId, number>> = { sala: 2 };
 
 /** Solta o que o preparo reteve, quando o 3D cai antes (ou sem) a montagem do capítulo. */

@@ -1,3 +1,4 @@
+import type { Faixa } from '../dados/linha-do-tempo';
 import type { CapituloId, CasoId, FichaId } from './ids';
 
 /** Afirmação curta da primeira tela: um destaque e o complemento. */
@@ -51,9 +52,16 @@ export interface NumeroDoGrafico {
 
 export type Numero = NumeroFixo | NumeroVivo | NumeroDoGrafico;
 
-export interface Marco {
-  ano: string;
-  texto: string;
+/**
+ * Rótulos da linha do tempo; os itens e as datas vivem em `src/dados/linha-do-tempo.ts`. `titulo` nomeia a lista
+ * para leitor de tela; `ate` liga início e fim no período lido ("julho de 2021 até hoje").
+ */
+export interface TextosDaLinhaDoTempo {
+  titulo: string;
+  faixas: Record<Faixa, string>;
+  atual: string;
+  hoje: string;
+  ate: string;
 }
 
 /**
@@ -94,6 +102,14 @@ export interface TextosDoCarrossel {
   quantidade: string;
 }
 
+/** Cartão de projeto pessoal: `href` é o repositório público no GitHub e `pilha` tem 2 ou 3 rótulos. */
+export interface OutroProjeto {
+  nome: string;
+  linha: string;
+  pilha: readonly string[];
+  href: string;
+}
+
 /**
  * Todo o texto da home e da página 404 num idioma. `pt.ts` e `en.ts` exportam `conteudo: Conteudo`.
  * `meta.idioma` é o nome do idioma escrito nele mesmo; rotula o link de troca na página do outro idioma.
@@ -111,6 +127,8 @@ export interface Conteudo {
     contato: string;
   };
   capitulos: Record<CapituloId, Capitulo>;
+  /** Chamado das páginas de caso para a home: `topo` é o link do cabeçalho; `fimTexto` e `fimBotao` fecham o caso; `outros` rotula a lista dos demais casos. */
+  caso: { topo: string; fimTexto: string; fimBotao: string; outros: string };
   numeros: {
     bit: readonly Numero[];
     github: readonly Numero[];
@@ -120,8 +138,13 @@ export interface Conteudo {
      */
     resumoDoGrafico: string;
   };
+  outrosProjetos: {
+    titulo: string;
+    tituloDoCaso: string;
+    itens: readonly OutroProjeto[];
+  };
   trajetoria: {
-    marcos: readonly Marco[];
+    linhaDoTempo: TextosDaLinhaDoTempo;
     certificacoesRotulo: string;
     certificacoes: readonly string[];
   };

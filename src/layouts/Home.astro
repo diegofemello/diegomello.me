@@ -2,7 +2,9 @@
 import Abertura from '../componentes/Abertura.astro';
 import Capitulo from '../componentes/Capitulo.astro';
 import Contato from '../componentes/Contato.astro';
+import LinhaDoTempo from '../componentes/LinhaDoTempo.astro';
 import Numeros from '../componentes/Numeros.astro';
+import OutrosProjetos from '../componentes/OutrosProjetos.astro';
 import Sala from '../componentes/Sala.astro';
 import type { CasoId, Idioma } from '../conteudo/ids';
 import type { Conteudo } from '../conteudo/tipos';
@@ -32,28 +34,22 @@ const resumo = resumoDoGrafico(diasDoBuild, idioma, conteudo.numeros.resumoDoGra
     (function(){try{var d=document.documentElement,c=navigator.connection;if(matchMedia('(prefers-reduced-motion: reduce)').matches||(c&&c.saveData))return;var g=document.createElement('canvas').getContext('webgl2');if(!g)return;var e=g.getExtension('WEBGL_lose_context');if(e)e.loseContext();d.dataset.tres='on';if(matchMedia('(max-width: 760px)').matches)d.dataset.painel='on'}catch(x){}})();
   </script>
   <Abertura abertura={conteudo.abertura} curriculo={conteudo.contato.curriculo} />
-  <Capitulo id="bit" capitulo={conteudo.capitulos.bit} href={caso('bit')} tom="#ffd27a" extraAbaixo>
-    <Numeros itens={conteudo.numeros.bit} idioma={idioma} />
-  </Capitulo>
-  <Capitulo id="harness" capitulo={conteudo.capitulos.harness} href={caso('harness')} tom="#b592ff" />
   <Capitulo id="firjan" capitulo={conteudo.capitulos.firjan} href={caso('firjan')} tom="#7ea6ff" />
-  <Capitulo id="numeros" capitulo={conteudo.capitulos.numeros} tom="#5ee0c1">
-    <Numeros itens={conteudo.numeros.github} idioma={idioma} diasDoGrafico={diasDoGrafico} />
-    <p class="so-leitor" data-resumo-do-grafico data-modelo={conteudo.numeros.resumoDoGrafico}>{resumo}</p>
-  </Capitulo>
   <Capitulo id="trajetoria" capitulo={conteudo.capitulos.trajetoria} href={caso('trajetoria')} tom="#ffd27a">
-    <ol class="marcos">
-      {conteudo.trajetoria.marcos.map((marco) => (
-        <li>
-          <span class="ano">{marco.ano}</span>
-          <span>{marco.texto}</span>
-        </li>
-      ))}
-    </ol>
+    <LinhaDoTempo idioma={idioma} textos={conteudo.trajetoria.linhaDoTempo} />
     <p class="certificacoes">
       <span>{conteudo.trajetoria.certificacoesRotulo}</span>
       {conteudo.trajetoria.certificacoes.join(' · ')}
     </p>
+  </Capitulo>
+  <Capitulo id="bit" capitulo={conteudo.capitulos.bit} href={caso('bit')} tom="#ffd27a" extraAbaixo>
+    <Numeros itens={conteudo.numeros.bit} idioma={idioma} />
+  </Capitulo>
+  <Capitulo id="harness" capitulo={conteudo.capitulos.harness} href={caso('harness')} tom="#b592ff" />
+  <Capitulo id="numeros" capitulo={conteudo.capitulos.numeros} tom="#5ee0c1">
+    <Numeros itens={conteudo.numeros.github} idioma={idioma} diasDoGrafico={diasDoGrafico} />
+    <p class="so-leitor" data-resumo-do-grafico data-modelo={conteudo.numeros.resumoDoGrafico}>{resumo}</p>
+    <OutrosProjetos titulo={conteudo.outrosProjetos.titulo} itens={conteudo.outrosProjetos.itens} />
   </Capitulo>
   <Capitulo id="mergulho" capitulo={conteudo.capitulos.mergulho} tom="#7ea6ff" painel={false} />
   <Sala capitulo={conteudo.capitulos.sala} sala={conteudo.sala} />
@@ -305,27 +301,6 @@ const resumo = resumoDoGrafico(diasDoBuild, idioma, conteudo.numeros.resumoDoGra
     clip-path: inset(50%);
     white-space: nowrap;
   }
-  .marcos {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-  }
-  .marcos li {
-    display: grid;
-    grid-template-columns: 52px minmax(0, 1fr);
-    gap: 14px;
-    align-items: baseline;
-    padding: 11px 0;
-    border-top: 1px solid var(--linha);
-    font-size: 15px;
-    line-height: 1.45;
-    color: var(--texto);
-  }
-  .ano {
-    font: 500 13px/1 var(--mono);
-    font-variant-numeric: tabular-nums;
-    color: #ffd27a;
-  }
   .certificacoes {
     margin: 26px 0 0;
     font: 400 12px/1.8 var(--mono);
@@ -334,5 +309,10 @@ const resumo = resumoDoGrafico(diasDoBuild, idioma, conteudo.numeros.resumoDoGra
   .certificacoes span {
     display: block;
     color: var(--ink);
+  }
+  @media (max-width: 760px) {
+    :global(html[data-painel='on']) .certificacoes {
+      margin-top: 16px;
+    }
   }
 </style>

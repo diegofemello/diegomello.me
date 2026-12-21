@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "src/componentes/LinhaDoTempo.astro"
+        ],
+        "createdAt": "2026-12-21T20:58:20.420Z",
+        "reason": "sessao principal: L112 e o triangulo CSS (border-left em ::after) da ponta de seta da barra atual, nao borda de cartao"
+      }
+    ]
+  }
+}

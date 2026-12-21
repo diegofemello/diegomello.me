@@ -46,6 +46,17 @@ const IGUAIS_PERMITIDOS = new Set([
   'Scrum Foundation Professional',
   'Claude 101 (Anthropic)',
   'Web Designer Developer',
+  'BIT Studio',
+  'ThreeAngGame',
+  'Angular',
+  'SVG',
+  'Lottie',
+  'Node.js',
+  'AWS Lambda',
+  'MCP',
+  'Vitest',
+  'Three.js',
+  'WebSocket',
 ]);
 
 const NUMERO = /^[\d.,\s+]+$/;

@@ -35,7 +35,8 @@ export const FRACAO_DO_CAPITULO = 0.32;
 /** Frações da descida do mergulho: a dobra, o globo inteiro e a aproximação do Rio, antes do clarão (0,78 a 0,84). */
 export const DESCIDAS_DO_MERGULHO = [0.3, 0.5, 0.68] as const;
 
-const CAPITULOS_COM_PAINEL = ['bit', 'harness', 'firjan', 'numeros', 'trajetoria'] as const;
+/** Capítulos lidos num painel, na ordem da página (`CAPITULOS_3D`): as paradas só andam para a frente. */
+const CAPITULOS_COM_PAINEL = CAPITULOS_3D.filter((id) => id !== 'abertura' && id !== 'mergulho' && id !== 'sala');
 const PASSOS_DA_SALA = 5;
 const BORDA_DO_PASSEIO = [0.04, 0.96] as const;
 const FOLGA_DO_TOPO = BARRA_DO_TOPO + 16;
@@ -125,7 +126,10 @@ export interface EntradaDasParadasDoDesktop extends EntradaDasParadas {
   conteudos: readonly (Faixa | null)[];
 }
 
-/** No desktop a primeira etapa vem antes (a seção anterior é curta, e o intervalo até 0,3 passaria de uma janela e meia). */
+/**
+ * No desktop a primeira etapa vem antes: da última parada da seção anterior (a 2ª dos números) até 0,3 seriam 1,66
+ * janela; até 0,24, 1,46 (medido a 1280x800).
+ */
 const DESCIDAS_DO_MERGULHO_NO_DESKTOP = [0.24, 0.5, 0.68] as const;
 /**
  * Seção mais alta que isso (em janelas) é uma seção de texto preso (a dos números): o 3D anda enquanto o texto fica

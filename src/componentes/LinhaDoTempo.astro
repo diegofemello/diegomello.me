@@ -1,0 +1,265 @@
+---
+import type { Idioma } from '../conteudo/ids';
+import type { TextosDaLinhaDoTempo } from '../conteudo/tipos';
+import { FAIXAS, ITENS, montarLinhaDoTempo, periodoCurto, periodoLongo } from '../dados/linha-do-tempo';
+
+interface Props {
+  idioma: Idioma;
+  textos: TextosDaLinhaDoTempo;
+  /** Com `completo`, a lista com período e detalhe fica visível abaixo do gráfico; sem ele, só o leitor de tela a lê. */
+  completo?: boolean;
+}
+
+const { idioma, textos, completo = false } = Astro.props;
+const desenho = montarLinhaDoTempo(new Date(), idioma, textos);
+const pct = (valor: number) => `${valor.toFixed(3)}%`;
+const grupos = FAIXAS.map((faixa) => ({ faixa, itens: ITENS.filter((item) => item.faixa === faixa) }));
+---
+<div class:list={['linha-do-tempo', { completo }]}>
+  <div class="grafico" aria-hidden="true">
+    {desenho.faixas.map(({ faixa, subLinhas }) => (
+      <div class="faixa">
+        <p class="nome-da-faixa">{textos.faixas[faixa]}</p>
+        <div class="trilhos">
+          {subLinhas.map((linha) => (
+            <div class="trilho">
+              {linha.map((barra) => (
+                <span class="barra" data-lado={barra.lado} data-atual={barra.atual ? '' : undefined} style={`--ini:${pct(barra.esquerda)};--tam:${pct(barra.largura)}`}>
+                  <span class="nome">{barra.nome}{barra.atual && <span class="selo">{textos.atual}</span>}</span>
+                </span>
+              ))}
+            </div>
+          ))}
+        </div>
+      </div>
+    ))}
+    <div class="eixo">
+      {desenho.marcas.map((marca) => (
+        <span class:list={['ano', { secundaria: marca.secundaria, oculta: !marca.visivel }]} style={`--x:${pct(marca.posicao)}`}>{marca.ano}</span>
+      ))}
+      <span class="hoje">{textos.hoje}</span>
+    </div>
+  </div>
+  <ol class="lista" aria-label={textos.titulo}>
+    {grupos.map(({ faixa, itens }) => (
+      <li class="grupo">
+        <span class="nome-do-grupo">{textos.faixas[faixa]}</span>
+        <ol>
+          {itens.map((item) => (
+            <li>
+              <span class="rotulo">{item.rotulo[idioma]}</span><span class="so-leitor">, {periodoLongo(item, idioma, textos)}{item.fim === 'hoje' ? `, ${textos.atual}` : ''}. </span>
+              <span class="periodo" aria-hidden="true">{periodoCurto(item, idioma, textos)}{item.fim === 'hoje' && <span class="selo">{textos.atual}</span>}</span>
+              <span class="detalhe">{item.detalhe[idioma]}</span>
+            </li>
+          ))}
+        </ol>
+      </li>
+    ))}
+  </ol>
+</div>
+
+<style>
+  .linha-do-tempo {
+    --tom: var(--c, #ffd27a);
+    container-type: inline-size;
+  }
+  .grafico {
+    display: grid;
+    gap: 8px;
+  }
+  .faixa {
+    display: grid;
+    gap: 4px;
+  }
+  .nome-da-faixa {
+    margin: 0;
+    font: 500 10px/1.2 var(--mono);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-2);
+  }
+  .trilhos {
+    display: grid;
+    gap: 4px;
+    margin-right: 10px;
+  }
+  .trilho {
+    position: relative;
+    height: 17px;
+  }
+  .barra {
+    position: absolute;
+    inset-block: 0;
+    left: var(--ini);
+    width: max(4px, calc(var(--tam) - 2px));
+    border: 1px solid color-mix(in srgb, var(--tom) 38%, transparent);
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--tom) 13%, transparent);
+  }
+  .barra[data-atual] {
+    border-color: var(--tom);
+    border-right-width: 0;
+    border-radius: 4px 0 0 4px;
+    background: linear-gradient(90deg, color-mix(in srgb, var(--tom) 34%, transparent), color-mix(in srgb, var(--tom) 20%, transparent));
+  }
+  .barra[data-atual]::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 100%;
+    translate: 0 -50%;
+    border-block: 6px solid transparent;
+    border-left: 7px solid var(--tom);
+  }
+  .nome {
+    position: absolute;
+    top: 50%;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    translate: 0 -50%;
+    font: 500 10px/1 var(--mono);
+    white-space: nowrap;
+    color: var(--texto);
+  }
+  .barra[data-atual] .nome {
+    color: var(--ink);
+  }
+  .barra[data-lado='dentro'] .nome {
+    left: 4px;
+  }
+  .barra[data-lado='direita'] .nome {
+    left: calc(100% + 4px);
+  }
+  .barra[data-lado='esquerda'] .nome {
+    right: calc(100% + 4px);
+  }
+  .selo {
+    padding: 2px 4px;
+    border-radius: 3px;
+    background: var(--tom);
+    font: 600 9px/1 var(--mono);
+    letter-spacing: 0.02em;
+    color: var(--bg);
+  }
+  .eixo {
+    position: relative;
+    height: 15px;
+    margin: 2px 10px 0 0;
+    border-top: 1px solid var(--ink-3);
+    font: 400 10px/1 var(--mono);
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-2);
+  }
+  .ano,
+  .hoje {
+    position: absolute;
+    top: 0;
+    padding-top: 4px;
+  }
+  .ano {
+    left: var(--x);
+    padding-left: 3px;
+    border-left: 1px solid var(--ink-3);
+  }
+  .ano.secundaria,
+  .ano.oculta {
+    padding-top: 3px;
+    font-size: 0;
+  }
+  .hoje {
+    right: 0;
+    padding-right: 3px;
+    border-right: 1px solid var(--tom);
+    color: var(--tom);
+  }
+  .lista,
+  .lista ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .linha-do-tempo:not(.completo) .lista,
+  .so-leitor {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .completo .lista {
+    display: grid;
+    gap: 28px;
+    margin-top: 36px;
+  }
+  .nome-do-grupo {
+    display: block;
+    margin-bottom: 6px;
+    font: 500 10px/1.2 var(--mono);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-2);
+  }
+  .completo .lista ol li {
+    display: grid;
+    gap: 4px;
+    padding: 12px 0 14px;
+    border-top: 1px solid var(--linha);
+  }
+  .rotulo {
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--ink);
+  }
+  .periodo {
+    order: -1;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font: 500 12px/1.3 var(--mono);
+    font-variant-numeric: tabular-nums;
+    color: var(--tom);
+  }
+  .detalhe {
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--texto);
+  }
+  @container (min-width: 520px) {
+    .grafico {
+      gap: 12px;
+    }
+    .faixa {
+      grid-template-columns: 6.5rem minmax(0, 1fr);
+      column-gap: 12px;
+      align-items: start;
+    }
+    .nome-da-faixa {
+      padding-top: 5px;
+    }
+    .trilho {
+      height: 22px;
+    }
+    .nome {
+      font-size: 11px;
+    }
+    .eixo {
+      margin-left: calc(6.5rem + 12px);
+    }
+  }
+  @container (min-width: 760px) {
+    .ano.secundaria:not(.oculta) {
+      padding-top: 4px;
+      font-size: 10px;
+    }
+    .completo .lista {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      column-gap: 32px;
+      align-items: start;
+    }
+  }
+</style>

@@ -116,15 +116,15 @@ describe('paradasDoCelular', () => {
 });
 
 describe('paradasDoDesktop', () => {
-  const TOPOS_D = [64, 900, 1758, 2469, 3180, 4620, 5315, 8375];
-  const ALTURAS_D = [836, 858, 711, 711, 1440, 694, 3060, 1637];
+  const TOPOS_D = [64, 900, 1611, 2305, 3163, 3874, 5315, 8375];
+  const ALTURAS_D = [836, 711, 694, 858, 711, 1440, 3060, 1637];
   const CONTEUDOS: (Faixa | null)[] = [
     null,
-    { topo: 1009, altura: 677 },
-    { topo: 1867, altura: 530 },
-    { topo: 2578, altura: 531 },
-    { topo: 3289, altura: 217 },
-    { topo: 4729, altura: 514 },
+    { topo: 1009, altura: 531 },
+    { topo: 1720, altura: 514 },
+    { topo: 2414, altura: 677 },
+    { topo: 3272, altura: 530 },
+    { topo: 3983, altura: 217 },
     null,
     null,
   ];

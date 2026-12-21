@@ -13,11 +13,11 @@ Portfólio de Diego Mello, Tech Lead: uma constelação 3D que vira o Rio de Jan
 | Capítulo | O que é |
 |---|---|
 | Início | Constelação 3D de projetos e tecnologias, com as provas de carreira. |
+| Firjan | Liderança técnica, design system e esteira de entrega. |
+| Trajetória | A carreira, de suporte de infraestrutura a Tech Lead. |
 | Bit | O produto que criei e opero sozinho: bot no WhatsApp e no Discord, API, gateway, serviço de mídia e site. Diagrama 3D da arquitetura. |
 | Harness | O modelo de trabalho: regras numa fonte única, hooks que barram o que não pode passar, skills e subagentes. Publicado como template MIT. |
-| Firjan | Liderança técnica, design system e esteira de entrega. |
 | Números | Os números vivos do Bit e o gráfico de contribuições do GitHub, dia a dia. |
-| Trajetória | A carreira, de suporte de infraestrutura a Tech Lead. |
 | De volta | A câmera sai da constelação e desce até o Rio de Janeiro, sobre texturas da NASA. |
 | Casa | A sala em 3D, com 9 modelos e as pessoas e gatos da casa. |
 | Contato | E-mail, LinkedIn, GitHub, currículo e o chat. |
@@ -33,7 +33,7 @@ Bit, Harness, Firjan e Trajetória também têm página própria (`/bit`, `/harn
 ### 3D com Three.js
 
 - Cada capítulo é um módulo carregado sob demanda (`src/tres/capitulos/registro.ts`) e monta pelo peso da rolagem: só monta o que está perto do alvo da rolagem.
-- O preparo pesado começa antes: a sala (9 modelos) baixa quando o leitor chega à trajetória, dois capítulos antes.
+- O preparo pesado começa antes: a sala (9 modelos) baixa quando o leitor chega aos números, dois capítulos antes.
 - Três níveis de qualidade: `alto` (com bloom), `medio` (sem bloom) e `estatico` (só o HTML). O nível inicial sai dos sinais do aparelho; com poucos núcleos ou 2 GB de memória o início é `medio`. Se a mediana dos últimos 90 quadros cai abaixo de 27 fps, o nível desce. Nunca sobe.
 - Sem WebGL, com `prefers-reduced-motion` ou com economia de dados, o site fica no nível `estatico`: o conteúdo completo, sem canvas.
 - O laço de quadros não aloca: buffers e janelas de amostra são criados uma vez.

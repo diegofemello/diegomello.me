@@ -13,11 +13,11 @@ Portfolio of Diego Mello, Tech Lead: a 3D constellation that turns into Rio de J
 | Chapter | What it is |
 |---|---|
 | Home | 3D constellation of projects and technologies, with the career highlights. |
+| Firjan | Technical leadership, design system and delivery pipeline. |
+| Career | From infrastructure support to Tech Lead. |
 | Bit | The product I built and run on my own: bot on WhatsApp and Discord, API, gateway, media service and website. 3D architecture diagram. |
 | Harness | My working model: rules in a single source, hooks that block what must not pass, skills and subagents. Published as an MIT template. |
-| Firjan | Technical leadership, design system and delivery pipeline. |
 | Numbers | Live Bit numbers and the GitHub contribution graph, day by day. |
-| Career | From infrastructure support to Tech Lead. |
 | Back home | The camera leaves the constellation and dives to Rio de Janeiro, over NASA textures. |
 | Home | The 3D room, with 9 models and the people and cats of the house. |
 | Contact | Email, LinkedIn, GitHub, résumé and the chat. |
@@ -33,7 +33,7 @@ Bit, Harness, Firjan and Career also have their own pages (`/en/bit`, `/en/harne
 ### 3D with Three.js
 
 - Each chapter is a module loaded on demand (`src/tres/capitulos/registro.ts`) and mounts by scroll weight: only what is near the scroll target is mounted.
-- Heavy preparation starts early: the room (9 models) downloads when the reader reaches the career chapter, two chapters ahead.
+- Heavy preparation starts early: the room (9 models) downloads when the reader reaches the numbers chapter, two chapters ahead.
 - Three quality levels: `alto` (with bloom), `medio` (no bloom) and `estatico` (HTML only). The starting level comes from device signals; with few cores or 2 GB of memory it starts at `medio`. If the median of the last 90 frames drops below 27 fps, the level goes down. It never goes up.
 - Without WebGL, with `prefers-reduced-motion` or with data saver on, the site stays at `estatico`: the full content, no canvas.
 - The frame loop does not allocate: buffers and sample windows are created once.

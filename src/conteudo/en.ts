@@ -90,13 +90,19 @@ export const conteudo: Conteudo = {
     sala: {
       rotulo: 'At home',
       titulo: 'On the other side of the screen.',
-      texto: 'Rio de Janeiro, at night. Luelen, my partner, and the family cats; pick someone to meet.',
+      texto: 'Rio de Janeiro, at night. Click on whoever is in the room to meet them.',
     },
     contato: {
       rotulo: 'Contact',
       titulo: 'Let’s talk.',
       texto: 'I answer by email and on LinkedIn. The full résumé is a PDF, in Portuguese.',
     },
+  },
+  caso: {
+    topo: 'See the full portfolio',
+    fimTexto: 'This is one chapter of my portfolio.',
+    fimBotao: 'See the full portfolio: career, projects and the dive down to Rio',
+    outros: 'Other case studies',
   },
   numeros: {
     bit: [
@@ -116,17 +122,44 @@ export const conteudo: Conteudo = {
     ],
     resumoDoGrafico: 'Busiest day in the chart: {n} contributions, on {data}. Latest day recorded: {ultimo}.',
   },
-  trajetoria: {
-    marcos: [
-      { ano: '2015', texto: 'Support and infrastructure at Randstad, with airport systems' },
-      { ano: '2018', texto: 'Degree in Systems Analysis and Development, Estácio' },
-      { ano: '2021', texto: 'Postgraduate degree in Cloud Computing; analyst at Eco Sistemas and Tech Lead at Firjan' },
-      { ano: '2022', texto: 'Bit is born, in WhatsApp groups' },
-      { ano: '2023', texto: 'MBA in Data Science and Analytics, USP/Esalq' },
-      { ano: '2024', texto: 'The Bit website, with the same economy as the bot' },
-      { ano: '2025', texto: 'Community suggestions assessed and prioritized with AI' },
-      { ano: '2026', texto: 'Bit arrives on Discord and harness-claude goes public' },
+  outrosProjetos: {
+    titulo: 'Other projects',
+    tituloDoCaso: 'Personal projects',
+    itens: [
+      {
+        nome: 'BIT Studio',
+        linha: 'A 2D rig of the Bit mascot in SVG, with poses, expressions and Lottie export.',
+        pilha: ['Angular', 'SVG', 'Lottie'],
+        href: 'https://github.com/diegofemello/bit-studio',
+      },
+      {
+        nome: 'Alexa with Claude',
+        linha: 'A personal Alexa skill that talks to Claude and turns voice requests into GitHub issues.',
+        pilha: ['Node.js', 'AWS Lambda', 'Anthropic API'],
+        href: 'https://github.com/diegofemello/alexa-claude',
+      },
+      {
+        nome: 'WhatsApp MCP server',
+        linha: 'Built at the TDC 2025 Q Developer Quest: gives Amazon Q CLI and GitHub Copilot a tool to send messages.',
+        pilha: ['Node.js', 'MCP', 'Vitest'],
+        href: 'https://github.com/diegofemello/mcp-server-whatsapp',
+      },
+      {
+        nome: 'ThreeAngGame',
+        linha: 'A multiplayer 3D game in the browser, with physics and positions synced in real time (2022).',
+        pilha: ['Angular', 'Three.js', 'WebSocket'],
+        href: 'https://github.com/diegofemello/ThreeAngGame',
+      },
     ],
+  },
+  trajetoria: {
+    linhaDoTempo: {
+      titulo: 'Timeline',
+      faixas: { trabalho: 'Work', formacao: 'Education', projetos: 'Projects' },
+      atual: 'current',
+      hoje: 'today',
+      ate: 'to',
+    },
     certificacoesRotulo: 'Certifications',
     certificacoes: [
       'Microsoft Azure Fundamentals (AZ-900)',
@@ -152,7 +185,7 @@ export const conteudo: Conteudo = {
       diego: {
         nome: 'Diego',
         papel: 'me',
-        frase: 'Tech Lead at Firjan by day, Bit by night, almost always with Olaf asleep on the desk.',
+        frase: 'Developer in Rio de Janeiro, working in tech since 2015.',
         fotos: [
           { src: '/fotos/diego.webp', largura: 711, altura: 889, alt: 'Diego, in a blue plaid shirt and blazer, in a selfie in the back seat of a car' },
         ],
@@ -160,16 +193,15 @@ export const conteudo: Conteudo = {
       },
       luelen: {
         nome: 'Luelen',
-        papel: 'my partner',
-        frase: 'My partner in life, and mom to Pietro and Leo.',
+        papel: 'partner',
+        frase: 'My partner.',
         fotos: [{ src: '/fotos/luelen.webp', largura: 711, altura: 948, alt: 'Luelen smiling on a beach at night, with the sea behind her.' }],
         revisadaPeloDono: true,
       },
       olaf: {
         nome: 'Olaf',
         papel: 'the light Siamese · 9 years old',
-        frase:
-          'My companion and the oldest in the house. Very affectionate, always competing with the keyboard for my attention.',
+        frase: 'The oldest in the house. Sleeps on the desk and fights the keyboard for space.',
         fotos: [
           { src: '/fotos/olaf.webp', largura: 565, altura: 706, alt: 'Olaf, a Siamese cat, lying on a bedspread printed with starfish' },
           { src: '/fotos/olaf-2.webp', largura: 438, altura: 548, alt: 'Olaf lying down, looking up' },
@@ -179,7 +211,7 @@ export const conteudo: Conteudo = {
       sol: {
         nome: 'Sol',
         papel: 'the dark Siamese · 2 years old',
-        frase: 'My little princess, though she is more of a Princess Xena: strong-willed, and nobody holds her back.',
+        frase: 'Small, with a strong personality. Nobody decides anything for her.',
         fotos: [
           { src: '/fotos/sol.webp', largura: 711, altura: 889, alt: 'Sol, a dark-faced Siamese cat in a pink collar, looking to the side' },
           { src: '/fotos/sol-2.webp', largura: 675, altura: 844, alt: 'Sol lying on a gray pillow, on a striped sheet' },
@@ -189,8 +221,7 @@ export const conteudo: Conteudo = {
       sunny: {
         nome: 'Sunny',
         papel: 'the orange one · 2 years old',
-        frase:
-          'Playful and very sociable. Loves having people around to play and cuddle, and never loses sight of the ball.',
+        frase: 'Likes having people around and never loses sight of the ball.',
         fotos: [
           { src: '/fotos/sunny.webp', largura: 711, altura: 889, alt: 'Sunny, an orange and white cat, looking out a window with a safety net' },
           { src: '/fotos/sunny-2.webp', largura: 533, altura: 666, alt: 'Sunny wearing sunglasses' },
@@ -200,7 +231,7 @@ export const conteudo: Conteudo = {
       'pietro-leo': {
         nome: 'Pietro and Leo',
         papel: "Luelen's cats",
-        frase: "They're Luelen's, but they're my kids too.",
+        frase: 'Two black cats with yellow eyes.',
         fotos: [
           {
             src: '/fotos/pietro-leo.webp',
@@ -214,7 +245,7 @@ export const conteudo: Conteudo = {
       zed: {
         nome: 'Zed',
         papel: 'in memory',
-        frase: 'My little girl. She was with me for more than ten years and passed away in December 2024. I will never forget her.',
+        frase: 'Lived with me for more than ten years. Passed away in December 2024.',
         fotos: [
           {
             src: '/fotos/zed.webp',

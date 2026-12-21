@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { conteudo as en } from '../../conteudo/en';
-import { conteudo as pt } from '../../conteudo/pt';
 import { ALTURA_DO_CABO, ARQ, blocoNoEspaco, LIG } from '../../dados/arquitetura-bit';
 import { LIGACOES, NOS } from '../../dados/constelacao';
+import { montarLinhaDoTempo } from '../../dados/linha-do-tempo';
 import {
   FIRJAN,
   formaAbertura,
@@ -172,10 +171,12 @@ describe('dados da constelação', () => {
     expect(NOS.filter((no) => no.porte >= 2).map((no) => no.rotulo)).toEqual(['Bit', 'Firjan', 'harness-claude']);
   });
 
-  it('os anos são os marcos da trajetória do site, em pt e en', () => {
-    const anos = NOS.filter((no) => no.tipo === 'ano').map((no) => no.rotulo);
-    expect(pt.trajetoria.marcos.map((marco) => marco.ano)).toEqual(anos);
-    expect(en.trajetoria.marcos.map((marco) => marco.ano)).toEqual(anos);
+  it('os anos ficam no eixo da linha do tempo do site e começam no primeiro ano dela', () => {
+    const anos = NOS.filter((no) => no.tipo === 'ano').map((no) => Number(no.rotulo));
+    const eixo = montarLinhaDoTempo(new Date(), 'pt', { atual: 'atual' }).marcas.map((marca) => marca.ano);
+    expect(eixo.length).toBeGreaterThan(3);
+    expect(anos.filter((ano) => !eixo.includes(ano))).toEqual([]);
+    expect(Math.min(...anos)).toBe(eixo[0]);
   });
 
   it('anos entre 2015 e o ano corrente, a partir de 2015', () => {

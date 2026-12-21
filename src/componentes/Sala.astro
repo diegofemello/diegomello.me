@@ -46,7 +46,6 @@ const { carrossel } = sala;
               <span class="papel">{ficha.papel}</span>
             </span>
           </button>
-          <p class="frase">{ficha.frase}</p>
           <dialog id={dialogo} class="ficha" closedby="any" aria-labelledby={`${dialogo}-nome`}>
             {varias ? (
               <div class="carrossel" data-carrossel role="group" aria-roledescription={carrossel.rotulo} aria-label={ficha.nome}>
@@ -83,6 +82,7 @@ const { carrossel } = sala;
               <span class="nome">{ficha.nome}</span>
               <span class="papel">{ficha.papel}</span>
             </p>
+            <p class="frase">{ficha.frase}</p>
             <button type="button" class="fechar" commandfor={dialogo} command="close" autofocus>{sala.fechar}</button>
           </dialog>
         </li>
@@ -145,76 +145,61 @@ const { carrossel } = sala;
   }
   .fichas {
     list-style: none;
-    display: grid;
-    gap: 10px;
-    margin: 36px 0 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 28px 0 0;
     padding: 0;
-  }
-  .fichas li {
-    display: grid;
-    align-content: start;
-    gap: 10px;
-    padding: 8px 8px 16px;
-    border: 1px solid var(--quente-borda);
-    border-radius: 14px;
-    background: var(--quente-2);
   }
   .abrir {
-    width: 100%;
-    display: grid;
-    grid-template-columns: 64px minmax(0, 1fr);
+    display: inline-flex;
     align-items: center;
-    gap: 16px;
-    padding: 0;
-    border: 0;
-    border-radius: 10px;
-    background: none;
+    min-height: 44px;
+    padding: 0 18px;
+    border: 1px solid var(--quente-borda);
+    border-radius: 999px;
+    background: var(--quente-2);
     color: inherit;
     font: inherit;
-    text-align: left;
     cursor: zoom-in;
+  }
+  .abrir:hover {
+    border-color: var(--quente-mudo);
   }
   .abrir:focus-visible {
     outline-color: var(--quente-tinta);
   }
-  .capa {
-    position: relative;
-    display: block;
-    width: 64px;
-    height: 64px;
-    border-radius: 10px;
-    overflow: hidden;
+  .abrir .nome {
+    font-size: 16px;
   }
-  .capa img {
-    display: block;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    object-position: 50% 35%;
-    transition: filter 0.2s;
+  .capa,
+  .abrir .papel,
+  .abrir .quantidade {
+    display: none;
   }
-  .abrir:hover img {
-    filter: brightness(1.12);
+  :global(html[data-nivel='alto']) .fichas li,
+  :global(html[data-nivel='medio']) .fichas li {
+    display: contents;
   }
-  .quantidade {
+  :global(html[data-nivel='alto']) .abrir:not(:focus-visible),
+  :global(html[data-nivel='medio']) .abrir:not(:focus-visible) {
     position: absolute;
-    right: 4px;
-    bottom: 4px;
-    padding: 2px 5px;
-    border-radius: 999px;
-    background: rgb(18 11 8 / 0.82);
-    color: var(--quente-tinta);
-    font: 500 10px/1.2 var(--mono);
+    width: 1px;
+    height: 1px;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
     white-space: nowrap;
   }
-  .abrir:hover .nome {
-    text-decoration: underline;
-    text-decoration-thickness: 1px;
-    text-underline-offset: 0.2em;
-  }
-  .rotulo {
-    display: grid;
-    gap: 2px;
+  :global(html[data-nivel='alto']) .abrir:focus-visible,
+  :global(html[data-nivel='medio']) .abrir:focus-visible {
+    position: fixed;
+    left: var(--pad);
+    bottom: 16px;
+    z-index: 5;
+    background: var(--quente);
   }
   .nome {
     font-size: 20px;
@@ -227,9 +212,9 @@ const { carrossel } = sala;
     font: 400 12px/1.4 var(--mono);
     color: var(--quente-mudo);
   }
-  .fichas .frase {
+  .frase {
     margin: 0;
-    padding-inline: 8px;
+    padding: 0 18px 20px;
     font-size: 15px;
     line-height: 1.55;
     color: var(--quente-texto);
