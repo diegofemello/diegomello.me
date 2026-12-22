@@ -39,3 +39,9 @@ Em 2022 nasceu o Bit, um bot em grupos de WhatsApp que escrevi à mão. Em 2024 
 Hoje o Bit tem + de mil usuários ativos e 1 milhão de lançamentos na economia, e eu continuo sendo o único desenvolvedor. A história completa está no [estudo de caso do Bit](/bit).
 
 No GitHub, a conta reúne 13,5 mil contribuições desde 2014, contando os repositórios privados.
+
+## O que liga as pontas
+
+Antes do código vieram quase seis anos de infraestrutura. A nuvem e os dados vieram em paralelo ao trabalho: a pós em cloud terminou em 2021, o ano em que entrei na Firjan, e fiz o MBA, até 2023, já trabalhando como desenvolvedor. O Bit junta tudo isso num lugar só: escrevo o código, faço o deploy, leio o log, cuido da economia e ouço a comunidade.
+
+Os projetos pessoais menores, todos públicos no GitHub, ficam logo abaixo.

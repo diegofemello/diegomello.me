@@ -39,3 +39,9 @@ In 2022 Bit was born, a bot in WhatsApp groups that I wrote by hand. In 2024 it 
 Today Bit has 1,000+ active users and 1 million ledger entries, and I am still its only developer. The full story is in the [Bit case study](/en/bit).
 
 My GitHub account has 13,500 contributions since 2014, private repositories included.
+
+## Connecting the dots
+
+Before the code came almost six years of infrastructure. Cloud and data came alongside work: the postgraduate program in cloud ended in 2021, the year I joined Firjan, and I did the MBA, until 2023, already working as a developer. Bit brings all of it together in one place: I write the code, run the deploys, read the logs, look after the economy and listen to the community.
+
+My smaller personal projects, all public on GitHub, are right below.
