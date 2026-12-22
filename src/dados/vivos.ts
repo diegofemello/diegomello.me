@@ -20,10 +20,11 @@ function aplicar(numeros: NumerosDoPortfolio): void {
 }
 
 async function iniciar(): Promise<void> {
+  if (document.querySelector('[data-numero]') === null) return;
   const numeros = await buscarNumeros(BASE_API);
   if (numeros === null) return;
   aplicar(numeros);
-  if (!CHAT_LIGADO) return;
+  if (!CHAT_LIGADO || document.querySelector('[data-chat]') === null) return;
   const chat = await import('./chat');
   chat.iniciarChat(document, idiomaDaPagina());
 }
