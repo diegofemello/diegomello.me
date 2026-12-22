@@ -1,5 +1,29 @@
 import { describe, expect, it } from 'vitest';
-import { ARQ, blocoNoEspaco, LIG } from './arquitetura-bit';
+import { ARQ, blocoNoEspaco, LIG, subtituloDaPlaca, type Bloco } from './arquitetura-bit';
+
+const bloco = (id: Bloco['id']): Bloco => {
+  const achado = ARQ.find((item) => item.id === id);
+  if (!achado) throw new Error(`sem o bloco ${id}`);
+  return achado;
+};
+
+describe('placas com número vivo', () => {
+  it('a placa da API mostra o número de comandos que a página mostra, marcado para os dados vivos', () => {
+    expect(subtituloDaPlaca(bloco('api'), 'pt', '433')).toEqual([{ texto: '433', chave: 'comandos' }, { texto: ' comandos' }]);
+    expect(subtituloDaPlaca(bloco('api'), 'en', '433')).toEqual([{ texto: '433', chave: 'comandos' }, { texto: ' commands' }]);
+  });
+
+  it('a placa do WhatsApp mostra o número de grupos que a página mostra', () => {
+    expect(subtituloDaPlaca(bloco('whatsapp'), 'pt', '51')).toEqual([{ texto: '51', chave: 'grupos' }, { texto: ' grupos' }]);
+    expect(subtituloDaPlaca(bloco('whatsapp'), 'en', '51')).toEqual([{ texto: '51', chave: 'grupos' }, { texto: ' groups' }]);
+  });
+
+  it('sem o número na página, a placa fica com o texto do build; bloco sem número vivo ignora o da página', () => {
+    expect(subtituloDaPlaca(bloco('api'), 'pt', null)).toEqual([{ texto: '410 comandos' }]);
+    expect(subtituloDaPlaca(bloco('api'), 'pt', '  ')).toEqual([{ texto: '410 comandos' }]);
+    expect(subtituloDaPlaca(bloco('rabbit'), 'pt', '433')).toEqual([{ texto: 'filas + DLQ' }]);
+  });
+});
 
 const setas = () => LIG.map(([de, para]) => `${de}→${para}`);
 

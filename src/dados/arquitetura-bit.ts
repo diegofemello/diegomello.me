@@ -16,6 +16,26 @@ export interface Bloco {
   w: number;
   d: number;
   h: number;
+  /** Número vivo da placa: a chave de `[data-numero]` na página e a unidade que segue o número. */
+  vivo?: { chave: ChaveDaPlaca; unidade: { pt: string; en: string } };
+}
+
+type ChaveDaPlaca = 'comandos' | 'grupos';
+
+/** Peça do subtítulo da placa; `chave` marca o número que os dados vivos (`vivos.ts`) trocam depois. */
+export interface PecaDoSubtitulo {
+  texto: string;
+  chave?: ChaveDaPlaca;
+}
+
+/**
+ * Subtítulo da placa do bloco no idioma da página. Bloco com `vivo` usa o número que a página já mostra
+ * (`numeroNaPagina`, lido do `[data-numero]` da mesma chave) e o marca com a chave; sem ele, fica o texto do build.
+ */
+export function subtituloDaPlaca(bloco: Bloco, idioma: 'pt' | 'en', numeroNaPagina: string | null): PecaDoSubtitulo[] {
+  const numero = numeroNaPagina?.trim();
+  if (!bloco.vivo || !numero) return [{ texto: bloco.sub[idioma] }];
+  return [{ texto: numero, chave: bloco.vivo.chave }, { texto: ` ${bloco.vivo.unidade[idioma]}` }];
 }
 
 /** Cabo `[de, para, cor]`, no sentido da mensagem: os pacotes andam de `de` para `para`. */
@@ -32,7 +52,18 @@ const COR = {
 
 /** Os 8 blocos, com os valores do perfil (commit `bd50643`). */
 export const ARQ: readonly Bloco[] = [
-  { id: 'whatsapp', nome: 'WhatsApp', sub: { pt: '49 grupos', en: '49 groups' }, cor: COR.menta, x: 0, y: 0, w: 2, d: 2, h: 1.2 },
+  {
+    id: 'whatsapp',
+    nome: 'WhatsApp',
+    sub: { pt: '49 grupos', en: '49 groups' },
+    vivo: { chave: 'grupos', unidade: { pt: 'grupos', en: 'groups' } },
+    cor: COR.menta,
+    x: 0,
+    y: 0,
+    w: 2,
+    d: 2,
+    h: 1.2,
+  },
   { id: 'discord', nome: 'Discord', sub: { pt: 'servidor', en: 'server' }, cor: COR.violeta, x: 0, y: 4.2, w: 2, d: 2, h: 1.2 },
   {
     id: 'gateway',
@@ -46,7 +77,18 @@ export const ARQ: readonly Bloco[] = [
     h: 1.9,
   },
   { id: 'rabbit', nome: 'RabbitMQ', sub: { pt: 'filas + DLQ', en: 'queues + DLQ' }, cor: COR.argila, x: 3.9, y: -3.1, w: 2, d: 2, h: 1 },
-  { id: 'api', nome: 'API', sub: { pt: '410 comandos', en: '410 commands' }, cor: COR.violeta, x: 13.2, y: 1.9, w: 2.4, d: 2.4, h: 2.6 },
+  {
+    id: 'api',
+    nome: 'API',
+    sub: { pt: '410 comandos', en: '410 commands' },
+    vivo: { chave: 'comandos', unidade: { pt: 'comandos', en: 'commands' } },
+    cor: COR.violeta,
+    x: 13.2,
+    y: 1.9,
+    w: 2.4,
+    d: 2.4,
+    h: 2.6,
+  },
   { id: 'mongo', nome: 'MongoDB', sub: { pt: '3 bancos', en: '3 databases' }, cor: COR.menta, x: 13.4, y: 6.6, w: 2, d: 2, h: 1.1 },
   {
     id: 'media',

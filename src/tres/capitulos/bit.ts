@@ -7,6 +7,7 @@ import {
   CENTRO_DO_CHAO,
   ESCALA_DO_CHAO,
   LIG,
+  subtituloDaPlaca,
 } from '../../dados/arquitetura-bit';
 import { suavizar } from '../nucleo/montagem';
 import { precompilar } from '../nucleo/precompilar';
@@ -341,7 +342,17 @@ function criarPlaca(camada: HTMLElement, i: number, ingles: boolean): Placa | nu
     color: 'var(--ink)',
   });
   const sub = document.createElement('span');
-  sub.textContent = ingles ? bloco.sub.en : bloco.sub.pt;
+  const numeroNaPagina = bloco.vivo ? (document.querySelector(`[data-numero="${bloco.vivo.chave}"]`)?.textContent ?? null) : null;
+  for (const peca of subtituloDaPlaca(bloco, ingles ? 'en' : 'pt', numeroNaPagina)) {
+    if (!peca.chave) {
+      sub.append(peca.texto);
+      continue;
+    }
+    const numero = document.createElement('span');
+    numero.dataset.numero = peca.chave;
+    numero.textContent = peca.texto;
+    sub.append(numero);
+  }
   Object.assign(sub.style, { display: 'block', marginTop: '1px', font: '400 10.5px/1.2 var(--mono)', color: bloco.cor });
   const haste = document.createElement('span');
   Object.assign(haste.style, {
